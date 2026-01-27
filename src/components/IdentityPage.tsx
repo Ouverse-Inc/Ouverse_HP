@@ -2,6 +2,7 @@ import { FadeInImage } from "./FadeInImage";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import SEO from "./SEO";
 import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
 import founderImage from "figma:asset/7f8b555ba34598f5984fe1ba541c469894e07041.png";
@@ -10,31 +11,33 @@ import founderImage from "figma:asset/7f8b555ba34598f5984fe1ba541c469894e07041.p
 function Header() {
   const [isOpen, setIsOpen] = useState(false);
 
+  const navItems = [
+    { label: 'Top', to: '/' },
+    { label: 'About', to: '/#about' },
+    { label: 'Service', to: '/#service' },
+    { label: 'Works', to: '/#works' },
+    { label: 'Company', to: '/#company' },
+    { label: 'Contact', to: '/#contact' },
+  ];
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-sm border-b border-white/10">
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-4 flex items-center justify-between">
-        <a href="#" onClick={(e) => { e.preventDefault(); window.location.hash = ''; }} className="flex items-center gap-2 md:gap-3">
+        <Link to="/" className="flex items-center gap-2 md:gap-3">
           <FadeInImage src={logoYouverse} alt="Youverse" className="h-8 md:h-10 w-auto" />
           <span className="font-['Orbitron',sans-serif] font-bold text-white tracking-wide text-sm md:text-base lg:text-lg">
             株式会社オウバース
           </span>
-        </a>
+        </Link>
         <nav className="hidden md:flex items-center gap-6 lg:gap-8">
-          {['Top', 'About', 'Service', 'Works', 'Company', 'Contact'].map((item) => (
-            <a 
-              key={item} 
-              href={`#${item.toLowerCase()}`}
-              onClick={(e) => { 
-                e.preventDefault(); 
-                window.location.hash = ''; 
-                setTimeout(() => {
-                  window.location.hash = item.toLowerCase();
-                }, 100);
-              }}
+          {navItems.map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
               className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]"
             >
-              {item}
-            </a>
+              {item.label}
+            </Link>
           ))}
         </nav>
         <button
@@ -48,22 +51,15 @@ function Header() {
       {isOpen && (
         <div className="md:hidden bg-black/95 backdrop-blur-sm border-t border-white/10">
           <nav className="flex flex-col items-center gap-4 py-6">
-            {['Top', 'About', 'Service', 'Works', 'Company', 'Contact'].map((item) => (
-              <a 
-                key={item} 
-                href={`#${item.toLowerCase()}`}
-                onClick={(e) => { 
-                  e.preventDefault();
-                  setIsOpen(false);
-                  window.location.hash = ''; 
-                  setTimeout(() => {
-                    window.location.hash = item.toLowerCase();
-                  }, 100);
-                }}
+            {navItems.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                onClick={() => setIsOpen(false)}
                 className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]"
               >
-                {item}
-              </a>
+                {item.label}
+              </Link>
             ))}
           </nav>
         </div>
@@ -251,19 +247,15 @@ function FutureSection() {
         </div>
 
         <div className="text-center mt-8 md:mt-12">
-          <a 
-            href="#"
-            onClick={(e) => { 
-              e.preventDefault(); 
-              window.location.hash = ''; 
-            }}
+          <Link
+            to="/"
             className="inline-flex items-center gap-3 bg-[#42ea95] text-black px-6 md:px-8 py-3 md:py-4 rounded-full font-['Space_Grotesk',sans-serif] font-bold text-sm uppercase tracking-wider hover:bg-white transition-all"
           >
             トップページに戻る
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
-          </a>
+          </Link>
         </div>
       </div>
     </section>
@@ -277,8 +269,8 @@ export default function IdentityPage() {
       <SEO
         title="企業理念・ビジョン"
         description="株式会社オウバースの企業理念とビジョン。代表メッセージ、ミッション・ビジョン・バリューをご紹介します。"
-        canonical="https://ouverse.co.jp/#identity"
-        ogUrl="https://ouverse.co.jp/#identity"
+        canonical="https://ouverse.co.jp/identity"
+        ogUrl="https://ouverse.co.jp/identity"
       />
       <Header />
       <main>
