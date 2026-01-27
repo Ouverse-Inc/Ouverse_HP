@@ -1,37 +1,40 @@
 import { FadeInImage } from "./FadeInImage";
 import { useState } from "react";
 import { Menu, X, Copy, Check } from "lucide-react";
+import { Link } from "react-router-dom";
 import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
 
 // Header Component
 function Header() {
   const [isOpen, setIsOpen] = useState(false);
 
+  const navItems = [
+    { label: 'Top', to: '/' },
+    { label: 'About', to: '/#about' },
+    { label: 'Service', to: '/#service' },
+    { label: 'Works', to: '/#works' },
+    { label: 'Company', to: '/#company' },
+    { label: 'Contact', to: '/#contact' },
+  ];
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-sm border-b border-white/10">
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-4 flex items-center justify-between">
-        <a href="#" onClick={(e) => { e.preventDefault(); window.location.hash = ''; }} className="flex items-center gap-2 md:gap-3">
+        <Link to="/" className="flex items-center gap-2 md:gap-3">
           <FadeInImage src={logoYouverse} alt="Youverse" className="h-8 md:h-10 w-auto" />
           <span className="font-['Orbitron',sans-serif] font-bold text-white tracking-wide text-sm md:text-base lg:text-lg">
             株式会社オウバース
           </span>
-        </a>
+        </Link>
         <nav className="hidden md:flex items-center gap-6 lg:gap-8">
-          {['Top', 'About', 'Service', 'Works', 'Company', 'Contact'].map((item) => (
-            <a 
-              key={item} 
-              href={`#${item.toLowerCase()}`}
-              onClick={(e) => { 
-                e.preventDefault(); 
-                window.location.hash = ''; 
-                setTimeout(() => {
-                  window.location.hash = item.toLowerCase();
-                }, 100);
-              }}
+          {navItems.map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
               className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]"
             >
-              {item}
-            </a>
+              {item.label}
+            </Link>
           ))}
         </nav>
         <button
@@ -45,22 +48,15 @@ function Header() {
       {isOpen && (
         <div className="md:hidden bg-black/95 backdrop-blur-sm border-t border-white/10">
           <nav className="flex flex-col items-center gap-4 py-6">
-            {['Top', 'About', 'Service', 'Works', 'Company', 'Contact'].map((item) => (
-              <a 
-                key={item} 
-                href={`#${item.toLowerCase()}`}
-                onClick={(e) => { 
-                  e.preventDefault();
-                  setIsOpen(false);
-                  window.location.hash = ''; 
-                  setTimeout(() => {
-                    window.location.hash = item.toLowerCase();
-                  }, 100);
-                }}
+            {navItems.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                onClick={() => setIsOpen(false)}
                 className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]"
               >
-                {item}
-              </a>
+                {item.label}
+              </Link>
             ))}
           </nav>
         </div>

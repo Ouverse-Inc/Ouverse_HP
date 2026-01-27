@@ -1,6 +1,7 @@
 import { FadeInImage } from "./FadeInImage";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import SEO from "./SEO";
 import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
 import imgFooterBefore from "figma:asset/6af1b2331ebbf9abae94f57e364847f22ffb19ea.png";
@@ -12,16 +13,16 @@ function Header() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-sm border-b border-white/10">
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-4 flex items-center justify-between">
-        <a href="#" onClick={(e) => { e.preventDefault(); window.location.hash = ''; }} className="flex items-center gap-2 md:gap-3">
+        <Link to="/" className="flex items-center gap-2 md:gap-3">
           <FadeInImage src={logoYouverse} alt="Youverse" className="h-8 md:h-10 w-auto" />
           <span className="font-['Orbitron',sans-serif] font-bold text-white tracking-wide text-sm md:text-base lg:text-lg">
             株式会社オウバース
           </span>
-        </a>
+        </Link>
         <nav className="hidden md:flex items-center gap-6 lg:gap-8">
-          <a href="#" onClick={(e) => { e.preventDefault(); window.location.hash = ''; }} className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]">
+          <Link to="/" className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]">
             ホームに戻る
-          </a>
+          </Link>
         </nav>
         <button
           className="md:hidden text-white"
@@ -34,9 +35,9 @@ function Header() {
       {isOpen && (
         <div className="md:hidden bg-black/95 backdrop-blur-sm border-t border-white/10">
           <nav className="flex flex-col items-center gap-4 py-6">
-            <a href="#" onClick={(e) => { e.preventDefault(); setIsOpen(false); window.location.hash = ''; }} className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]">
+            <Link to="/" onClick={() => setIsOpen(false)} className="text-sm text-white/70 hover:text-white transition-colors font-['Space_Grotesk',sans-serif]">
               ホームに戻る
-            </a>
+            </Link>
           </nav>
         </div>
       )}
@@ -164,9 +165,9 @@ function Footer() {
   return (
     <footer id="contact" className="bg-black py-12 md:py-16 relative overflow-hidden">
       <div className="absolute inset-0 opacity-30">
-        <FadeInImage 
-          src={imgFooterBefore} 
-          alt="" 
+        <FadeInImage
+          src={imgFooterBefore}
+          alt=""
           className="w-full h-full object-cover"
         />
       </div>
@@ -191,16 +192,9 @@ function Footer() {
             </h4>
             <ul className="space-y-1">
               <li>
-                <a 
-                  href="#top" 
-                  onClick={(e) => { 
-                    e.preventDefault(); 
-                    window.location.hash = ''; 
-                  }} 
-                  className="text-white/60 hover:text-white transition-colors text-xs"
-                >
+                <Link to="/" className="text-white/60 hover:text-white transition-colors text-xs">
                   トップページ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -210,26 +204,14 @@ function Footer() {
               About
             </h4>
             <ul className="space-y-1">
-              {['私たちについて'].map((item, i) => (
-                <li key={i}>
-                  <a 
-                    href="#about" 
-                    onClick={(e) => { 
-                      e.preventDefault(); 
-                      window.location.hash = ''; 
-                      setTimeout(() => {
-                        window.location.hash = 'about';
-                      }, 100);
-                    }} 
-                    className="text-white/60 hover:text-white transition-colors text-xs"
-                  >
-                    {item}
-                  </a>
-                </li>
-              ))}
+              <li>
+                <Link to="/#about" className="text-white/60 hover:text-white transition-colors text-xs">
+                  私たちについて
+                </Link>
+              </li>
             </ul>
           </div>
-          
+
           <div className="lg:flex-shrink-0">
             <h4 className="font-['Space_Grotesk',sans-serif] font-bold text-white uppercase mb-2 tracking-wider text-xs">
               Service
@@ -237,19 +219,9 @@ function Footer() {
             <ul className="space-y-1">
               {['AI・データ活用', '業務自動化・効率化支援', 'DX戦略コンサル'].map((item, i) => (
                 <li key={i}>
-                  <a 
-                    href="#service" 
-                    onClick={(e) => { 
-                      e.preventDefault(); 
-                      window.location.hash = ''; 
-                      setTimeout(() => {
-                        window.location.hash = 'service';
-                      }, 100);
-                    }} 
-                    className="text-white/60 hover:text-white transition-colors text-xs"
-                  >
+                  <Link to="/#service" className="text-white/60 hover:text-white transition-colors text-xs">
                     {item}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -262,19 +234,9 @@ function Footer() {
             <ul className="space-y-1">
               {['事例紹介', '実績一覧'].map((item, i) => (
                 <li key={i}>
-                  <a 
-                    href="#works" 
-                    onClick={(e) => { 
-                      e.preventDefault(); 
-                      window.location.hash = ''; 
-                      setTimeout(() => {
-                        window.location.hash = 'works';
-                      }, 100);
-                    }} 
-                    className="text-white/60 hover:text-white transition-colors text-xs"
-                  >
+                  <Link to="/#works" className="text-white/60 hover:text-white transition-colors text-xs">
                     {item}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -287,19 +249,9 @@ function Footer() {
             <ul className="space-y-1">
               {['会社概要', '企業理念'].map((item, i) => (
                 <li key={i}>
-                  <a 
-                    href="#company" 
-                    onClick={(e) => { 
-                      e.preventDefault(); 
-                      window.location.hash = ''; 
-                      setTimeout(() => {
-                        window.location.hash = 'company';
-                      }, 100);
-                    }} 
-                    className="text-white/60 hover:text-white transition-colors text-xs"
-                  >
+                  <Link to="/#company" className="text-white/60 hover:text-white transition-colors text-xs">
                     {item}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -311,19 +263,9 @@ function Footer() {
             </h4>
             <ul className="space-y-1">
               <li>
-                <a 
-                  href="#contact" 
-                  onClick={(e) => { 
-                    e.preventDefault(); 
-                    window.location.hash = ''; 
-                    setTimeout(() => {
-                      window.location.hash = 'contact';
-                    }, 100);
-                  }} 
-                  className="text-white/60 hover:text-white transition-colors text-xs"
-                >
+                <Link to="/#contact" className="text-white/60 hover:text-white transition-colors text-xs">
                   お問い合わせ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -332,12 +274,12 @@ function Footer() {
         <div className="border-t border-white/20 pt-6 md:pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-wrap justify-center gap-4 md:gap-6">
-              <a href="#privacy" onClick={(e) => { e.preventDefault(); window.location.hash = 'privacy'; }} className="text-white/40 hover:text-white transition-colors text-sm">
+              <Link to="/privacy" className="text-white/40 hover:text-white transition-colors text-sm">
                 プライバシーポリシー
-              </a>
-              <a href="#security" onClick={(e) => { e.preventDefault(); window.location.hash = 'security'; }} className="text-white/40 hover:text-white transition-colors text-sm">
+              </Link>
+              <Link to="/security" className="text-white/40 hover:text-white transition-colors text-sm">
                 セキュリティポリシー
-              </a>
+              </Link>
             </div>
             <p className="text-white/40 text-sm text-center md:text-left">
               © 2025 株式会社オウバース. All rights reserved.
@@ -356,8 +298,8 @@ export default function PrivacyPolicy() {
       <SEO
         title="プライバシーポリシー"
         description="株式会社オウバースのプライバシーポリシー。お客様の個人情報の取り扱いについて定めています。"
-        canonical="https://ouverse.co.jp/#privacy"
-        ogUrl="https://ouverse.co.jp/#privacy"
+        canonical="https://ouverse.co.jp/privacy"
+        ogUrl="https://ouverse.co.jp/privacy"
       />
       <Header />
       <main>

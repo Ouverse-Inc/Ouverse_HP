@@ -2,6 +2,7 @@ import { FadeInImage } from "./FadeInImage";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import SEO from "./SEO";
 import svgPaths from "../imports/svg-s1g6fsj54f";
 import imgDivAfter from "figma:asset/b18a27147dfb310b403784ab5aef72fe22622eff.png";
@@ -121,14 +122,12 @@ function HeroSection() {
             地域ビジネスの課題をITの力で解決し、持続可能な成長を実現する。
           </p>
           
-          <button className="group inline-flex items-center gap-3 bg-white text-black px-6 md:px-8 py-3 md:py-4 rounded-full font-['Space_Grotesk',sans-serif] font-bold text-sm uppercase tracking-wider hover:bg-[#42ea95] transition-all"
-            onClick={() => window.location.hash = 'ai-future'}
-          >
+          <Link to="/ai-future" className="group inline-flex items-center gap-3 bg-white text-black px-6 md:px-8 py-3 md:py-4 rounded-full font-['Space_Grotesk',sans-serif] font-bold text-sm uppercase tracking-wider hover:bg-[#42ea95] transition-all">
             Learn More
             <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 15 15">
               <path d={svgPaths.p1949a4c0} fill="currentColor" transform="rotate(315 7.5 7.5)" />
             </svg>
-          </button>
+          </Link>
         </div>
       </div>
     </section>
@@ -159,12 +158,12 @@ function AboutSection() {
             <p className="text-black/70 mb-4 md:mb-6 text-sm md:text-base" style={{ lineHeight: '1.6' }}>
               地方の活性化は、一社の成功から始まります。貴社の課題に誰よりも真剣に向き合い、共に汗をかきながら、テクノロジーによる変革を成し遂げるパートナーでありたいと考えています。
             </p>
-            <button 
+            <Link
+              to="/identity"
               className="inline-flex items-center gap-3 border-2 border-black text-black px-6 py-3 rounded-full font-['Space_Grotesk',sans-serif] font-bold text-sm uppercase tracking-wider hover:bg-black hover:text-white transition-all"
-              onClick={() => window.location.hash = 'identity'}
             >
               Our Story
-            </button>
+            </Link>
           </div>
         </div>
       </div>
@@ -551,12 +550,12 @@ function Footer() {
         <div className="border-t border-white/20 pt-6 md:pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-wrap justify-center gap-4 md:gap-6">
-              <a href="#privacy" className="text-white/40 hover:text-white transition-colors text-sm">
+              <Link to="/privacy" className="text-white/40 hover:text-white transition-colors text-sm">
                 プライバシーポリシー
-              </a>
-              <a href="#security" className="text-white/40 hover:text-white transition-colors text-sm">
+              </Link>
+              <Link to="/security" className="text-white/40 hover:text-white transition-colors text-sm">
                 セキュリティポリシー
-              </a>
+              </Link>
             </div>
             <p className="text-white/40 text-sm text-center md:text-left">
               © 2025 株式会社オウバース. All rights reserved.
