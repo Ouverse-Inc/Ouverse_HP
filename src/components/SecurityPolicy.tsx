@@ -1,6 +1,7 @@
 import { FadeInImage } from "./FadeInImage";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import SEO from "./SEO";
 import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
 import imgFooterBefore from "figma:asset/6af1b2331ebbf9abae94f57e364847f22ffb19ea.png";
 
@@ -340,6 +341,12 @@ function Footer() {
 export default function SecurityPolicy() {
   return (
     <div className="min-h-screen bg-white">
+      <SEO
+        title="情報セキュリティ基本方針"
+        description="株式会社オウバースの情報セキュリティ基本方針。お客様の大切な情報資産を守るための取り組みについて説明しています。"
+        canonical="https://ouverse.co.jp/#security"
+        ogUrl="https://ouverse.co.jp/#security"
+      />
       <Header />
       <main>
         <PageHeader />

@@ -2,6 +2,7 @@ import { FadeInImage } from "./FadeInImage";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import SEO from "./SEO";
 import svgPaths from "../imports/svg-s1g6fsj54f";
 import imgDivAfter from "figma:asset/b18a27147dfb310b403784ab5aef72fe22622eff.png";
 import imgSectionBefore from "figma:asset/0485830cb9039bd53dd142141856b235f3e84707.png";
@@ -571,6 +572,10 @@ function Footer() {
 export default function OptinetWebsite() {
   return (
     <div className="min-h-screen bg-white">
+      <SEO
+        canonical="https://ouverse.co.jp"
+        ogUrl="https://ouverse.co.jp"
+      />
       <Header />
       <main className="pt-16">
         <HeroSection />

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { HelmetProvider } from 'react-helmet-async';
 import OptinetWebsite from './components/OptinetWebsite';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import AIFuturePage from './components/AIFuturePage';
@@ -6,7 +7,7 @@ import IdentityPage from './components/IdentityPage';
 import SecurityPolicy from './components/SecurityPolicy';
 import MetadataSpecPage from './components/MetadataSpecPage';
 
-export default function App() {
+function AppContent() {
   const [currentPage, setCurrentPage] = useState<'home' | 'privacy' | 'ai-future' | 'identity' | 'security' | 'metadata-spec'>('home');
 
   useEffect(() => {
@@ -54,4 +55,12 @@ export default function App() {
   if (currentPage === 'security') return <SecurityPolicy />;
   if (currentPage === 'metadata-spec') return <MetadataSpecPage />;
   return <OptinetWebsite />;
+}
+
+export default function App() {
+  return (
+    <HelmetProvider>
+      <AppContent />
+    </HelmetProvider>
+  );
 }

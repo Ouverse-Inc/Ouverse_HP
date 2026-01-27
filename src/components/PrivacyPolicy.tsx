@@ -1,6 +1,7 @@
 import { FadeInImage } from "./FadeInImage";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import SEO from "./SEO";
 import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
 import imgFooterBefore from "figma:asset/6af1b2331ebbf9abae94f57e364847f22ffb19ea.png";
 
@@ -352,6 +353,12 @@ function Footer() {
 export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-white">
+      <SEO
+        title="プライバシーポリシー"
+        description="株式会社オウバースのプライバシーポリシー。お客様の個人情報の取り扱いについて定めています。"
+        canonical="https://ouverse.co.jp/#privacy"
+        ogUrl="https://ouverse.co.jp/#privacy"
+      />
       <Header />
       <main>
         <PageHeader />

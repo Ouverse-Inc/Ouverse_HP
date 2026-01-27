@@ -2,6 +2,7 @@ import { FadeInImage } from "./FadeInImage";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import SEO from "./SEO";
 import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
 import founderImage from "figma:asset/7f8b555ba34598f5984fe1ba541c469894e07041.png";
 
@@ -273,6 +274,12 @@ function FutureSection() {
 export default function IdentityPage() {
   return (
     <div className="min-h-screen bg-black">
+      <SEO
+        title="企業理念・ビジョン"
+        description="株式会社オウバースの企業理念とビジョン。代表メッセージ、ミッション・ビジョン・バリューをご紹介します。"
+        canonical="https://ouverse.co.jp/#identity"
+        ogUrl="https://ouverse.co.jp/#identity"
+      />
       <Header />
       <main>
         <FoundersMessageSection />

@@ -2,6 +2,7 @@ import { FadeInImage } from "./FadeInImage";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import SEO from "./SEO";
 import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
 import svgPaths from "./imports/svg-w1e8ba7f43";
 
@@ -225,6 +226,12 @@ function SolutionSection() {
 export default function AIFuturePage() {
   return (
     <div className="min-h-screen bg-black">
+      <SEO
+        title="地域産業の未来とAIという選択肢"
+        description="人手不足、後継者問題、デジタル化の遅れ。地域産業が直面する課題に、AIという新たな選択肢を。株式会社オウバースが提案する未来のカタチ。"
+        canonical="https://ouverse.co.jp/#ai-future"
+        ogUrl="https://ouverse.co.jp/#ai-future"
+      />
       <Header />
       <main>
         <HeroSection />
