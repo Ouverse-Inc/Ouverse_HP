@@ -1,0 +1,10 @@
+# robots.txt for https://ouverse.co.jp
+
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://ouverse.co.jp/sitemap.xml
+
+# Crawl-delay (optional, for polite crawling)
+Crawl-delay: 1
