@@ -5,22 +5,22 @@ import { Menu, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import SEO from "./SEO";
 import svgPaths from "../imports/svg-s1g6fsj54f";
-import imgDivAfter from "figma:asset/b18a27147dfb310b403784ab5aef72fe22622eff.png";
-import imgSectionBefore from "figma:asset/0485830cb9039bd53dd142141856b235f3e84707.png";
-import imgDiv from "figma:asset/3c063bb0aeec055be9e74447d86aaca857425bb2.png";
-import imgDiv1 from "figma:asset/da3fc9da8cda1560046526eaf7f04cf25aadecdb.png";
-import imgSectionAfter from "figma:asset/b59cabba03c370580964cfdef3539afe028c6e9e.png";
-import imgDiv2 from "figma:asset/6c77bed9ba7844332cef2d0d77d280f30f2a6753.png";
-import imgSection from "figma:asset/8c78747f5c4c848525a2194a7c86f558692e22a1.png";
-import imgDiv3 from "figma:asset/65138f15fc320b7c26d4c839adf8c9df7d612144.png";
-import imgFooterBefore from "figma:asset/6af1b2331ebbf9abae94f57e364847f22ffb19ea.png";
-import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
-import heroBgImage from "figma:asset/49d5b2968fc1016c577c4c27ff1a74599601e02e.png";
-import imgAbout from "figma:asset/120d19713a1d8af092398806df067db309d85e32.png";
-import imgChatbot from "figma:asset/d90f17881520b9e6a2d4949fd80ef7d294f4ebe7.png";
-import imgSeminar from "figma:asset/54d328c60471d19fc83ba69fa34d5345020f50dd.png";
-import imgHachi from "figma:asset/040e7adf9e0efdfcd5d1a19b3786819fae99b135.png";
-import imgTellgrit from "figma:asset/8690af00519d1a06d76fbb38932ddba6a136f575.png";
+import imgDivAfter from "figma:asset/b18a27147dfb310b403784ab5aef72fe22622eff.webp";
+import imgSectionBefore from "figma:asset/0485830cb9039bd53dd142141856b235f3e84707.webp";
+import imgDiv from "figma:asset/3c063bb0aeec055be9e74447d86aaca857425bb2.webp";
+import imgDiv1 from "figma:asset/da3fc9da8cda1560046526eaf7f04cf25aadecdb.webp";
+import imgSectionAfter from "figma:asset/b59cabba03c370580964cfdef3539afe028c6e9e.webp";
+import imgDiv2 from "figma:asset/6c77bed9ba7844332cef2d0d77d280f30f2a6753.webp";
+import imgSection from "figma:asset/8c78747f5c4c848525a2194a7c86f558692e22a1.webp";
+import imgDiv3 from "figma:asset/65138f15fc320b7c26d4c839adf8c9df7d612144.webp";
+import imgFooterBefore from "figma:asset/6af1b2331ebbf9abae94f57e364847f22ffb19ea.webp";
+import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.webp";
+import heroBgImage from "figma:asset/49d5b2968fc1016c577c4c27ff1a74599601e02e.webp";
+import imgAbout from "figma:asset/120d19713a1d8af092398806df067db309d85e32.webp";
+import imgChatbot from "figma:asset/d90f17881520b9e6a2d4949fd80ef7d294f4ebe7.webp";
+import imgSeminar from "figma:asset/54d328c60471d19fc83ba69fa34d5345020f50dd.webp";
+import imgHachi from "figma:asset/040e7adf9e0efdfcd5d1a19b3786819fae99b135.webp";
+import imgTellgrit from "figma:asset/8690af00519d1a06d76fbb38932ddba6a136f575.webp";
 
 // Header Component
 function Header() {
@@ -96,10 +96,11 @@ function HeroSection() {
   return (
     <section id="top" className="relative bg-black min-h-[500px] md:min-h-[600px] max-h-[100vh] flex items-center overflow-hidden">
       <div className="absolute inset-0">
-        <FadeInImage 
-          src={heroBgImage} 
-          alt="" 
+        <FadeInImage
+          src={heroBgImage}
+          alt=""
           className="w-full h-full object-cover"
+          priority
         />
         <div className="absolute inset-0 bg-black/40" />
       </div>

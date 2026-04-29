@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import SEO from "./SEO";
-import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
-import founderImage from "figma:asset/7f8b555ba34598f5984fe1ba541c469894e07041.png";
+import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.webp";
+import founderImage from "figma:asset/7f8b555ba34598f5984fe1ba541c469894e07041.webp";
 
 // Header Component
 function Header() {

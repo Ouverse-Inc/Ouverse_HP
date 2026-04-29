@@ -1,20 +1,20 @@
 import svgPaths from "./svg-s1g6fsj54f";
 import { FadeInImage } from "../components/FadeInImage";
-import imgDivAfter from "figma:asset/b18a27147dfb310b403784ab5aef72fe22622eff.png";
-import imgSectionBefore from "figma:asset/0485830cb9039bd53dd142141856b235f3e84707.png";
-import imgDiv from "figma:asset/d5573f7e27cc8068a3dbbc3caf035d7b925b23a3.png";
-import imgDiv1 from "figma:asset/c0d9a2a23f9c0b59f3c2b9b6e7aa4a61bb1e8369.png";
-import imgSectionAfter from "figma:asset/b59cabba03c370580964cfdef3539afe028c6e9e.png";
-import imgDiv2 from "figma:asset/bc28fb053d8f1187562000c40f7258bd4ec0623b.png";
-import imgCorusHotelsLogo2020GreyscaleJpg from "figma:asset/263922ab2b37e73a255dffc8d4e1c8e70b1bdbfc.png";
-import imgSiemensPng from "figma:asset/8b4284533db01c53ce6bdc1868345fe84073d1ac.png";
-import imgSamsungPng from "figma:asset/7e45ad98067aad052311b31deb882549d3092f58.png";
-import imgBellwayPng from "figma:asset/c8971a91bf49e45adc0ac4278bda5a9a69200c63.png";
-import imgOtisPng from "figma:asset/622a966d843c2185c3b373a99ecb69da0a88086a.png";
-import imgNcpPng from "figma:asset/2095fb277e9d7bad78388330d3f4b648c5b3b5cb.png";
-import imgSection from "figma:asset/8c78747f5c4c848525a2194a7c86f558692e22a1.png";
-import imgDiv3 from "figma:asset/65138f15fc320b7c26d4c839adf8c9df7d612144.png";
-import imgFooterBefore from "figma:asset/6af1b2331ebbf9abae94f57e364847f22ffb19ea.png";
+import imgDivAfter from "figma:asset/b18a27147dfb310b403784ab5aef72fe22622eff.webp";
+import imgSectionBefore from "figma:asset/0485830cb9039bd53dd142141856b235f3e84707.webp";
+import imgDiv from "figma:asset/d5573f7e27cc8068a3dbbc3caf035d7b925b23a3.webp";
+import imgDiv1 from "figma:asset/c0d9a2a23f9c0b59f3c2b9b6e7aa4a61bb1e8369.webp";
+import imgSectionAfter from "figma:asset/b59cabba03c370580964cfdef3539afe028c6e9e.webp";
+import imgDiv2 from "figma:asset/bc28fb053d8f1187562000c40f7258bd4ec0623b.webp";
+import imgCorusHotelsLogo2020GreyscaleJpg from "figma:asset/263922ab2b37e73a255dffc8d4e1c8e70b1bdbfc.webp";
+import imgSiemensPng from "figma:asset/8b4284533db01c53ce6bdc1868345fe84073d1ac.webp";
+import imgSamsungPng from "figma:asset/7e45ad98067aad052311b31deb882549d3092f58.webp";
+import imgBellwayPng from "figma:asset/c8971a91bf49e45adc0ac4278bda5a9a69200c63.webp";
+import imgOtisPng from "figma:asset/622a966d843c2185c3b373a99ecb69da0a88086a.webp";
+import imgNcpPng from "figma:asset/2095fb277e9d7bad78388330d3f4b648c5b3b5cb.webp";
+import imgSection from "figma:asset/8c78747f5c4c848525a2194a7c86f558692e22a1.webp";
+import imgDiv3 from "figma:asset/65138f15fc320b7c26d4c839adf8c9df7d612144.webp";
+import imgFooterBefore from "figma:asset/6af1b2331ebbf9abae94f57e364847f22ffb19ea.webp";
 
 function Li() {
   return (

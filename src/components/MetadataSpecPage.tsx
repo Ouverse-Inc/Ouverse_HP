@@ -2,7 +2,7 @@ import { FadeInImage } from "./FadeInImage";
 import { useState } from "react";
 import { Menu, X, Copy, Check } from "lucide-react";
 import { Link } from "react-router-dom";
-import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.png";
+import logoYouverse from "figma:asset/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.webp";
 
 // Header Component
 function Header() {

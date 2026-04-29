@@ -4,9 +4,10 @@ interface FadeInImageProps {
   src: string;
   alt?: string;
   className?: string;
+  priority?: boolean;
 }
 
-export function FadeInImage({ src, alt = '', className = '' }: FadeInImageProps) {
+export function FadeInImage({ src, alt = '', className = '', priority = false }: FadeInImageProps) {
   const [isVisible, setIsVisible] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -43,6 +44,9 @@ export function FadeInImage({ src, alt = '', className = '' }: FadeInImageProps)
       src={src}
       alt={alt}
       className={className}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={priority ? 'high' : 'auto'}
       style={{
         opacity: isVisible ? 1 : 0,
         transition: 'opacity 0.8s ease-in-out',
