@@ -22,7 +22,7 @@
 
 | ファイル | 役目 | 注意 |
 |---|---|---|
-| `_redirects` | 下層ページ（`/ai-future` など 4 つ）に、ページごとの HTML（`build/ai-future/index.html` など）を 200 で返す。それ以外の存在しないパスは `index.html` を 404 で返す | 消さない。ページの切り替え（BrowserRouter）に要る。ページを足したら行も足す（足さないと 404 になる） |
+| `_redirects` | 末尾に `/` が付いた下層ページの URL（`/ai-future/` など）を `/` なしへ 301 で転送する。それ以外の存在しないパスは `index.html` を 404 で返す。下層ページ自体は、ビルドで書き出した `build/ai-future.html` などを Netlify がそのまま 200 で返す | 消さない。ページの切り替え（BrowserRouter）に要る。ページを足したら `src/seo/pages.js` に足す（書き出されないと 404 になる）。`/` 付きの転送の行も足す |
 | `_headers` | `/assets/*` を 1 年キャッシュする | `/assets/` のファイル名には中身のハッシュが付くので、長く置いてよい |
 | `sitemap.xml` | 検索エンジン向けのページ一覧 | ページを足したら書き足す。`lastmod` は公開した日にする |
 | `robots.txt` | クローラーへの案内 | |
@@ -32,7 +32,8 @@
 
 - 存在しないパスは HTTP 404 で返ります（`_redirects` の最後の行）。中身は React の 404 のページで、`noindex` も付けています。
 - SNS（Facebook・X・LINE など）のクローラーは JS を実行しません。そのため `npm run build` の最後に `scripts/prerender-meta.mjs` が、ページごとの title・description・canonical・OGP を入れた HTML を書き出します（値は `src/seo/pages.js`）。
-- `_redirects` を変えたら、Netlify の Deploy Preview で `curl -I <URL>/ai-future`（200）、`curl -I <URL>/nope`（404）と、Facebook のシェアデバッガーで確かめます。
+- 書き出しはフォルダ（`build/ai-future/index.html`）ではなく `.html` のファイルにしています。フォルダにすると、Netlify が `/ai-future` を `/ai-future/` へ 301 で転送し、canonical（`/` なし）と食い違うためです。
+- `_redirects` を変えたら、Netlify の Deploy Preview で `curl -I <URL>/ai-future`（200）、`curl -I <URL>/ai-future/`（301）、`curl -I <URL>/nope`（404）と、Facebook のシェアデバッガーで確かめます。
 
 ---
 

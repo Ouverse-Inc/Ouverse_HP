@@ -3,7 +3,9 @@
 // そのままでは、どのページを共有してもトップの題・説明・URL のカードになる。
 // そこで build/index.html を元に、ページごとの title・description・canonical・og:*・twitter:* を入れた HTML を作る。
 //   /           → build/index.html（上書き）
-//   /ai-future  → build/ai-future/index.html（ほかの下層ページも同じ）
+//   /ai-future  → build/ai-future.html（ほかの下層ページも同じ）
+// フォルダ（build/ai-future/index.html）にすると、Netlify が /ai-future を /ai-future/ へ 301 で転送する。
+// canonical と今の URL は末尾の / なしなので、.html のファイルにして /ai-future のまま 200 で返す。
 // 値は src/seo/pages.js（SEO.tsx と同じもの）。public/_redirects が各パスにこの HTML を返し、存在しないパスは 404 にする。
 // 使い方: node scripts/prerender-meta.mjs（vite build のあと）
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -36,7 +38,7 @@ for (const path of Object.keys(PAGES)) {
   html = setMeta(html, 'name', 'twitter:description', m.description);
   // canonical は index.html に無いので足す（data-rh: JS が動いたら SEO.tsx の値に置き換わり、2 つ並ばない）
   html = html.replace(/(<meta data-rh="true" name="description"[^>]*>)/, `$1\n    <link data-rh="true" rel="canonical" href="${esc(m.url)}" />`);
-  const out = path === '/' ? `${BUILD}index.html` : `${BUILD}${path.slice(1)}/index.html`;
+  const out = path === '/' ? `${BUILD}index.html` : `${BUILD}${path.slice(1)}.html`;
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, html);
   console.log(`${path.padEnd(11)} → ${out.slice(BUILD.length - 'build/'.length)}  ${m.title}`);

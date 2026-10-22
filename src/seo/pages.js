@@ -1,7 +1,7 @@
 /* =====================================================================
    ページごとの title・description・canonical・OGP（値はここ 1 か所にまとめる）
    - src/components/SEO.tsx: JS が動いたあと、<head> の値を各ページのものにする（react-helmet-async）。
-   - scripts/prerender-meta.mjs: ビルドのあと、ページごとの HTML（build/ai-future/index.html など）に同じ値を書き込む。
+   - scripts/prerender-meta.mjs: ビルドのあと、ページごとの HTML（build/ai-future.html など）に同じ値を書き込む。
      JS を実行しないクローラー（Facebook・X・LINE など）は、この HTML の値を読む。
    Node（ビルドのスクリプト）でもそのまま読めるように、型を付けない JS で書く（型は pages.d.ts）。
    ページを足したら、ここと App.tsx のルートと public/_redirects と public/sitemap.xml を足す。
