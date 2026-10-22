@@ -1,1 +1,7 @@
-/*    /index.html   200
+# 下層ページ: ビルドのあとに書き出した、ページごとの HTML（題・説明・OGP 入り。scripts/prerender-meta.mjs）を 200 で返す
+/ai-future   /ai-future/index.html   200
+/identity    /identity/index.html    200
+/privacy     /privacy/index.html     200
+/security    /security/index.html    200
+# それ以外の存在しないパスは、index.html（React の 404 のページを出す）を HTTP 404 で返す
+/*           /index.html             404

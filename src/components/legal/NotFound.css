@@ -1,0 +1,34 @@
+/* 404: 灰白の地の中央に、金の球が 1 つ欠けた立体の静止画と、文言・ボタン。3D は動かさない */
+
+.nf {
+  display: grid; align-items: center; min-height: 100vh;
+  padding-block: calc(var(--header-h) + clamp(20px, 4vh, 56px)) clamp(56px, 9vh, 104px);
+  text-align: center;
+}
+@supports (height: 100svh) { .nf { min-height: 100svh; } }
+.nf__in { display: grid; justify-items: center; }
+
+/* 図: 画面の高さが低いときも、文言とボタンが 1 画面に入る大きさにする */
+.nf__fig { position: relative; width: min(400px, 74vw, 44vh); aspect-ratio: 1120 / 1172; }
+@supports (height: 100svh) { .nf__fig { width: min(400px, 74vw, 44svh); } }
+.nf__fig img { width: 100%; height: 100%; }
+.nf__gap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* 外した金の球の場所: 点線の輪 */
+.nf__ring { fill: var(--surface); fill-opacity: .35; stroke: var(--cobalt); stroke-width: 4.5; stroke-dasharray: 13 14; stroke-linecap: round; }
+
+.nf__code { margin-top: 6px; font-size: var(--fs-label); font-weight: 500; letter-spacing: .18em; color: var(--cobalt); }
+.nf__title { margin-top: 14px; font-size: var(--fs-h2); line-height: 1.38; }
+.nf__text { margin-top: 16px; color: var(--ink-2); }
+.nf__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; margin-top: 32px; }
+
+/* 動きのある端末だけ: 点線の輪が一度だけ回って現れる（1.6 秒で止まる） */
+html.motion:not(.prefers-still) .nf__ring { animation: nf-ring 1.6s var(--ease-out) .55s both; }
+@keyframes nf-ring {
+  from { opacity: 0; transform: scale(.8) rotate(-70deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 599px) {
+  .nf__actions { flex-direction: column; align-items: stretch; width: min(100%, 320px); }
+  .nf__actions .btn { justify-content: space-between; }
+}

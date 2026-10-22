@@ -1,27 +1,34 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import OptinetWebsite from './components/OptinetWebsite';
-import PrivacyPolicy from './components/PrivacyPolicy';
-import AIFuturePage from './components/AIFuturePage';
-import IdentityPage from './components/IdentityPage';
-import SecurityPolicy from './components/SecurityPolicy';
-import MetadataSpecPage from './components/MetadataSpecPage';
+import { MotionProvider } from './motion/MotionProvider';
+import { Layout } from './components/layout/Layout';
+import HomePage from './pages/HomePage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import AIFuturePage from './pages/AIFuturePage';
+import IdentityPage from './pages/IdentityPage';
+import SecurityPolicyPage from './pages/SecurityPolicyPage';
+import NotFoundPage from './pages/NotFoundPage';
 import ScrollToTop from './components/ScrollToTop';
 
 export default function App() {
   return (
     <HelmetProvider>
-      <BrowserRouter>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<OptinetWebsite />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/ai-future" element={<AIFuturePage />} />
-          <Route path="/identity" element={<IdentityPage />} />
-          <Route path="/security" element={<SecurityPolicy />} />
-          <Route path="/metadata-spec" element={<MetadataSpecPage />} />
-        </Routes>
-      </BrowserRouter>
+      <MotionProvider>
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            {/* 新しいデザインのページ（共通のヘッダー・フッター）。作り直した下層ページはここへ移す */}
+            <Route element={<Layout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/ai-future" element={<AIFuturePage />} />
+              <Route path="/identity" element={<IdentityPage />} />
+              <Route path="/privacy" element={<PrivacyPolicyPage />} />
+              <Route path="/security" element={<SecurityPolicyPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </MotionProvider>
     </HelmetProvider>
   );
 }

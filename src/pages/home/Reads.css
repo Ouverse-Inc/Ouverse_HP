@@ -1,0 +1,18 @@
+/* 読みもの */
+.reads { padding-block: 0 var(--section-y); }
+.reads__in { display: grid; gap: 18px; }
+.reads__title { padding-top: 2px; }
+.reads__list { border-top: 1px solid var(--line-2); }
+.reads__list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; padding: 24px 4px; border-bottom: 1px solid var(--line); transition: background-color var(--t-fast); }
+.reads__t { font-size: clamp(1.0625rem, 1rem + .4vw, 1.3125rem); font-weight: 700; color: var(--ink); letter-spacing: .04em; line-height: 1.5; font-feature-settings: "palt"; }
+.reads__d { grid-column: 1; font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.7; }
+.reads__ic { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; box-shadow: var(--sh-glass); color: var(--ink); transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-base) var(--ease-out); }
+.reads__list a:hover .reads__ic { background: var(--ink); color: #fff; transform: translateX(4px); }
+.reads__list a:hover .reads__t { color: var(--cobalt); }
+
+/* 一覧は 2 段目の縦線から始める */
+@media (min-width: 640px) {
+  .reads__in { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 0; align-items: start; }
+  .reads__title { grid-column: 1; }
+  .reads__list { grid-column: 2 / -1; }
+}

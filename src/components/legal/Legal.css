@@ -1,0 +1,134 @@
+/* =====================================================================
+   規約のページ（/privacy、/security）
+   - 3D は置かない。文字の出現の動きも付けない。
+   - 白い面（--surface）に本文 16px・行間 1.9、本文の幅は 40em 前後。
+   - 条ごとに等幅の番号＋太字の見出し。PC（960px 以上）は左の 1〜2 段に条の目次を固定する。
+   - 印刷にも耐える（ヘッダー・フッター・目次・縦線を外し、紙の上の文書として組む）。
+   ===================================================================== */
+
+/* PageHeader の出現の動き（.rv）を、このページでは効かせない（motion.css の指定より詳細度を 1 つ上げる） */
+html.motion:not(.prefers-still) .legal .rv { opacity: 1; transform: none; transition: none; }
+
+.legal__print, .legal__print-url { display: none; }
+
+/* ページの頭: 前文は 3 行以上になるので、文節で折らずに組む */
+.legal .page-head { padding-bottom: clamp(40px, 4.4vw, 64px); }
+.legal .page-head__lead { max-width: 38em; }
+.legal__preamble { display: block; }
+
+/* ---- 本文の段組み ---- */
+.legal__grid { display: grid; gap: 24px; padding-bottom: var(--section-y); }
+
+/* ---- 目次 ---- */
+.legal__toc-in { padding: 22px 22px 14px; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-card); }
+.legal-toc { display: grid; margin-top: 8px; }
+.legal-toc a {
+  display: flex; align-items: baseline; gap: 14px; min-height: 44px; padding: 10px 0;
+  font-size: var(--fs-sm); line-height: 1.6; letter-spacing: .04em; color: var(--ink-2);
+  transition: color var(--t-fast);
+}
+.legal-toc li + li a { border-top: 1px solid var(--line); }
+.legal-toc a:hover { color: var(--cobalt); }
+.legal-toc a:focus-visible { outline-offset: 2px; }
+/* 印: 台座の目盛りと同じ短い棒。読み進めた条まで青く点き、最後まで読むと最後の 1 つが金になる */
+.legal-toc__tick {
+  flex: none; position: relative; top: -.22em; width: 16px; height: 4px; border-radius: 2px;
+  background: var(--line-2); transition: background-color var(--t-fast), box-shadow var(--t-fast);
+}
+.legal-toc .is-lit .legal-toc__tick { background: var(--cobalt); }
+.legal-toc .is-current a { color: var(--ink); font-weight: 700; }
+.legal-toc .is-gold .legal-toc__tick { background: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.legal-toc__label { min-width: 0; }
+
+/* ---- 本文の白い面 ---- */
+.legal__sheet {
+  position: relative; min-width: 0;
+  padding: 4px clamp(20px, 4.2vw, 56px);
+  border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-card);
+}
+
+/* 条: 等幅の細い番号と、太字の見出し */
+.legal-art { display: grid; gap: 10px; padding-block: clamp(32px, 3.4vw, 48px); }
+.legal-art + .legal-art { border-top: 1px solid var(--line); }
+.legal-art__no { font-size: clamp(1.75rem, 1.45rem + .9vw, 2.375rem); font-weight: 300; line-height: 1; letter-spacing: -.02em; color: var(--cobalt); }
+.legal-art__main { display: grid; gap: 16px; min-width: 0; max-width: 40em; }
+.legal-art__title { font-size: var(--fs-h3); line-height: 1.5; }
+.legal-art__p { color: var(--ink-2); }
+
+/* 番号付きの列挙: 番号は等幅のコバルト（ol の番号のまま。読み上げでも番号が伝わる） */
+:where(.site) .legal-art__list { display: grid; gap: 10px; padding-left: 2em; list-style: decimal; }
+.legal-art__list li { padding-left: .35em; }
+.legal-art__list li::marker { font-family: var(--font-mono); font-size: .875em; font-weight: 500; color: var(--cobalt); }
+.legal-art__term { font-weight: 700; color: var(--ink); }
+
+/* お問い合わせフォームのボタン */
+.legal-art__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 8px; }
+.legal-art__note { font-size: var(--fs-sm); color: var(--ink-3); letter-spacing: .04em; }
+
+/* 制定日 */
+.legal__enacted { padding: 26px 0 34px; border-top: 1px solid var(--line-2); text-align: right; color: var(--ink-3); letter-spacing: .06em; }
+
+@media (min-width: 600px) {
+  /* 番号を見出しの左に出す（本文の段は見出しの左端にそろう） */
+  .legal-art { grid-template-columns: 4.25rem minmax(0, 1fr); gap: 0; }
+  .legal-art__no { padding-top: .12em; }
+}
+
+@media (min-width: 960px) {
+  /* 背景の 6 段の縦線にそろえる: 目次は 1〜2 段、本文の面は 3〜6 段 */
+  .legal__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 0; align-items: start; }
+  .legal__toc {
+    grid-column: 1 / 3; position: sticky; top: calc(var(--header-h) + 28px);
+    max-height: calc(100vh - var(--header-h) - 56px); overflow-y: auto;
+    /* 低い画面ではこの中だけスクロールする。フォーカスの枠（3px＋間 2px）が切れないよう、左と上下に 6px の余白を持たせ、その分だけ外へ広げる */
+    margin: -6px 0 0 -6px; padding: 6px 40px 6px 6px;
+  }
+  /* PC の目次は面にせず、縦線の上に直接置く */
+  .legal__toc-in { padding: 4px 0 0; border-radius: 0; background: none; box-shadow: none; }
+  .legal__sheet { grid-column: 3 / 7; }
+}
+
+@media (max-width: 599px) {
+  .legal-art__no { font-size: 1.75rem; }
+  :where(.site) .legal-art__list { padding-left: 1.6em; }
+}
+
+/* ---- 印刷: 紙の上の文書として組む ---- */
+@media print {
+  @page { margin: 18mm 16mm; }
+  html:has(.legal), html:has(.legal) body, .site:has(.legal) { background: var(--surface); }
+  .site:has(.legal)::before,
+  .site:has(.legal) .hdr,
+  .site:has(.legal) .mnav,
+  .site:has(.legal) .skip,
+  .site:has(.legal) .site-footer,
+  .legal__toc { display: none !important; }
+  .site:has(.legal) { min-height: 0; }
+
+  .legal__print { display: block; margin-bottom: 8mm; font-size: 9pt; color: var(--ink-3); }
+  .legal .wrap { max-width: none; padding-inline: 0; }
+  .legal .page-head { padding: 0 0 6mm; border-bottom: 1px solid var(--line-2); }
+  .legal .page-head__copy { gap: 3mm; max-width: none; }
+  .legal .page-head__title { font-size: 20pt; }
+  .legal .page-head__lead { max-width: none; font-size: 10.5pt; line-height: 1.85; }
+
+  .legal__grid { display: block; padding: 0; }
+  .legal__sheet { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+  /* 段組み（grid）の中では改ページの指定が効かないので、印刷ではふつうの流れにする。
+     条はなるべくページの途中で切らない。見出しだけがページの最後に残らないようにする */
+  .legal-art { display: block; padding-block: 6mm; break-inside: avoid; page-break-inside: avoid; }
+  .legal-art__no { float: left; width: 12mm; font-size: 15pt; padding-top: 0; }
+  .legal-art__main { display: block; max-width: none; margin-left: 12mm; }
+  .legal-art__main > * + * { margin-top: 3mm; }
+  .legal-art__title { font-size: 12.5pt; break-after: avoid; page-break-after: avoid; }
+  .legal-art__p, .legal-art__list li { font-size: 10.5pt; line-height: 1.85; }
+  :where(.site) .legal-art__list { display: block; }
+  .legal-art__list li + li { margin-top: 2mm; }
+  .legal-art__list li { break-inside: avoid; page-break-inside: avoid; }
+
+  /* ボタンは文字と URL だけにする */
+  .legal-art__cta .btn { min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--ink); text-decoration: underline; }
+  .legal-art__cta .btn__ic, .legal-art__note { display: none; }
+  .legal__print-url { display: block; width: 100%; font-size: 9pt; color: var(--ink-3); overflow-wrap: anywhere; }
+  .legal__enacted { padding: 6mm 0 0; font-size: 10.5pt; }
+}

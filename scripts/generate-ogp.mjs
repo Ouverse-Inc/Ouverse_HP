@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 
-const LOGO = fileURLToPath(new URL('../public/ouverse-logo-9のコピー.png', import.meta.url));
+const LOGO = fileURLToPath(new URL('./assets/ouverse-logo.png', import.meta.url));
 const OUT = fileURLToPath(new URL('../public/ogp.png', import.meta.url));
 
 // 1200x630 白背景にロゴを中央配置（Twitter/FB大カード対応サイズ）

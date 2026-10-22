@@ -1,0 +1,55 @@
+/* ヘッダー（固定）。スクロールすると灰白のすりガラスの帯が出る */
+.hdr { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--header-h); }
+.hdr::before {
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ease-out);
+  background: rgba(244, 245, 247, .82); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.hdr.is-scrolled::before { opacity: 1; }
+.hdr__in { position: relative; display: flex; align-items: center; gap: 20px; height: 100%; }
+/* 押せる部品は高さ 44px 以上（ロゴのリンク、ナビ、スマホのメニューの読みもの） */
+.brand { display: flex; align-items: center; gap: 14px; flex: none; min-height: 44px; color: var(--ink); }
+.brand__ja { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--ink); padding-left: 14px; border-left: 1px solid var(--line-2); line-height: 1.2; }
+
+/* 白いガラスのナビ。今いる章の項目が白く浮く */
+.gnav { margin-left: auto; }
+.gnav__list { display: flex; gap: 2px; padding: 5px; border-radius: var(--r-pill); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); }
+.gnav__list a { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 500; letter-spacing: .08em; color: var(--ink); line-height: 1.5; transition: background-color var(--t-fast), box-shadow var(--t-fast); }
+.gnav__list a:hover { background: rgba(255, 255, 255, .9); }
+.gnav__list a.is-current { background: #fff; box-shadow: 0 6px 16px -10px rgba(19, 52, 85, .5); }
+.gnav__list a:focus-visible { border-radius: var(--r-pill); }
+.hdr__cta { flex: none; }
+
+/* スマホのメニューボタン（2 本線 → ×） */
+.menu-btn { display: none; margin-left: auto; width: 46px; height: 46px; border-radius: 50%; position: relative; }
+.menu-btn i { position: absolute; left: 14px; right: 14px; height: 1.5px; border-radius: 2px; background: var(--ink); transition: transform var(--t-fast) var(--ease-out); }
+.menu-btn i:nth-of-type(1) { top: 19px; }
+.menu-btn i:nth-of-type(2) { top: 26px; }
+.menu-btn[aria-expanded="true"] i:nth-of-type(1) { transform: translateY(3.5px) rotate(45deg); }
+.menu-btn[aria-expanded="true"] i:nth-of-type(2) { transform: translateY(-3.5px) rotate(-45deg); }
+.menu-btn:focus-visible { border-radius: 50%; }
+
+/* 全画面のメニュー */
+.mnav {
+  position: fixed; inset: 0; z-index: 45; overflow-y: auto; display: flex; flex-direction: column; gap: 28px;
+  padding: calc(var(--header-h) + 16px) var(--gutter) 40px;
+  background: rgba(244, 245, 247, .97); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.mnav[hidden] { display: none; }
+.mnav ol { border-top: 1px solid var(--line); }
+.mnav ol a { display: flex; align-items: baseline; gap: 16px; padding: 18px 4px; border-bottom: 1px solid var(--line); font-size: 1.1875rem; font-weight: 700; color: var(--ink); letter-spacing: .06em; }
+.mnav ol .mono { font-size: 11px; font-weight: 500; color: var(--cobalt); width: 22px; }
+.mnav__sub { display: grid; gap: 4px; }
+.mnav__sub a { display: flex; align-items: center; min-height: 44px; padding: 8px 4px; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); }
+.mnav .btn { width: 100%; }
+html.menu-open { overflow: hidden; }
+
+@media (max-width: 1100px) {
+  .gnav__list a { padding: 0 13px; }
+  .brand__ja { display: none; }
+}
+@media (max-width: 899px) {
+  .gnav, .hdr__cta { display: none; }
+  .menu-btn { display: block; }
+  .brand__ja { display: block; font-size: 12px; }
+}

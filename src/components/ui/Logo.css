@@ -1,0 +1,13 @@
+/* ロゴ: 白い透過ロゴ（src/assets/logo-mask.webp、640×260。scripts/make-logo-mask.mjs で作る）を mask にして、文字色で塗る。
+   画像の余白を mask-size / mask-position で切り落とし、絵柄だけを 2516:1205 の枠に収める */
+.logo {
+  display: block; flex: none; height: 30px; aspect-ratio: 2516 / 1205; background: currentColor;
+  -webkit-mask-image: url("../../assets/logo-mask.webp");
+  mask-image: url("../../assets/logo-mask.webp");
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: 128.46% 108.88%; mask-size: 128.46% 108.88%;
+  -webkit-mask-position: 66.6% 43%; mask-position: 66.6% 43%;
+}
+@media (max-width: 899px) {
+  .logo { height: 28px; }
+}

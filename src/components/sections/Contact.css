@@ -1,0 +1,28 @@
+/* 05 お問い合わせ（下層ページの最後にも同じ面を置く予定） */
+.sec.contact { padding-top: 0; }  /* .sec の上の余白を消す（CSS の読み込み順に頼らないよう、クラス 2 つで指定） */
+.contact__panel { position: relative; overflow: hidden; display: grid; border-radius: var(--r-xl); background: linear-gradient(150deg, #FFFFFF 0%, #F7F9FC 55%, #EEF2F8 100%); box-shadow: var(--sh-card), inset 0 0 0 1px rgba(255, 255, 255, .8); }
+/* 方眼（お問い合わせの面だけに薄く敷く） */
+.contact__panel::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--col-line) 1px, transparent 1px), linear-gradient(90deg, var(--col-line) 1px, transparent 1px);
+  background-size: 44px 44px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(80% 90% at 80% 50%, #000 0%, transparent 80%); mask-image: radial-gradient(80% 90% at 80% 50%, #000 0%, transparent 80%);
+}
+.contact__copy { position: relative; z-index: 2; display: grid; gap: 22px; align-content: center; padding: clamp(32px, 5vw, 72px); }
+.contact__title { font-size: clamp(1.625rem, 1.1rem + 1.35vw, 2.25rem); line-height: 1.5; letter-spacing: .02em; }
+.contact__copy p { font-size: var(--fs-lead); color: var(--ink-2); }
+.contact__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 8px; }
+.contact__note { font-size: 13px; color: var(--ink-3); letter-spacing: .04em; }
+.contact__stage { min-height: 300px; }
+
+@media (min-width: 960px) {
+  .contact__panel { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); min-height: 460px; }
+  .contact__copy { padding: clamp(40px, 4.4vw, 64px); }
+  .contact__stage { min-height: 0; }
+}
+@media (max-width: 599px) {
+  .contact__panel { grid-template-columns: minmax(0, 1fr); }
+  .contact__copy { padding: 34px 22px 8px; }
+  .contact__actions .btn { width: 100%; padding-left: 22px; gap: 12px; }
+  .contact__stage { min-height: 260px; }
+}

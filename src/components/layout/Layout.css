@@ -1,0 +1,15 @@
+/* ページ全体の枠 */
+
+/* 段組みの細い縦線（ページ全体に薄く通す）。PC では図版・本文・表の端をこの線にそろえる */
+.site::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto;
+  background: repeating-linear-gradient(90deg, var(--col-line) 0 1px, transparent 1px calc(100% / 6));
+  border-right: 1px solid var(--col-line);
+}
+.site-main { position: relative; z-index: 1; display: block; }
+.site-main:focus { outline: none; }
+
+/* 本文へスキップ（キーボードで最初に Tab を押したときだけ出る） */
+.skip { position: fixed; z-index: 100; left: 16px; top: -80px; padding: 12px 20px; border-radius: var(--r-pill); background: var(--ink); color: #fff; font-weight: 700; font-size: var(--fs-sm); transition: top var(--t-fast); }
+.skip:focus { top: 16px; }
