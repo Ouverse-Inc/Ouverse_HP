@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:300vh;background:#f4f5f7}canvas{position:fixed;inset:0}</style>
+</head>
+<body><script type="module">
+import * as THREE from 'three';
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);c.position.z=5;
+const m=new THREE.Mesh(new THREE.TorusKnotGeometry(1,.35,200,32),new THREE.MeshStandardMaterial({color:0x2f6bff,roughness:.3,metalness:.2}));s.add(m);
+s.add(new THREE.HemisphereLight(0xffffff,0x334455,2));const d=new THREE.DirectionalLight(0xffffff,2);d.position.set(3,4,5);s.add(d);
+r.setAnimationLoop(t=>{m.rotation.x=t/1000;m.rotation.y=t/700+scrollY/300;r.render(s,c)});
+</script></body></html>

@@ -1,0 +1,2724 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<script src="/design-proposals/_tools/force-motion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>株式会社オウバース｜その「現場」に、AIという新たな戦力を</title>
+<meta name="description" content="地域ビジネスの課題をITの力で解決し、持続可能な成長を実現する。和歌山県橋本市のAI・DX支援、株式会社オウバース。">
+<meta name="theme-color" content="#F4F5F7">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+/* 最初に決めること（描画の前に実行）
+   .js       : JS が動く
+   .motion / .still : 動きを再生するか。OS の「視差効果を減らす」がオンなら .still。
+                      ただし、その人が「動きを再生」を押していれば（sessionStorage）.motion
+   .no-gl    : WebGL が使えない（または 5 秒たっても 3D が始まらない）→ 静止画を出す */
+(function () {
+  var d = document.documentElement; d.classList.add('js');
+  var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var pref = null;
+  try { pref = sessionStorage.getItem('ouverse:motion'); } catch (e) {}
+  var motion = reduce ? pref === 'on' : pref !== 'off';
+  d.classList.add(motion ? 'motion' : 'still');
+  if (reduce) d.classList.add('prefers-still');
+  try {
+    var c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) d.classList.add('no-gl', 'no-webgl');
+    else { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+  } catch (e) { d.classList.add('no-gl', 'no-webgl'); }
+  setTimeout(function () { if (!d.classList.contains('gl')) d.classList.add('no-gl'); }, 5000);
+})();
+</script>
+<style>
+/* =====================================================================
+   Ouverse — Final
+   1 トークン / 2 ベース / 3 部品 / 4 ヘッダー / 5 ヒーロー / 6 私たちについて（地形）
+   7 サービス / 8 取り組み / 9 会社概要 / 10 読みもの・お問い合わせ / 11 フッター
+   12 3D ステージ・代替表示 / 13 動き / 14 レスポンシブ
+   ===================================================================== */
+
+/* ---------- 1. トークン ---------- */
+:root {
+  /* 色 */
+  --bg: #F4F5F7;            /* ページの地（灰白） */
+  --bg-deep: #ECEFF3;       /* 取り組みの帯 */
+  --surface: #FFFFFF;
+  --ink: #133455;           /* ロゴの紺。見出し */
+  --ink-2: #2F4560;         /* 本文（--bg 上で 8.9:1） */
+  --ink-3: #56677B;         /* 補足（--bg 上で 5.0:1） */
+  --line: rgba(19, 52, 85, .12);
+  --line-2: rgba(19, 52, 85, .22);
+  --col-line: rgba(19, 52, 85, .045);
+  --cobalt: #2453D6;        /* 差し色（--bg 上で 5.8:1） */
+  --cobalt-700: #1B41B0;
+  --cobalt-100: #E6ECFB;
+  --gold: #E9AE2C;          /* AI の色。点・部品・光だけに使い、文字には使わない */
+  --gold-soft: rgba(233, 174, 44, .24);
+  --navy-deep: #0D2440;     /* フッター（暗い面はここだけ） */
+  --on-navy: #EAF0F7;
+  --on-navy-2: #B3C2D4;     /* 紺の上で 8.6:1 */
+
+  /* 文字 */
+  --font-jp: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --fs-hero: clamp(2.125rem, 1.25rem + 3.6vw, 4rem);
+  --fs-h2: clamp(1.75rem, 1.2rem + 1.75vw, 2.75rem);
+  --fs-statement: clamp(1.375rem, 1.02rem + 1.15vw, 2.0625rem);
+  --fs-h3: clamp(1.3125rem, 1.12rem + .5vw, 1.625rem);
+  --fs-lead: clamp(1.0625rem, 1rem + .22vw, 1.1875rem);
+  --fs-body: 1rem;
+  --fs-sm: .875rem;
+  --fs-label: .75rem;
+  --lh-body: 1.9;
+  --lh-head: 1.38;
+
+  /* 余白 */
+  --gutter: clamp(20px, 4.6vw, 64px);
+  --container: 1200px;
+  --section-y: clamp(84px, 7.6vw, 128px);
+  --header-h: 76px;
+  --stage-h: 100vh;          /* 地形の章の高さ（極端に縦長の画面では上限を設ける） */
+
+  /* 角丸 */
+  --r-sm: 10px;
+  --r-md: 18px;
+  --r-lg: 28px;
+  --r-xl: 40px;
+  --r-pill: 999px;
+
+  /* 影 */
+  --sh-glass: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .6), 0 24px 48px -30px rgba(19, 52, 85, .34);
+  --sh-card: 0 1px 2px rgba(19, 52, 85, .05), 0 30px 60px -40px rgba(19, 52, 85, .38);
+  --sh-btn: 0 16px 32px -16px rgba(19, 52, 85, .6), inset 0 1px 0 rgba(255, 255, 255, .14);
+
+  /* 動き */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+  --t-fast: .22s;
+  --t-base: .6s;
+  --t-slow: 1.1s;
+
+  --logo-url: url("/src/assets/d202f2e6de05ab262a1f2a6ebc582dfd2ba34e75.webp");
+}
+
+/* ---------- 2. ベース ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+/* 横のはみ出しを防ぐ（地図の札などの絶対配置がページの幅を広げないように） */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink-2);
+  font-family: var(--font-jp); font-size: var(--fs-body); line-height: var(--lh-body);
+  letter-spacing: .02em; font-kerning: normal; line-break: strict; word-break: auto-phrase;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+/* 段組みの細い縦線（ページ全体に薄く通す） */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto;
+  background: repeating-linear-gradient(90deg, var(--col-line) 0 1px, transparent 1px calc(100% / 6));
+  border-right: 1px solid var(--col-line);
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-decoration: none; }
+p { margin: 0; text-wrap: pretty; text-spacing-trim: trim-start; }
+/* 本文の中のカギ括弧: 括弧を半角の幅にする（見出しの palt と同じ詰め方。Safari は text-spacing-trim に頼れないため） */
+.q { font-feature-settings: "halt"; }
+/* 3 行以上の本文: 文節で折らず、両端をそろえる */
+/* 600px 以上: 両端そろえ。text-wrap: pretty は最後の数行を短くするので、両端そろえと組むと字間が広がる。ここでは使わない（最後の行は .nw で 4 文字以上にする）。
+   599px 以下は 1 行が 20 字前後と短く、両端そろえにすると行によって字間が大きく開くので、左そろえのまま */
+.svc__text, .card__text, .philo__body p, .about__body p { word-break: normal; }
+@media (min-width: 600px) { .svc__text, .card__text, .philo__body p, .about__body p { text-align: justify; text-wrap: wrap; } }
+h1, h2, h3 { margin: 0; color: var(--ink); font-weight: 700; line-height: var(--lh-head); letter-spacing: .02em; font-feature-settings: "palt"; word-break: auto-phrase; }
+ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; border-radius: 6px; }
+[tabindex="-1"]:focus { outline: none; }
+::selection { background: var(--cobalt-100); color: var(--ink); }
+main, .site-footer { position: relative; z-index: 1; }
+
+.wrap { width: 100%; max-width: calc(var(--container) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
+section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 100; left: 16px; top: -80px; padding: 12px 20px; border-radius: var(--r-pill); background: var(--ink); color: #fff; font-weight: 700; font-size: var(--fs-sm); transition: top var(--t-fast); }
+.skip:focus { top: 16px; }
+.mono { font-family: var(--font-mono); letter-spacing: .04em; font-feature-settings: "zero" 0; }
+.wb { display: inline-block; }        /* 文節をまとめる（1〜2文字だけ次の行に落ちないように） */
+.nw { white-space: nowrap; }
+.pc { display: none; }
+@media (min-width: 960px) { .pc { display: inline; } .sp { display: none; } }
+.icon { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 3. 部品 ---------- */
+/* ロゴ: 白い透過ロゴを mask にして紺で塗る */
+.logo {
+  display: block; flex: none; height: 30px; aspect-ratio: 2516 / 1205; background: currentColor;
+  -webkit-mask-image: var(--logo-url); mask-image: var(--logo-url);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: 128.46% 108.88%; mask-size: 128.46% 108.88%;
+  -webkit-mask-position: 66.6% 43%; mask-position: 66.6% 43%;
+}
+
+/* 3D の領域（個別の位置指定は後ろの各セクションで上書きする） */
+.stage { position: relative; isolation: isolate; }
+.stage > canvas { position: absolute; inset: 0; z-index: 2; display: block; width: 100%; height: 100%; }
+
+/* 白いガラスの面（3D のガラスと同じ素材感を CSS で） */
+.glass {
+  background: linear-gradient(140deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .66));
+  box-shadow: var(--sh-glass);
+}
+
+/* 見出しの上のラベル: 番号（等幅）＋日本語＋小さな英語 */
+.label { display: flex; align-items: center; gap: 12px; margin-bottom: clamp(18px, 2vw, 26px); font-size: var(--fs-sm); line-height: 1.4; }
+.label__no { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--cobalt); letter-spacing: .06em; }
+.label__no::after { content: ""; display: inline-block; width: 28px; height: 1px; margin-left: 12px; vertical-align: middle; background: var(--line-2); }
+.label__ja { font-weight: 700; color: var(--ink); letter-spacing: .1em; }
+.label__en { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); letter-spacing: .14em; text-transform: uppercase; }
+
+.h2 { font-size: var(--fs-h2); }
+.lead { font-size: var(--fs-lead); line-height: 1.95; color: var(--ink-2); }
+
+/* ボタン: 丸い端。右端に丸いアイコン */
+.btn {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 18px;
+  min-height: 56px; padding: 0 9px 0 26px; border-radius: var(--r-pill);
+  font-size: 15px; font-weight: 700; letter-spacing: .06em; line-height: 1.3; white-space: nowrap;
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background-color var(--t-fast), color var(--t-fast);
+}
+.btn__ic { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast); }
+.btn__ic .icon { width: 16px; height: 16px; }
+.btn--ink { background: var(--ink); color: #fff; box-shadow: var(--sh-btn); }
+.btn--ink .btn__ic { background: rgba(255, 255, 255, .14); }
+.btn--ink::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .2) 48%, transparent 66%); transform: translateX(-110%); transition: transform .9s var(--ease-out); }
+.btn--ink:hover { background: #0F2B49; box-shadow: 0 22px 40px -18px rgba(19, 52, 85, .7); }
+.btn--ink:hover::after { transform: translateX(110%); }
+.btn--ink:hover .btn__ic { background: var(--gold); color: var(--ink); }
+.btn--glass { color: var(--ink); }
+.btn--glass .btn__ic { background: var(--ink); color: #fff; }
+.btn:hover { transform: translateY(-2px); }
+.btn:hover .btn__ic { transform: translateX(2px); }
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline-offset: 4px; border-radius: var(--r-pill); }
+.btn--lg { min-height: 62px; padding-left: 30px; font-size: 16px; }
+.btn--sm { min-height: 44px; padding: 0 20px; font-size: 14px; gap: 10px; }
+.btn__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(233, 174, 44, .25); }
+
+.text-link { display: inline-flex; align-items: center; gap: 14px; font-weight: 700; color: var(--ink); letter-spacing: .06em; }
+.text-link__ic { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: var(--sh-glass); transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-base) var(--ease-out); }
+.text-link:hover .text-link__ic { background: var(--ink); color: #fff; transform: translateX(4px); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tags li { padding: 4px 13px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; font-weight: 500; line-height: 1.7; color: var(--ink); letter-spacing: .04em; }
+
+/* 図版の枠: 四隅のトンボ（8本のグラデーションで描く） */
+.crop { --c: rgba(19, 52, 85, .38); --s: 14px; }
+.crop::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background:
+    linear-gradient(var(--c), var(--c)) left top / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) left top / 1px var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 1px var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 1px var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 1px var(--s) no-repeat;
+}
+
+/* ---------- 4. ヘッダー ---------- */
+.hdr { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--header-h); }
+.hdr::before {
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .35s var(--ease-out);
+  background: rgba(244, 245, 247, .82); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.hdr.is-scrolled::before { opacity: 1; }
+.hdr__in { position: relative; display: flex; align-items: center; gap: 20px; height: 100%; }
+.brand { display: flex; align-items: center; gap: 14px; flex: none; color: var(--ink); }
+.brand__ja { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--ink); padding-left: 14px; border-left: 1px solid var(--line-2); line-height: 1.2; }
+.gnav { margin-left: auto; }
+.gnav__list { display: flex; gap: 2px; padding: 5px; border-radius: var(--r-pill); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); }
+.gnav__list a { position: relative; display: block; padding: 9px 18px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 500; letter-spacing: .08em; color: var(--ink); line-height: 1.5; transition: background-color var(--t-fast), box-shadow var(--t-fast); }
+.gnav__list a:hover { background: rgba(255, 255, 255, .9); }
+.gnav__list a.is-current { background: #fff; box-shadow: 0 6px 16px -10px rgba(19, 52, 85, .5); }
+.gnav__list a:focus-visible { border-radius: var(--r-pill); }
+.hdr__cta { flex: none; }
+.menu-btn { display: none; margin-left: auto; width: 46px; height: 46px; border-radius: 50%; position: relative; }
+.menu-btn i { position: absolute; left: 14px; right: 14px; height: 1.5px; border-radius: 2px; background: var(--ink); transition: transform var(--t-fast) var(--ease-out); }
+.menu-btn i:nth-of-type(1) { top: 19px; }
+.menu-btn i:nth-of-type(2) { top: 26px; }
+.menu-btn[aria-expanded="true"] i:nth-of-type(1) { transform: translateY(3.5px) rotate(45deg); }
+.menu-btn[aria-expanded="true"] i:nth-of-type(2) { transform: translateY(-3.5px) rotate(-45deg); }
+
+.mnav {
+  position: fixed; inset: 0; z-index: 45; overflow-y: auto; display: flex; flex-direction: column; gap: 28px;
+  padding: calc(var(--header-h) + 16px) var(--gutter) 40px;
+  background: rgba(244, 245, 247, .97); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.mnav[hidden] { display: none; }
+.mnav ol { border-top: 1px solid var(--line); }
+.mnav ol a { display: flex; align-items: baseline; gap: 16px; padding: 18px 4px; border-bottom: 1px solid var(--line); font-size: 1.1875rem; font-weight: 700; color: var(--ink); letter-spacing: .06em; }
+.mnav ol .mono { font-size: 11px; font-weight: 500; color: var(--cobalt); width: 22px; }
+.mnav__sub { display: grid; gap: 4px; }
+.mnav__sub a { display: block; padding: 8px 4px; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); }
+.mnav .btn { width: 100%; }
+html.menu-open { overflow: hidden; }
+
+/* ---------- 5. ヒーロー ---------- */
+.hero {
+  position: relative; display: flex; align-items: center; min-height: clamp(700px, 100svh, 960px); padding-top: var(--header-h); overflow: clip;
+  background: radial-gradient(56% 64% at 74% 50%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 70%);
+}
+.hero__in { position: relative; z-index: 2; width: 100%; padding-block: 32px 104px; pointer-events: none; }
+.hero__in a, .hero__in button { pointer-events: auto; }
+.hero__copy { position: relative; max-width: 620px; }
+.hero__chip { display: inline-flex; align-items: center; gap: 12px; padding: 7px 18px 7px 10px; border-radius: var(--r-pill); font-size: 13px; font-weight: 500; letter-spacing: .08em; color: var(--ink); line-height: 1.4; }
+.hero__chip .sep { width: 1px; height: 12px; background: var(--line-2); }
+.ai-dot { position: relative; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #FFF6D8 0 14%, #F6CB5C 42%, #D99A16 100%); box-shadow: 0 3px 8px -3px rgba(201, 140, 18, .8), inset 0 0 0 1px rgba(255, 255, 255, .5); }
+.hero__title { margin-top: 0; font-size: var(--fs-hero); line-height: 1.3; letter-spacing: .01em; }
+.hero__title .ln { display: block; clip-path: inset(-.4em -100vw 0 -100vw); padding-bottom: .06em; }
+.hero__title .ln > span { display: inline-block; white-space: nowrap; }
+.hero__lead { margin-top: 26px; font-size: var(--fs-lead); line-height: 1.95; color: var(--ink-2); font-weight: 500; letter-spacing: .05em; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 12px 14px; margin-top: 36px; }
+.hero__index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 600px; margin-top: 48px; border-top: 1px solid var(--line-2); }
+.hero__index a { display: flex; flex-direction: column; gap: 2px; padding: 14px 14px 4px 0; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.55; letter-spacing: .04em; transition: color var(--t-fast); white-space: nowrap; }
+.hero__index a + a { padding-left: 14px; border-left: 1px solid var(--line); }
+.hero__index .mono { font-size: 11px; font-weight: 500; color: var(--cobalt); }
+.hero__index a:hover { color: var(--cobalt); }
+
+.hero__stage { position: absolute; z-index: 1; top: calc(var(--header-h) + 6px); bottom: 20px; left: 45%; right: 2%; }
+/* 部品は枠の上端から現れる（ヘッダーやナビの上には落ちない）。上下はやわらかく消す */
+.hero__stage > canvas {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 calc(94% - var(--py, 0px)), transparent calc(100% - var(--py, 0px)));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 calc(94% - var(--py, 0px)), transparent calc(100% - var(--py, 0px)));
+}
+/* 組み上がりの進み具合と「動きを再生」 */
+/* 右端を本文の段の右端にそろえる（立体の枠は画面の右 2% まで広がっているため） */
+.hero__meta { position: absolute; z-index: 4; right: max(var(--gutter), calc((100vw - var(--container)) / 2 - 2vw)); bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 18px; }
+.assembly { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; color: var(--ink-3); letter-spacing: .1em; }
+.assembly__bar { position: relative; width: 64px; height: 2px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+.assembly__bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 1)); background: var(--ink); transition: transform var(--t-base) var(--ease-out); }
+.is-complete .assembly__bar i { background: var(--gold); }
+.assembly .mono { color: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+.motion-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 0 15px 0 11px; border-radius: var(--r-pill);
+  font-size: 13px; font-weight: 500; letter-spacing: .06em; color: var(--ink); line-height: 1;
+  background: rgba(255, 255, 255, .78); box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color var(--t-fast), box-shadow var(--t-fast);
+}
+.motion-btn:hover { background: #fff; box-shadow: inset 0 0 0 1px var(--line-2); }
+.motion-btn:focus-visible { border-radius: var(--r-pill); }
+.motion-btn__ic { position: relative; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
+.motion-btn__ic::before { content: ""; position: absolute; left: 6px; top: 4.5px; border-style: solid; border-width: 3.5px 0 3.5px 5.5px; border-color: transparent transparent transparent #fff; }
+.motion .motion-btn__ic::before { left: 5px; top: 5px; width: 6px; height: 6px; border: 0; background: linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 6px); }
+.motion-note { display: none; flex-basis: 100%; font-size: 12.5px; color: var(--ink-3); letter-spacing: .04em; line-height: 1.6; text-align: center; }
+/* 「視差効果を減らす」がオンの端末で止まっているとき: 立体のすぐ下の中央に、大きめのボタンと説明を出す */
+.prefers-still.still .hero__meta { left: 0; right: 0; justify-content: center; }
+.prefers-still.still .hero__meta .motion-btn { min-height: 44px; padding: 0 20px 0 13px; font-size: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--line-2), 0 12px 28px -16px rgba(19, 52, 85, .55); }
+.prefers-still.still .hero__meta .motion-btn__ic { width: 20px; height: 20px; }
+.prefers-still.still .hero__meta .motion-btn__ic::before { left: 7.5px; top: 6px; border-width: 4px 0 4px 6.5px; }
+.prefers-still.still .motion-note { display: block; }
+html:not(.js) .motion-btn, html:not(.js) .motion-note { display: none; }
+
+/* 金の球（AI）に付く吹き出し。位置は 3D から毎フレーム渡す */
+.callout { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; transform: translate3d(var(--x, -999px), var(--y, -999px), 0); opacity: 0; transition: opacity var(--t-base) var(--ease-out); }
+.is-complete .callout { opacity: 1; }
+.callout__line { position: absolute; left: -.5px; bottom: 0; width: 1px; height: var(--len, 44px); background: var(--ink); transform-origin: bottom; transform: scaleY(0); transition: transform 520ms var(--ease-out) 120ms; }
+.callout__line::after { content: ""; position: absolute; left: -3px; bottom: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.is-complete .callout__line { transform: none; }
+.callout__tag {
+  position: absolute; left: -16px; bottom: calc(var(--len, 44px) + 4px); display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+  padding: 6px 14px 6px 6px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .92); box-shadow: var(--sh-glass);
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; line-height: 1.2; color: var(--ink);
+  transform: translateY(8px); transition: transform 600ms var(--ease-out) 260ms;
+}
+.is-complete .callout__tag { transform: none; }
+.callout__tag b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #FFF3CF 0 12%, #F4C552 45%, #D79A1A 100%); color: var(--ink); font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: 0; }
+
+/* ---------- 6. 私たちについて（地形の章） ---------- */
+.about { position: relative; }
+/* overflow: clip で、地図の札が画面の外に出てもページの幅を広げない（sticky はそのまま効く） */
+.about__stage { position: sticky; top: 0; z-index: 0; height: var(--stage-h); overflow: clip; }
+.about__stage > canvas, .about__veil {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 74%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 74%, transparent 100%);
+}
+/* 文字の後ろだけ地形を淡くする（左から右へ） */
+.about__veil { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, var(--bg) 0%, rgba(244, 245, 247, .94) 30%, rgba(244, 245, 247, .62) 44%, rgba(244, 245, 247, 0) 60%); }
+.about__content { position: relative; z-index: 3; margin-top: calc(var(--stage-h) * -1); padding-block: calc(var(--stage-h) * .24) calc(var(--stage-h) * .12); }
+.about__block { max-width: 560px; }
+.about__block + .about__block { margin-top: calc(var(--stage-h) * .2); }
+.statement { font-size: var(--fs-statement); line-height: 1.78; letter-spacing: .04em; }
+.statement em { font-style: normal; background: linear-gradient(transparent 62%, var(--gold-soft) 62% 92%, transparent 92%); }
+.about__body { display: grid; gap: 20px; }
+.about__body p { max-width: 34em; }
+.about__more { margin-top: 32px; }
+
+/* 地図の印（橋本市）。位置は 3D から毎フレーム渡す */
+/* 見えないときは visibility: hidden（消えた後も読み上げ・当たり判定に残らない）。位置は 0〜幅の中に収める（JS） */
+.pin { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; transform: translate3d(var(--x, -999px), var(--y, -999px), 0); opacity: 0; visibility: hidden; transition: opacity .5s var(--ease-out), visibility 0s linear .5s; }
+.pin.is-on { opacity: 1; visibility: visible; transition: opacity .5s var(--ease-out), visibility 0s; }
+.pin__line { position: absolute; left: -.5px; bottom: 0; width: 1px; height: 54px; background: var(--ink); }
+.pin__line::after { content: ""; position: absolute; left: -4px; bottom: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px rgba(233, 174, 44, .25); }
+.pin__tag { position: absolute; left: -10px; bottom: 58px; display: grid; gap: 2px; padding: 9px 14px 9px; border-radius: 14px; white-space: nowrap; background: rgba(255, 255, 255, .92); box-shadow: var(--sh-glass); }
+.pin__tag b { font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: .08em; line-height: 1.4; }
+.pin__tag .mono { font-size: 10.5px; color: var(--ink-3); letter-spacing: .06em; line-height: 1.4; }
+.pin.is-flip .pin__tag { left: auto; right: -10px; }
+.about__cap { position: absolute; z-index: 3; right: var(--gutter); bottom: calc(var(--stage-h) * .09); font-size: 11px; color: var(--ink-3); letter-spacing: .08em; text-align: right; line-height: 1.7; }
+/* 959px 以下: 注記は地形の上に置かず、最後の白い面の下に通常の流れで置く（白い面の上に透けないように） */
+.about__cap--flow { display: none; position: static; margin: 14px 4px 0 auto; width: max-content; padding: 4px 12px; border-radius: var(--r-pill); background: rgba(244, 245, 247, .9); }
+
+/* ---------- 7. サービス ---------- */
+.sec { position: relative; padding-block: var(--section-y); }
+.sec-head { display: grid; gap: 22px; margin-bottom: clamp(44px, 5vw, 72px); }
+.sec-head .lead { max-width: 30em; }
+.svc-list { border-top: 1px solid var(--line-2); }
+.svc { display: grid; gap: 28px; align-items: center; padding-block: clamp(40px, 4.6vw, 64px); border-bottom: 1px solid var(--line); }
+.svc__fig { position: relative; aspect-ratio: 4 / 3; }
+/* 図版の中の淡い光と点の地 */
+.svc__fig::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 56% at 50% 46%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(circle, rgba(19, 52, 85, .14) 1px, transparent 1.4px) 0 0 / 22px 22px;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 30%, transparent 100%); mask-image: radial-gradient(70% 70% at 50% 50%, #000 30%, transparent 100%);
+}
+.fig__cap { position: absolute; z-index: 3; left: 0; bottom: -28px; display: flex; gap: 12px; align-items: baseline; font-size: 12px; color: var(--ink-3); letter-spacing: .08em; line-height: 1.4; }
+.fig__cap .mono { font-size: 11px; color: var(--ink); letter-spacing: .12em; }
+.svc__body { display: grid; gap: 18px; align-content: start; }
+.svc__no { font-family: var(--font-mono); font-size: clamp(2.5rem, 2rem + 1.6vw, 3.5rem); font-weight: 300; line-height: 1; color: var(--ink); letter-spacing: -.02em; }
+.svc__title { font-size: var(--fs-h3); letter-spacing: .04em; }
+.svc__text { max-width: 33em; }
+.svc .tags { margin-top: 4px; }
+/* サービスの3行のあとの相談ボタン（スマホで、ヒーローのあとに相談の入口が長く無かったため） */
+.svc-cta { display: flex; margin-top: clamp(36px, 4vw, 56px); }
+
+/* ---------- 8. 取り組み ---------- */
+.approach { background: var(--bg-deep); }
+.cards { display: grid; gap: 20px; }
+.card { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-card); }
+.card__stage { position: relative; aspect-ratio: 16 / 10; background: radial-gradient(70% 80% at 50% 40%, #FFFFFF 0%, #F1F4F8 70%, #E9EDF3 100%); }
+.card__stage.crop { --c: rgba(19, 52, 85, .28); }
+.card__note { position: absolute; z-index: 3; right: 14px; bottom: 10px; font-size: 11px; color: var(--ink-3); letter-spacing: .06em; line-height: 1.4; }
+.card__body { display: grid; gap: 14px; align-content: start; padding: 26px 26px 32px; }
+.card__meta { display: flex; align-items: center; gap: 12px; }
+.card__meta .mono { font-size: 12px; color: var(--ink-3); }
+.chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 500; letter-spacing: .08em; line-height: 1.3; }
+.card__title { font-size: var(--fs-h3); }
+.card__text { font-size: var(--fs-body); line-height: 1.9; letter-spacing: .02em; color: var(--ink-2); }
+
+/* ---------- 9. 会社概要 ---------- */
+.company__grid { display: grid; gap: 40px; }
+.profile { border-top: 1px solid var(--line-2); }
+.profile div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); line-height: 1.8; }
+.profile dt { color: var(--ink-3); font-size: var(--fs-sm); letter-spacing: .1em; padding-top: .15em; }
+.profile dd { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+.philo { position: relative; padding: clamp(28px, 3.6vw, 48px); border-radius: var(--r-xl); }
+.philo__head { margin-bottom: 24px; font-size: var(--fs-h3); }
+.philo__body { display: grid; gap: 18px; }
+.philo__quote { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line-2); font-size: var(--fs-lead); font-weight: 700; line-height: 1.8; color: var(--ink); letter-spacing: .04em; font-feature-settings: "palt"; }
+.philo__quote::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 12px; border-radius: 50%; vertical-align: .12em; background: var(--gold); box-shadow: 0 0 0 4px rgba(233, 174, 44, .22); }
+/* パートナー: PC では会社概要の表の下（左の段）に置き、企業理念の横の空きを埋める */
+.partners { display: grid; gap: 16px; align-content: start; }
+.partners__title { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); line-height: 1.5; letter-spacing: .1em; color: var(--ink); }
+.partners__title::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cobalt); }
+.partners__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.partners__item { display: grid; place-items: center; height: 112px; padding: 22px; border-radius: var(--r-md); }
+.partners__item img { width: auto; max-width: 80%; max-height: 42px; }
+
+/* ---------- 10. 読みもの・お問い合わせ ---------- */
+.reads { padding-block: 0 var(--section-y); }
+.reads__in { display: grid; gap: 18px; }
+.reads__title { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); line-height: 1.5; letter-spacing: .1em; padding-top: 2px; }
+.reads__title::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cobalt); }
+.reads__list { border-top: 1px solid var(--line-2); }
+.reads__list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; padding: 24px 4px; border-bottom: 1px solid var(--line); transition: background-color var(--t-fast); }
+.reads__t { font-size: clamp(1.0625rem, 1rem + .4vw, 1.3125rem); font-weight: 700; color: var(--ink); letter-spacing: .04em; line-height: 1.5; font-feature-settings: "palt"; }
+.reads__d { grid-column: 1; font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.7; }
+.reads__ic { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; box-shadow: var(--sh-glass); color: var(--ink); transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-base) var(--ease-out); }
+.reads__list a:hover .reads__ic { background: var(--ink); color: #fff; transform: translateX(4px); }
+.reads__list a:hover .reads__t { color: var(--cobalt); }
+
+.contact { padding-top: 0; }
+.contact__panel { position: relative; overflow: hidden; display: grid; border-radius: var(--r-xl); background: linear-gradient(150deg, #FFFFFF 0%, #F7F9FC 55%, #EEF2F8 100%); box-shadow: var(--sh-card), inset 0 0 0 1px rgba(255, 255, 255, .8); }
+.contact__panel::before {
+  /* 方眼（お問い合わせの面だけに薄く敷く） */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--col-line) 1px, transparent 1px), linear-gradient(90deg, var(--col-line) 1px, transparent 1px);
+  background-size: 44px 44px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(80% 90% at 80% 50%, #000 0%, transparent 80%); mask-image: radial-gradient(80% 90% at 80% 50%, #000 0%, transparent 80%);
+}
+.contact__copy { position: relative; z-index: 2; display: grid; gap: 22px; align-content: center; padding: clamp(32px, 5vw, 72px); }
+.contact__title { font-size: clamp(1.625rem, 1.1rem + 1.35vw, 2.25rem); line-height: 1.5; letter-spacing: .02em; }
+.contact__copy p { font-size: var(--fs-lead); color: var(--ink-2); }
+.contact__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 8px; }
+.contact__note { font-size: 13px; color: var(--ink-3); letter-spacing: .04em; }
+.contact__stage { position: relative; min-height: 300px; }
+
+/* ---------- 11. フッター（暗い面はここだけ） ---------- */
+.site-footer { background: var(--navy-deep); color: var(--on-navy-2); padding: clamp(56px, 6vw, 80px) 0 28px; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+.site-footer :focus-visible { outline-color: var(--gold); }
+.ftr__top { display: grid; gap: 36px; padding-bottom: 40px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.ftr__brand { display: grid; gap: 16px; align-content: start; }
+.ftr__brand .logo { height: 34px; color: #fff; }
+.ftr__brand p { font-size: var(--fs-sm); line-height: 1.9; max-width: 24em; }
+.ftr__name { color: #fff; font-weight: 700; letter-spacing: .1em; }
+.ftr__nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+.ftr__col h3 { margin-bottom: 4px; font-size: 12px; font-weight: 500; letter-spacing: .14em; color: var(--on-navy-2); }
+/* 指で押しやすいように、リンクの高さを 44px にする */
+.ftr__col a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-navy); font-size: var(--fs-sm); line-height: 1.6; transition: color var(--t-fast); }
+.ftr__col a:hover { color: var(--gold); }
+.ftr__bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 32px; padding-top: 14px; font-size: 12.5px; }
+.ftr__legal { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+.ftr__legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-navy); }
+/* フッターにも「動きを止める／再生」（下まで読んだ人がページの上に戻らなくても止められるように） */
+.ftr__legal .motion-btn { min-height: 44px; padding: 0 16px 0 12px; font-size: 12.5px; color: var(--on-navy); background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); }
+.ftr__legal .motion-btn:hover { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); }
+.ftr__legal .motion-btn__ic { background: var(--on-navy); }
+.ftr__legal .motion-btn__ic::before { border-color: transparent transparent transparent var(--navy-deep); }
+.motion .ftr__legal .motion-btn__ic::before { background: linear-gradient(90deg, var(--navy-deep) 0 2px, transparent 2px 4px, var(--navy-deep) 4px 6px); }
+.ftr__legal a:hover { color: var(--gold); }
+
+/* ---------- 12. 3D ステージ・代替表示 ---------- */
+/* WebGL が使えない・JS が動かないときは、同じ 3D を書き出した静止画を出す（その時だけ読み込む） */
+.fallback { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: center / contain no-repeat; }
+.about__stage .fallback { background-size: cover; }
+html:not(.js) .fallback, html.no-gl:not(.gl) .fallback, html.gl-lost .fallback { opacity: 1; background-image: var(--still, none); }
+html.gl-lost .stage > canvas { visibility: hidden; }
+html:not(.gl) .assembly, html:not(.gl) .callout, html:not(.gl) .pin, html:not(.gl) .motion-btn, html:not(.gl) .motion-note, html.gl-lost .callout, html.gl-lost .pin { visibility: hidden; }
+html:not(.gl) .ftr__legal .motion-btn { display: none; }
+
+/* ---------- 13. 動き ----------
+   文字の動きは .motion のときだけ。JS が無い・動きを減らす設定では最初から全部表示。
+   .prefers-still（OS の「視差効果を減らす」）の人が「3Dの動きを再生」を押したときは、3D だけ動かし、文字は動かさない。
+   .replay（ボタンで動きを再生し直した）のときは、画面にある見出しや文章を隠し直さない */
+html.motion:not(.prefers-still) .rv { opacity: 0; transform: translate3d(0, 22px, 0); transition: opacity var(--t-base) var(--ease-out), transform var(--t-slow) var(--ease-out); transition-delay: var(--d, 0s); }
+html.motion:not(.prefers-still) .rv.is-in { opacity: 1; transform: none; }
+html.motion:not(.prefers-still) .statement em { background-size: 0% 100%; background-repeat: no-repeat; transition: background-size 1.1s var(--ease-out) .5s; }
+html.motion:not(.prefers-still) .statement.is-in em { background-size: 100% 100%; }
+html.motion:not(.replay):not(.prefers-still) .hero__title .ln > span { transform: translate3d(0, 108%, 0); animation: rise 1.1s var(--ease-out) forwards; animation-delay: var(--d, 0s); }
+html.motion:not(.replay):not(.prefers-still) .hero [data-intro] { opacity: 0; transform: translate3d(0, 16px, 0); animation: fadeUp .9s var(--ease-out) forwards; animation-delay: var(--d, .3s); }
+@keyframes rise { to { transform: none; } }
+@keyframes fadeUp { to { opacity: 1; transform: none; } }
+html.still *, html.still *::before, html.still *::after { scroll-behavior: auto !important; }
+
+/* ---------- 14. レスポンシブ ---------- */
+@supports (height: 100svh) { :root { --stage-h: min(100svh, 1100px); } }
+@media (min-width: 640px) {
+  .ftr__nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* 読みものの一覧は 2 段目の縦線から始める */
+  .reads__in { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 0; align-items: start; }
+  .reads__title { grid-column: 1; }
+  .reads__list { grid-column: 2 / -1; }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  .card { grid-template-columns: minmax(0, 44%) minmax(0, 1fr); grid-template-rows: auto; }
+  .card__stage { aspect-ratio: auto; min-height: 100%; }
+}
+@media (min-width: 960px) {
+  :root { --fs-hero: min(4.1vw, 3.75rem); }
+  .hero__copy { width: 50%; max-width: 640px; }
+  .hero__index { max-width: 100%; }
+  /* 背景の 6 段の縦線に、図版・本文・表の端をそろえる（column-gap 0 で 6 等分し、本文は線から 40px 内側） */
+  .sec-head { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; column-gap: 0; }
+  .sec-head .label, .sec-head__wide { grid-column: 1 / -1; margin-bottom: 0; }
+  .sec-head > .h2:not(.sec-head__wide) { grid-column: 1 / 4; padding-right: 40px; }
+  .sec-head > .lead { grid-column: 4 / 7; padding-left: 40px; }
+  .svc { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 0; }
+  .svc__fig { grid-column: 1 / 4; grid-row: 1; }
+  .svc__body { grid-column: 4 / 7; grid-row: 1; padding-left: 40px; }
+  .svc:nth-child(even) .svc__fig { grid-column: 4 / 7; }
+  .svc:nth-child(even) .svc__body { grid-column: 1 / 4; padding-left: 0; padding-right: 40px; }
+  .svc-cta { padding-left: calc(50% + 40px); }
+  .company__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 0; row-gap: 56px; align-items: start; }
+  .profile { grid-column: 1 / 4; grid-row: 1; margin-right: clamp(40px, 4.4vw, 64px); }
+  .partners { grid-column: 1 / 4; grid-row: 2; margin-right: clamp(40px, 4.4vw, 64px); }
+  .philo { grid-column: 4 / 7; grid-row: 1 / 3; }
+  .about__block:first-child { max-width: 720px; }
+  .contact__panel { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); min-height: 460px; }
+  .contact__copy { padding: clamp(40px, 4.4vw, 64px); }
+  .contact__stage { min-height: 0; }
+  .ftr__top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+}
+@media (min-width: 1024px) {
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+}
+/* 大きな画面: 立体を本文の段の近くに寄せる（画面の右端に離れすぎないように） */
+@media (min-width: 1600px) {
+  .hero__stage { left: calc(50% - 40px); right: calc(50% - var(--container) / 2 - 140px); }
+  .hero__meta { right: 140px; }
+}
+@media (max-width: 1100px) {
+  .gnav__list a { padding: 9px 13px; }
+  .brand__ja { display: none; }
+}
+@media (min-width: 960px) and (max-width: 1180px) {
+  .hero__actions { gap: 12px 10px; }
+  .hero__actions .btn--lg { padding-left: 22px; gap: 12px; font-size: 15px; }
+  .hero__index a { font-size: 12.5px; padding-right: 8px; }
+  .hero__index a + a { padding-left: 10px; }
+}
+@media (min-width: 960px) and (max-width: 1023px) {
+  .hero__actions .btn--lg { padding-left: 20px; gap: 10px; font-size: 14.5px; }
+  .hero__actions .btn__ic { width: 34px; height: 34px; }
+}
+@media (max-width: 959px) {
+  .hero { display: block; min-height: 0; background: radial-gradient(80% 36% at 50% 26%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 72%); }
+  /* 立体の上に吹き出しの余白を取る（吹き出しがヘッダーの帯に入らないように） */
+  .hero__stage { position: relative; inset: auto; height: clamp(300px, 84vw, 470px); margin: 34px 0 10px; }
+  .svc { gap: 48px; }
+  .hero__in { padding-block: 6px 72px; }
+  .hero__title { margin-top: 0; }
+  .callout { --len: 22px; }
+  .callout__tag { padding: 5px 12px 5px 5px; font-size: 12px; }
+  /* 進み具合は隠し、「動きを止める」は立体の右下に重ねた 44px の丸いボタンにする */
+  .assembly { display: none; }
+  .hero__meta { left: auto; right: max(10px, calc(var(--gutter) - 10px)); bottom: 6px; }
+  .hero__meta .motion-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .86); box-shadow: inset 0 0 0 1px var(--line-2), 0 10px 22px -14px rgba(19, 52, 85, .5); }
+  .hero__meta .motion-btn__ic { width: 20px; height: 20px; }
+  .hero__meta .motion-btn__ic::before { left: 7.5px; top: 6px; border-width: 4px 0 4px 6.5px; }
+  .motion .hero__meta .motion-btn__ic::before { left: 6px; top: 6px; width: 8px; height: 8px; background: linear-gradient(90deg, #fff 0 3px, transparent 3px 5px, #fff 5px 8px); }
+  .hero__meta .motion-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* 「視差効果を減らす」で止まっているとき: 立体の下の中央に、文字付きのボタンと説明 */
+  .prefers-still.still .hero__stage { margin-bottom: 100px; }
+  .no-webgl.prefers-still.still .hero__stage { margin-bottom: 10px; } /* WebGL が無い端末ではボタンを出さないので、余白も取らない */
+  .prefers-still.still .hero__meta { left: 0; right: 0; bottom: -92px; flex-direction: column; gap: 8px; }
+  .prefers-still.still .hero__meta .motion-btn { width: auto; padding: 0 20px 0 13px; border-radius: var(--r-pill); }
+  .prefers-still.still .hero__meta .motion-btn__label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .prefers-still.still .motion-note { flex-basis: auto; padding-inline: var(--gutter); }
+  .about__stage > canvas { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 84%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 84%, transparent 100%); }
+  .about__veil { background: none; }
+  .about__content { padding-block: calc(var(--stage-h) * .12) calc(var(--stage-h) * .1); }
+  .about__block { max-width: none; padding: 28px 24px 30px; border-radius: var(--r-lg); background: rgba(255, 255, 255, .96); box-shadow: var(--sh-card); }
+  .about__block .text-link__ic { box-shadow: inset 0 0 0 1px var(--line-2); }
+  /* 2枚の白い面の間に、面を重ねない地形だけの帯を作る。橋本市の札はこの帯の中だけに出す */
+  .about__block + .about__block { margin-top: calc(var(--stage-h) * .56); }
+  .about__stage .about__cap { display: none; }
+  .about__cap--flow { display: block; }
+  .pin__line { height: 40px; }
+  .pin__tag { bottom: 44px; }
+}
+@media (max-width: 899px) {
+  :root { --header-h: 64px; }
+  .motion-btn { min-height: 44px; }
+  .gnav, .hdr__cta { display: none; }
+  .menu-btn { display: block; }
+  .logo { height: 28px; }
+  .brand__ja { display: block; font-size: 12px; }
+}
+@media (max-width: 599px) {
+  .about__block + .about__block { margin-top: calc(var(--stage-h) * .6); }
+  .svc-cta .btn { width: 100%; }
+  .hero__actions { flex-direction: column; align-items: stretch; }
+  .hero__actions .btn { width: 100%; }
+  .hero__index { grid-template-columns: 1fr; border-top: 0; margin-top: 30px; }
+  .hero__index a, .hero__index a + a { flex-direction: row; align-items: baseline; gap: 14px; padding: 11px 0; border-left: 0; border-top: 1px solid var(--line); }
+  .hero__index a:last-child { border-bottom: 1px solid var(--line); }
+  .hero__meta { gap: 10px; }
+  .assembly__bar { width: 40px; }
+  .svc__fig { aspect-ratio: 6 / 5; margin-inline: -6px; }
+  .profile div { grid-template-columns: 5.6em minmax(0, 1fr); gap: 12px; padding: 16px 0; }
+  .partners__item { height: 92px; padding: 16px; }
+  .partners__item img { max-height: 32px; max-width: 86%; }
+  .contact__panel { grid-template-columns: minmax(0, 1fr); }
+  .contact__copy { padding: 34px 22px 8px; }
+  .contact__actions .btn { width: 100%; padding-left: 22px; gap: 12px; }
+  .contact__stage { min-height: 260px; }
+  .ftr__bottom { flex-direction: column; }
+  .card__body { padding: 22px 22px 28px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+
+<header class="hdr" id="hdr">
+  <div class="wrap hdr__in">
+    <a class="brand" href="/" aria-label="株式会社オウバース トップページ">
+      <span class="logo" aria-hidden="true"></span>
+      <span class="brand__ja">株式会社オウバース</span>
+    </a>
+    <nav class="gnav" aria-label="メインメニュー">
+      <ul class="gnav__list glass">
+        <li><a href="#about">私たちについて</a></li>
+        <li><a href="#service">サービス</a></li>
+        <li><a href="#approach">取り組み</a></li>
+        <li><a href="#company">会社概要</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--ink btn--sm hdr__cta" href="#contact"><span class="btn__dot" aria-hidden="true"></span>お問い合わせ</a>
+    <button class="menu-btn glass" type="button" aria-expanded="false" aria-controls="mnav">
+      <i aria-hidden="true"></i><i aria-hidden="true"></i><span class="sr-only" data-menu-label>メニューを開く</span>
+    </button>
+  </div>
+</header>
+
+<div class="mnav" id="mnav" hidden>
+  <nav aria-label="スマートフォン用メニュー">
+    <ol>
+      <li><a href="#about"><span class="mono">01</span>私たちについて</a></li>
+      <li><a href="#service"><span class="mono">02</span>サービス</a></li>
+      <li><a href="#approach"><span class="mono">03</span>取り組み</a></li>
+      <li><a href="#company"><span class="mono">04</span>会社概要</a></li>
+    </ol>
+  </nav>
+  <div class="mnav__sub">
+    <a href="/ai-future">地域産業の未来とAIという選択肢</a>
+    <a href="/identity">企業理念・ビジョン</a>
+  </div>
+  <a class="btn btn--ink btn--lg" href="#contact">お問い合わせ<span class="btn__ic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+</div>
+
+<main id="main">
+  <!-- ヒーロー -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="hero__stage stage" data-view="hero" style="--still:url(stills/hero.webp)">
+      <canvas role="img" aria-label="紺・コバルト・白の部品とガラスの立方体が台の上に積み上がり、いちばん上に金色の球が乗った3Dの立体"></canvas>
+      <div class="fallback" aria-hidden="true"></div>
+      <div class="hero__meta">
+        <p class="assembly" aria-hidden="true"><span data-parts-label>組み上げ</span><span class="assembly__bar"><i data-parts-bar></i></span><span class="mono"><span data-parts>12</span> / 12</span></p>
+        <button class="motion-btn" type="button" data-motion><span class="motion-btn__ic" aria-hidden="true"></span><span class="motion-btn__label" data-motion-label>動きを再生</span></button>
+        <p class="motion-note">この端末の設定に合わせて、動きを止めています</p>
+      </div>
+    </div>
+    <div class="wrap hero__in">
+      <div class="hero__copy">
+        <h1 class="hero__title" id="hero-title">
+          <span class="ln"><span style="--d:.14s">その「現場」に、</span></span>
+          <span class="ln"><span style="--d:.26s">AIという新たな戦力を</span></span>
+        </h1>
+        <p class="hero__lead" data-intro style="--d:.5s"><span class="wb">地域ビジネスの課題を</span><span class="wb">ITの力で解決し、</span><br><span class="wb">持続可能な成長を</span><span class="wb">実現する。</span></p>
+        <div class="hero__actions" data-intro style="--d:.62s">
+          <a class="btn btn--ink btn--lg" href="#contact">まずは相談する<span class="btn__ic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+          <a class="btn btn--glass glass btn--lg" href="/ai-future">AIという選択肢を知る<span class="btn__ic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        </div>
+        <nav class="hero__index" data-intro style="--d:.74s" aria-label="サービス一覧">
+          <a href="#svc-1"><span class="mono">01</span>AI・データ活用</a>
+          <a href="#svc-2"><span class="mono">02</span>業務自動化・効率化</a>
+          <a href="#svc-3"><span class="mono">03</span>地方DX戦略コンサル</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <!-- 私たちについて（明るい地形の章） -->
+  <section class="about" id="about" aria-labelledby="about-title">
+    <div class="about__stage stage" data-view="terrain" style="--still:url(stills/terrain.webp)" role="img" aria-label="細い線と点で描いた山並みと川の谷。谷に沿って青と金の光が流れ、和歌山県橋本市の位置に印がある（地形はイメージ）">
+      <canvas aria-hidden="true"></canvas>
+      <div class="fallback" aria-hidden="true"></div>
+      <div class="about__veil" aria-hidden="true"></div>
+      <div class="pin" data-pin aria-hidden="true"><span class="pin__line"></span><span class="pin__tag"><b>和歌山県橋本市</b><span class="mono">34.31°N  135.60°E</span></span></div>
+      <p class="about__cap" aria-hidden="true">紀の川の谷<br><span class="mono">地形はイメージです</span></p>
+    </div>
+    <div class="wrap about__content">
+      <div class="about__block rv">
+        <p class="label"><span class="label__no">01</span><span class="label__ja">私たちについて</span><span class="label__en">About</span></p>
+        <h2 class="statement rv" id="about-title">
+          <span class="wb">「DX」や「AI」という</span><span class="wb">言葉が飛び交う中で、</span><br class="pc"><span class="wb">本当に地方の現場が</span><span class="wb">必要としているのは、</span><br class="pc"><span class="wb">難解な理論ではなく、</span><br class="pc"><em class="wb">明日の業務を助ける</em><span class="wb"><em>具体的な解決策</em>です。</span>
+        </h2>
+      </div>
+      <div class="about__block rv">
+        <div class="about__body">
+          <p>私たちは、地域ごとの特性や現場の声を深く理解し、それぞれの企業に最適な形のIT技術をオーダーメイドで提供<span class="nw">します。</span></p>
+          <p>地方の活性化は、一社の成功から始まります。貴社の課題に誰よりも真剣に向き合い、共に汗をかきながら、テクノロジーによる変革を成し遂げるパートナーでありたいと考えて<span class="nw">います。</span></p>
+        </div>
+        <p class="about__more"><a class="text-link" href="/identity">企業理念・ビジョンを見る<span class="text-link__ic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></p>
+      </div>
+      <p class="about__cap about__cap--flow" aria-hidden="true">紀の川の谷（地形はイメージです）</p>
+    </div>
+  </section>
+
+  <!-- サービス -->
+  <section class="sec services" id="service" aria-labelledby="service-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="label rv"><span class="label__no">02</span><span class="label__ja">サービス</span><span class="label__en">Services</span></p>
+        <h2 class="h2 rv" id="service-title"><span class="wb">AI開発から、</span><span class="wb">組織づくりまで。</span></h2>
+        <p class="lead rv" style="--d:.1s"><span class="wb">ビジネスの成長フェーズに</span><span class="wb">合わせた、</span><span class="wb">最適なDX支援を</span><span class="wb">提供します。</span></p>
+      </div>
+      <div class="svc-list">
+        <article class="svc" id="svc-1" aria-labelledby="svc-1-title">
+          <div class="svc__fig stage crop rv" data-view="data" style="--still:url(stills/data.webp)" role="img" aria-label="棒グラフの立体。棒が順に伸び、金色の線が引かれ、いちばん高い棒の上に金色の球が乗る">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"></div>
+            <p class="fig__cap" aria-hidden="true"><span class="mono">FIG. 01</span>棒グラフと予測の線</p>
+          </div>
+          <div class="svc__body rv" style="--d:.1s">
+            <p class="svc__no" aria-hidden="true">01</p>
+            <h3 class="svc__title" id="svc-1-title">AI・データ活用ソリューション</h3>
+            <p class="svc__text">需要予測、画像認識による検品、チャットボットによる顧客対応など、貴社の課題に特化したAIモデルをオーダーメイドで開発。社内に眠るデータを分析し、<span class="q">「経験と勘」</span>に頼らない、データに基づいた経営判断をサポート<span class="nw">します。</span></p>
+            <ul class="tags" aria-label="主な内容"><li>需要予測</li><li>画像認識による検品</li><li>チャットボット</li><li>データ分析</li></ul>
+          </div>
+        </article>
+
+        <article class="svc" id="svc-2" aria-labelledby="svc-2-title">
+          <div class="svc__fig stage crop rv" data-view="flow" style="--still:url(stills/flow.webp)" role="img" aria-label="ベルトコンベアの立体。すりガラスの書類が青いゲートを通ると青い立方体に変わる。ベルトの下で金属の歯車が回る">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"></div>
+            <p class="fig__cap" aria-hidden="true"><span class="mono">FIG. 02</span>書類がデータに変わるコンベア</p>
+          </div>
+          <div class="svc__body rv" style="--d:.1s">
+            <p class="svc__no" aria-hidden="true">02</p>
+            <h3 class="svc__title" id="svc-2-title">業務自動化・効率化支援</h3>
+            <p class="svc__text">日々の入力作業を、RPAやデジタルツールを使って自動化します。人手不足の解消はもちろん、ヒューマンエラーの削減と、社員がクリエイティブな業務に集中できる環境作りを実現<span class="nw">します。</span></p>
+            <ul class="tags" aria-label="主な内容"><li>入力作業の自動化</li><li>RPA・デジタルツール</li><li>ヒューマンエラーの削減</li></ul>
+          </div>
+        </article>
+
+        <article class="svc" id="svc-3" aria-labelledby="svc-3-title">
+          <div class="svc__fig stage crop rv" data-view="path" style="--still:url(stills/path.webp)" role="img" aria-label="階段の立体。金色の球が一段ずつ跳ねて上り、頂上で止まる。手前に方位磁針">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"></div>
+            <p class="fig__cap" aria-hidden="true"><span class="mono">FIG. 03</span>階段と方位磁針</p>
+          </div>
+          <div class="svc__body rv" style="--d:.1s">
+            <p class="svc__no" aria-hidden="true">03</p>
+            <h3 class="svc__title" id="svc-3-title">地方DX戦略コンサルティング</h3>
+            <p class="svc__text"><span class="q">「DXと言われてもピンとこない」</span>という段階からご相談ください。貴社の現状と課題を深くヒアリングし、無理のない導入計画を策定。さらに、現場を支える社内DX人材の育成や、AIを活用した新規事業開発・PoC（実証実験）の支援まで幅広く対応します。システムを入れて終わりではなく、定着し成果が出るまで伴走<span class="nw">します。</span></p>
+            <ul class="tags" aria-label="主な内容"><li>ヒアリング</li><li>導入計画</li><li>DX人材の育成</li><li>新規事業・PoC</li><li>定着まで伴走</li></ul>
+          </div>
+        </article>
+      </div>
+      <p class="svc-cta rv"><a class="btn btn--ink btn--lg" href="#contact">まずは相談する<span class="btn__ic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></p>
+    </div>
+  </section>
+
+  <!-- 取り組み -->
+  <section class="sec approach" id="approach" aria-labelledby="approach-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="label rv"><span class="label__no">03</span><span class="label__ja">取り組み</span><span class="label__en">Approach</span></p>
+        <h2 class="h2 rv" id="approach-title"><span class="wb">地域の課題に、</span><span class="wb">テクノロジーで応える。</span></h2>
+        <p class="lead rv" style="--d:.1s"><span class="wb">地域の課題を、</span><span class="wb">どのようにテクノロジーで</span><span class="wb">解決するのか</span><span class="wb">一部をご紹介します。</span></p>
+      </div>
+      <div class="cards">
+        <article class="card rv" aria-labelledby="ap-1-title">
+          <div class="card__stage stage" data-view="chat" style="--still:url(stills/chat.webp)" role="img" aria-label="吹き出しの立体。青い吹き出しの中で金色の点が順に跳ねる">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"></div>
+            <span class="card__note" aria-hidden="true">図はイメージです</span>
+          </div>
+          <div class="card__body">
+            <p class="card__meta"><span class="mono">01</span><span class="chip">AIチャットボット</span></p>
+            <h3 class="card__title" id="ap-1-title">顧客対応の自動化</h3>
+            <p class="card__text">夜間や休日も、AIなら即座に応答可能。<span class="q">「電話がつながらない」</span>による機会損失をゼロにします。定型対応を全て自動化し、スタッフは人にしかできない業務に集中で<span class="nw">きます。</span></p>
+          </div>
+        </article>
+        <article class="card rv" style="--d:.1s" aria-labelledby="ap-2-title">
+          <div class="card__stage stage" data-view="training" style="--still:url(stills/training.webp)" role="img" aria-label="研修の立体。グラフを映したボードの前に、白い円柱が2列に並ぶ">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"></div>
+            <span class="card__note" aria-hidden="true">図はイメージです</span>
+          </div>
+          <div class="card__body">
+            <p class="card__meta"><span class="mono">02</span><span class="chip">AIセミナー</span></p>
+            <h3 class="card__title" id="ap-2-title">DX人材育成支援</h3>
+            <p class="card__text">ツールを入れるだけではDXは完成しません。社員一人ひとりがAIを<span class="q">「部下」</span>のように使いこなせるようトレーニング。社内から自発的に変革が生まれる、自走する組織づくりを支援<span class="nw">します。</span></p>
+          </div>
+        </article>
+        <article class="card rv" style="--d:.2s" aria-labelledby="ap-3-title">
+          <div class="card__stage stage" data-view="web" style="--still:url(stills/web.webp)" role="img" aria-label="ブラウザ画面の立体。画面の部品が手前から順にはまる">
+            <canvas aria-hidden="true"></canvas>
+            <div class="fallback" aria-hidden="true"></div>
+            <span class="card__note" aria-hidden="true">図はイメージです</span>
+          </div>
+          <div class="card__body">
+            <p class="card__meta"><span class="mono">03</span><span class="chip">Web</span></p>
+            <h3 class="card__title" id="ap-3-title">Webサイト制作・運用</h3>
+            <p class="card__text">生成AIを活用した<span class="q">「バイブコーディング」</span>により、圧倒的なスピードでWebサイトを構築。短縮した時間はヒアリングに充て、お客様の想いを深く反映させます。制作して終わりではなく、長期的な運用パートナーとして、ビジネスの成長に合わせた改善・更新まで伴走<span class="nw">します。</span></p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 会社概要 -->
+  <section class="sec company" id="company" aria-labelledby="company-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="label rv"><span class="label__no">04</span><span class="label__ja">会社概要</span><span class="label__en">Company</span></p>
+        <h2 class="h2 sec-head__wide rv" id="company-title"><span class="wb">地域に根差したIT支援で、</span><br class="pc"><span class="wb">ビジネスの持続的成長を</span><span class="wb">実現します。</span></h2>
+      </div>
+      <div class="company__grid">
+        <dl class="profile rv">
+          <div><dt>会社名</dt><dd>株式会社オウバース</dd></div>
+          <div><dt>設立</dt><dd>2025年7月</dd></div>
+          <div><dt>代表取締役</dt><dd>岩月 優樹</dd></div>
+          <div><dt>所在地</dt><dd>〒648-0073<br>和歌山県橋本市<span class="nw">市脇1丁目3-18</span></dd></div>
+          <div><dt>資本金</dt><dd>1,000,000円</dd></div>
+          <div><dt>事業内容</dt><dd><span class="wb">AI・データ活用</span><span class="wb">ソリューション開発、</span><span class="wb">業務自動化支援、</span><span class="wb">DX戦略コンサルティング</span></dd></div>
+        </dl>
+        <div class="philo glass rv" style="--d:.1s">
+          <h3 class="philo__head">企業理念</h3>
+          <div class="philo__body">
+            <p>私たち株式会社オウバースは、単なるシステム開発会社ではありません。私たちの使命は、テクノロジーという最強の武器を使って、地方企業のポテンシャルを最大限に引き出す<span class="nw">ことです。</span></p>
+            <p><span class="q">「DX」</span>や<span class="q">「AI」</span>という言葉が飛び交う現代ですが、地方の現場では<span class="q">「何から始めればいいかわからない」「導入しても使いこなせない」</span>という声が後を絶ちません。最先端の技術と、現場の実情。この二つの間にある深い溝を埋めるのが、私たちの<span class="nw">役割です。</span></p>
+            <p>システムを導入して終わりではありません。それが現場に定着し、業務が変わり、利益が生まれ、そこで働く人々の表情が明るくなるまで。私たちは長期的なパートナーとして、泥臭く、かつスマートに伴走し続けます。場所の制約を超え、地方から世界へ通じるビジネスを共に創り上げる。それが、私たちの<span class="nw">約束です。</span></p>
+          </div>
+          <p class="philo__quote"><span class="wb">テクノロジーの力で</span><span class="wb">地域ビジネスを支え、</span><span class="wb">持続可能な成長を</span><span class="wb">実現します</span></p>
+        </div>
+        <div class="partners rv">
+          <h3 class="partners__title">パートナー企業</h3>
+          <ul class="partners__list">
+            <li class="partners__item glass"><img src="/src/assets/040e7adf9e0efdfcd5d1a19b3786819fae99b135.webp" alt="HACHI" width="736" height="192" loading="lazy"></li>
+            <li class="partners__item glass"><img src="/src/assets/8690af00519d1a06d76fbb38932ddba6a136f575.webp" alt="TELLGRIT Marketing" width="742" height="228" loading="lazy"></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 読みもの -->
+  <section class="reads" aria-labelledby="reads-title">
+    <div class="wrap reads__in rv">
+      <h2 class="reads__title" id="reads-title">読みもの</h2>
+      <ul class="reads__list">
+        <li><a href="/ai-future"><span class="reads__t"><span class="wb">地域産業の未来と</span><span class="wb">AIという選択肢</span></span><span class="reads__d"><span class="wb q">「座して待つか、武器を取るか」</span><span class="wb">岐路に立つ地方企業の皆様へ</span></span><span class="reads__ic" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li>
+        <li><a href="/identity"><span class="reads__t">企業理念・ビジョン</span><span class="reads__d"><span class="wb">私たちの使命・</span><span class="wb">目指す姿・</span><span class="wb">提供する価値</span></span><span class="reads__ic" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- お問い合わせ -->
+  <section class="sec contact" id="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+      <div class="contact__panel rv">
+        <div class="contact__copy">
+          <p class="label"><span class="label__no">05</span><span class="label__ja">お問い合わせ</span><span class="label__en">Contact</span></p>
+          <h2 class="contact__title" id="contact-title"><span class="wb">「DXと言われても</span><span class="wb">ピンとこない」</span><br class="pc"><span class="wb">という段階から、</span><span class="wb">ご相談ください。</span></h2>
+          <p><span class="wb">ご相談やお見積もりなど、</span><span class="wb">お気軽にお問い合わせください。</span><br class="pc"><span class="wb">専門スタッフが丁寧に</span><span class="wb">対応いたします。</span></p>
+          <div class="contact__actions">
+            <a class="btn btn--ink btn--lg" href="https://docs.google.com/forms/d/e/1FAIpQLSd3erCzkZg-d_FV6pXtqb8GDgDkOXLpLDdgyhUsOMhF84tvQA/viewform" target="_blank" rel="noopener">お問い合わせフォームへ<span class="btn__ic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg></span><span class="sr-only">（新しいタブで開きます）</span></a>
+            <span class="contact__note">Googleフォームが開きます</span>
+          </div>
+        </div>
+        <div class="contact__stage stage" data-view="contact" style="--still:url(stills/contact.webp)" role="img" aria-label="金色の球、ガラスの輪、紺の立方体などがゆっくり浮かぶ3Dの立体">
+          <canvas aria-hidden="true"></canvas>
+          <div class="fallback" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="footer">
+  <div class="wrap">
+    <div class="ftr__top">
+      <div class="ftr__brand">
+        <span class="logo" role="img" aria-label="Ouverse"></span>
+        <p><span class="ftr__name">株式会社オウバース</span><br><span class="wb">地域ビジネスの課題を</span><span class="wb">ITの力で解決し、</span><span class="wb">持続可能な成長を</span><span class="wb">実現する。</span></p>
+      </div>
+      <nav class="ftr__nav" aria-label="フッターメニュー">
+        <div class="ftr__col">
+          <h3>サイト</h3>
+          <ul>
+            <li><a href="#top">トップページ</a></li>
+            <li><a href="#about">私たちについて</a></li>
+            <li><a href="#service">サービス</a></li>
+            <li><a href="#approach">取り組み</a></li>
+          </ul>
+        </div>
+        <div class="ftr__col">
+          <h3>会社</h3>
+          <ul>
+            <li><a href="#company">会社概要</a></li>
+            <li><a href="/identity">企業理念・ビジョン</a></li>
+            <li><a href="/ai-future">地域産業の未来とAI</a></li>
+          </ul>
+        </div>
+        <div class="ftr__col">
+          <h3>お問い合わせ</h3>
+          <ul>
+            <li><a href="#contact">お問い合わせ</a></li>
+            <li><a href="https://docs.google.com/forms/d/e/1FAIpQLSd3erCzkZg-d_FV6pXtqb8GDgDkOXLpLDdgyhUsOMhF84tvQA/viewform" target="_blank" rel="noopener">フォームを開く<span class="sr-only">（新しいタブで開きます）</span></a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+    <div class="ftr__bottom">
+      <ul class="ftr__legal">
+        <li><a href="/privacy">プライバシーポリシー</a></li>
+        <li><a href="/security">セキュリティポリシー</a></li>
+        <li><button class="motion-btn" type="button" data-motion><span class="motion-btn__ic" aria-hidden="true"></span><span class="motion-btn__label" data-motion-label>動きを再生</span></button></li>
+      </ul>
+      <p>© 2025 株式会社オウバース. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- 画面の操作（3D とは別。three.js が読めなくても動く） -->
+<script>
+(() => {
+  const root = document.documentElement;
+  const hdr = document.getElementById('hdr');
+  const heroEl = document.querySelector('.hero');
+  const heroStage = document.querySelector('.hero__stage');
+  const wide = matchMedia('(min-width: 960px)');
+  const isStill = () => root.classList.contains('still');
+  // OS の「視差効果を減らす」がオンの人は、動きを再生してもスクロールに連動する動きは付けない
+  const prefersStill = root.classList.contains('prefers-still');
+
+  // ヘッダーの背景・ヒーローの立体をページより遅く流す（PC・動きありのときだけ）
+  let heroH = heroEl.offsetHeight;
+  addEventListener('resize', () => { heroH = heroEl.offsetHeight; });
+  const onScroll = () => {
+    hdr.classList.toggle('is-scrolled', scrollY > 8);
+    if (!isStill() && !prefersStill && wide.matches) {
+      const py = Math.min(scrollY, heroH) * 0.2;
+      heroStage.style.transform = py > 0 ? `translate3d(0, ${py.toFixed(1)}px, 0)` : '';
+      heroStage.style.setProperty('--py', `${py.toFixed(1)}px`);
+    } else if (heroStage.style.transform) { heroStage.style.transform = ''; heroStage.style.removeProperty('--py'); }
+  };
+  onScroll();
+  addEventListener('scroll', onScroll, { passive: true });
+
+  // スマホのメニュー
+  const btn = document.querySelector('.menu-btn');
+  const menu = document.getElementById('mnav');
+  const menuLabel = btn.querySelector('[data-menu-label]');
+  const setOpen = (open) => {
+    btn.setAttribute('aria-expanded', String(open));
+    menuLabel.textContent = open ? 'メニューを閉じる' : 'メニューを開く';
+    menu.hidden = !open;
+    root.classList.toggle('menu-open', open);
+    if (open) menu.querySelector('a')?.focus();
+  };
+  btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  menu.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+  matchMedia('(min-width: 900px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
+
+  // ページ内リンク: なめらかに動かし、移動先へフォーカスを移す
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = a.getAttribute('href').slice(1);
+    const el = id && document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    requestAnimationFrame(() => {
+      const top = el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+      scrollTo({ top: Math.max(0, top), behavior: isStill() ? 'auto' : 'smooth' });
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      el.focus({ preventScroll: true });
+    });
+    history.pushState(null, '', `#${id}`);
+  });
+
+  // ナビの現在地
+  const links = [...document.querySelectorAll('.gnav__list a')];
+  const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
+  const markCurrent = () => {
+    const y = innerHeight * 0.4;
+    let cur = -1;
+    secs.forEach((s, i) => { const r = s.getBoundingClientRect(); if (r.top <= y && r.bottom > y) cur = i; });
+    links.forEach((a, i) => a.classList.toggle('is-current', i === cur));
+  };
+  addEventListener('scroll', markCurrent, { passive: true }); markCurrent();
+
+  // スクロールで文章を表示（.motion のときだけ隠れている）
+  const items = [...document.querySelectorAll('.rv')];
+  const show = (el) => el.classList.add('is-in');
+  if (!('IntersectionObserver' in window)) items.forEach(show);
+  else {
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) if (en.isIntersecting) { show(en.target); io.unobserve(en.target); }
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+    items.forEach((el) => io.observe(el));
+    // 速いスクロールで通り過ぎた要素も表示済みにする
+    let maxY = 0, raf = 0;
+    const sweep = () => { raf = 0; const lim = maxY + innerHeight * 0.92; items.forEach((el) => { if (!el.classList.contains('is-in') && el.getBoundingClientRect().top + scrollY < lim) { show(el); io.unobserve(el); } }); };
+    addEventListener('scroll', () => { maxY = Math.max(maxY, scrollY); if (!raf) raf = requestAnimationFrame(sweep); }, { passive: true });
+  }
+
+  // 「動きを再生」/「動きを止める」。ヒーローとフッターの2か所。押した状態はこのタブの中だけ覚える（sessionStorage）
+  const mBtns = [...document.querySelectorAll('[data-motion]')];
+  const paint = () => {
+    const on = root.classList.contains('motion');
+    const label = on ? '動きを止める' : prefersStill ? '3Dの動きを再生' : '動きを再生';
+    mBtns.forEach((b) => { b.querySelector('[data-motion-label]').textContent = label; });
+  };
+  paint();
+  const toggleMotion = () => {
+    const on = !root.classList.contains('motion');
+    // 画面に見えている文章は、動きを再生しても隠さない（.replay: ヒーローの見出しも動かし直さない）
+    if (on) { root.classList.add('replay'); items.forEach((el) => { if (el.getBoundingClientRect().top < innerHeight) show(el); }); }
+    root.classList.toggle('motion', on); root.classList.toggle('still', !on);
+    try { sessionStorage.setItem('ouverse:motion', on ? 'on' : 'off'); } catch (e) {}
+    paint(); onScroll();
+    document.dispatchEvent(new CustomEvent('ouverse:motion', { detail: { on } }));
+  };
+  mBtns.forEach((b) => b.addEventListener('click', toggleMotion));
+})();
+</script>
+
+<!-- 3D（three.js） -->
+<script type="module">
+/* three.js は WebGL が使えるときだけ読み込む（使えない端末では 3D の部分を一切読まない）。
+   React 版では React.lazy / import() で同じように分ける */
+let THREE, RoundedBoxGeometry;
+
+/* =========================================================
+   Stage — 1つの WebGL コンテキスト（画面に出さない canvas）で描き、
+   ページ内の各領域の 2D canvas へ写す。ヒーローも同じ方法で写すので、
+   ほかの領域を描いてもヒーローの絵が欠けない。
+   React へは createStage() と各シーンの build 関数をそのまま移せる。
+   ========================================================= */
+
+const PI = Math.PI;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeOutBack = (t, s = 1.7) => { t = clamp(t, 0, 1) - 1; return 1 + (s + 1) * t * t * t + s * t * t; };
+const damp = (cur, target, lambda, dt) => lerp(cur, target, 1 - Math.exp(-lambda * dt));
+
+/* 落ちて、弾んで、止まる。t: 開始からの秒。戻り値 y は静止位置からの高さ */
+function dropMotion(t, H, dur = 0.5) {
+  if (t < 0) return { y: H, sy: 1, sxz: 1, visible: false, landed: false };
+  if (t < dur) { const p = t / dur; return { y: H * (1 - p * p), sy: 1, sxz: 1, visible: true, landed: false }; }
+  const tau = t - dur;
+  let y = 0;
+  if (tau < 0.22) { const q = tau / 0.22; y = 0.12 * 4 * q * (1 - q); }
+  else if (tau < 0.34) { const q = (tau - 0.22) / 0.12; y = 0.035 * 4 * q * (1 - q); }
+  const sq = 0.12 * Math.exp(-tau * 10) * Math.cos(tau * 22);
+  return { y, sy: 1 - sq, sxz: 1 + sq * 0.5, visible: true, landed: true };
+}
+
+/* ---------- 形 ---------- */
+function latheProfile(points, segs) {
+  const g = new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segs);
+  g.computeVertexNormals();
+  return g;
+}
+function arc(cx, cy, r, a0, a1, n, out) {
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+}
+/* 角の丸い円柱（中心が原点） */
+function roundedCylinder(r, h, b, segs) {
+  b = Math.min(b, r * 0.5, h * 0.5);
+  const p = [[0, -h / 2]];
+  arc(r - b, -h / 2 + b, b, -PI / 2, 0, 6, p);
+  arc(r - b, h / 2 - b, b, 0, PI / 2, 6, p);
+  p.push([0, h / 2]);
+  return latheProfile(p, segs);
+}
+/* 角の丸い円すい（底が y=0） */
+function roundedCone(r, h, b, segs) {
+  const p = [[0, 0]];
+  arc(r - b, b, b, -PI / 2, 0, 5, p);
+  const tip = 0.03;
+  arc(0, h - tip, tip, 0.25, PI / 2, 5, p);
+  p.push([0, h]);
+  return latheProfile(p, segs);
+}
+/* アーチ（xy 平面、脚の下端が y=0、z は中央）。上端は y = R + 2*bevel */
+function archGeometry(R, r, depth, legs = 0, bevel = 0.03) {
+  const s = new THREE.Shape();
+  s.moveTo(-R, -legs); s.lineTo(-R, 0);
+  s.absarc(0, 0, R, PI, 0, true);
+  s.lineTo(R, -legs); s.lineTo(r, -legs); s.lineTo(r, 0);
+  s.absarc(0, 0, r, 0, PI, false);
+  s.lineTo(-r, -legs); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 48 });
+  g.translate(0, legs + bevel, -depth / 2);
+  g.computeVertexNormals();
+  return g;
+}
+/* 歯車（寝かせた状態。厚みは y 方向） */
+function gearGeometry(R, teeth, toothDepth, thick, hole) {
+  const s = new THREE.Shape();
+  const r0 = R - toothDepth;
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * PI * 2, p = (PI * 2) / teeth;
+    const pts = [[r0, a], [R, a + p * 0.16], [R, a + p * 0.44], [r0, a + p * 0.6]];
+    pts.forEach(([rr, aa], k) => { const x = Math.cos(aa) * rr, y = Math.sin(aa) * rr; (i === 0 && k === 0) ? s.moveTo(x, y) : s.lineTo(x, y); });
+    for (let k = 1; k <= 3; k++) { const aa = a + p * 0.6 + p * 0.4 * (k / 3); s.lineTo(Math.cos(aa) * r0, Math.sin(aa) * r0); }
+  }
+  s.closePath();
+  const h = new THREE.Path(); h.absarc(0, 0, hole, 0, PI * 2, true); s.holes.push(h);
+  const bevel = 0.022;
+  const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 3, curveSegments: 16 });
+  g.translate(0, 0, -thick / 2); g.rotateX(-PI / 2); g.computeVertexNormals();
+  return g;
+}
+/* 床に落ちる柔らかい影（接地感） */
+function blobTexture() {
+  const S = 256, data = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const d = Math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2) / (S / 2);
+    const a = d >= 1 ? 0 : Math.pow(1 - d, 1.6) * (1 - d * d * 0.25);
+    const i = (y * S + x) * 4; data[i] = data[i + 1] = data[i + 2] = Math.round(a * 255); data[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, S, S); t.colorSpace = THREE.NoColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+/* ---------- 環境光: 横長の柔らかい光 2 枚だけのスタジオ ----------
+   上は明るい灰白、下は青みの灰。右上の手前に主の光、左奥の低い位置に縁の光。
+   金属やガラスに映るハイライトが「1 つの面光源と縁の光」にまとまる（RoomEnvironment の箱が白い斑点に映らない） */
+function studioEnv(pm, { top = [0.88, 0.90, 0.94], hor = [0.72, 0.75, 0.80], low = [0.42, 0.46, 0.53], key = 3.6, rim = 2.4, size = 256 } = {}) {
+  const scene = new THREE.Scene();
+  const domeGeo = new THREE.SphereGeometry(20, 48, 24);
+  const domeMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    uniforms: { uTop: { value: new THREE.Vector3(...top) }, uHor: { value: new THREE.Vector3(...hor) }, uLow: { value: new THREE.Vector3(...low) } },
+    fragmentShader: `uniform vec3 uTop, uHor, uLow; varying vec3 vP; void main(){
+      float y = normalize(vP).y;
+      vec3 top = uTop, hor = uHor, low = uLow;
+      vec3 c = y >= 0.0 ? mix(hor, top, pow(y, 0.7)) : mix(hor, low, pow(-y, 0.42));
+      gl_FragColor = vec4(c, 1.0); }`,
+  });
+  scene.add(new THREE.Mesh(domeGeo, domeMat));
+  // 光の板の縁をやわらかくする模様（横方向・縦方向とも端に向かって 0 になる）
+  const W = 256, H = 64, data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = Math.abs(x / (W - 1) * 2 - 1), v = Math.abs(y / (H - 1) * 2 - 1);
+    const f = (1 - smoothE(0.55, 1, u)) * (1 - smoothE(0.25, 1, v));
+    const i = (y * W + x) * 4; data[i] = data[i + 1] = data[i + 2] = Math.round(f * 255); data[i + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, W, H); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  const planeGeo = new THREE.PlaneGeometry(1, 1);
+  const mats = [];
+  const strip = (w, h, k, pos) => {
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(k, k, k), side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const o = new THREE.Mesh(planeGeo, mat); o.scale.set(w, h, 1); o.position.set(...pos); o.lookAt(0, 0, 0);
+    scene.add(o); mats.push(mat);
+  };
+  // 主の光はヒーローの太陽（DirectionalLight）と同じ向きに置き、金の球のハイライトを 1 つにまとめる
+  strip(18, 7, key, [4.2, 12.6, 6.8]);   // 主の光（右上・手前）
+  strip(14, 1.8, rim, [-9.5, 2.4, -8]);  // 縁の光（左奥・低い）
+  const env = pm.fromScene(scene, 0.035, 0.1, 100, { size }).texture;
+  domeGeo.dispose(); domeMat.dispose(); planeGeo.dispose(); tex.dispose(); mats.forEach((mm) => mm.dispose());
+  return env;
+}
+function smoothE(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+/* ---------- 材料と形の共通セット ---------- */
+function createKit(renderer, { low = false, transmission = true, heroTransmission = false } = {}) {
+  // 2 つの環境光を 1 つの PMREMGenerator で焼く（ぼかしのシェーダーを 1 回だけ準備する）
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = studioEnv(pm);
+  // 金だけは明暗の差が大きい環境を映す（上は明るく、下は暗い）。磨いた金属に見えるように。小さな球なので 128px で足りる
+  const goldEnv = studioEnv(pm, { top: [1.75, 1.7, 1.62], hor: [0.78, 0.76, 0.74], low: [0.12, 0.13, 0.16], key: 4.6, rim: 3.0, size: 128 });
+  pm.dispose();
+
+  const phys = (o) => new THREE.MeshPhysicalMaterial({ metalness: 0, dithering: true, ...o });
+  /* 本物のガラス（transmission）。厚み .55・屈折率 1.34: 後ろの紺の板が下の方で暗い帯に映り込まないよう、控えめに曲げる */
+  const realGlass = (o = {}) => phys({ color: '#FFFFFF', roughness: 0.04, transmission: 1, thickness: 0.55, ior: 1.34, specularIntensity: 1, clearcoat: 0.7, clearcoatRoughness: 0.05, attenuationColor: '#D6E1F3', attenuationDistance: 2.4, ...o });
+  /* スマホ用の軽いガラス: 方眼の模様は使わない。中心はほぼ透明で、縁（視線に対して斜めの面）とハイライトだけを明るく不透明にする */
+  const liteGlass = (o = {}) => {
+    const mat = phys({ color: '#EEF3FB', roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.22, depthWrite: false, ...o });
+    mat.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+        float fres = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.4);
+        float spec = clamp(dot(totalSpecular, vec3(0.3, 0.59, 0.11)) * 1.3, 0.0, 1.0);
+        outgoingLight += vec3(0.88, 0.93, 1.0) * fres * 0.4;
+        diffuseColor.a = clamp(diffuseColor.a + fres * 0.66 + spec, 0.0, 0.96);
+        #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey = () => 'liteGlass';
+    return mat;
+  };
+  const glass = (o = {}, lite = {}) => transmission ? realGlass(o) : liteGlass(lite);
+  const glassSet = (make) => ({
+    glass: make({}, { color: '#EEF3FB', opacity: 0.22 }),
+    glassBlue: make({ attenuationColor: '#7E9FDA', attenuationDistance: 1.6, thickness: 0.45 }, { color: '#B9CCF0', opacity: 0.42 }),
+    frost: make({ roughness: 0.3, attenuationColor: '#DCE5F3', attenuationDistance: 2.0, thickness: 0.45 }, { color: '#F1F4F9', opacity: 0.6, roughness: 0.3 }),
+  });
+  /* 金（AI の象徴）: 樹脂に見えないよう、金属の値に寄せる。映り込みは環境光を 0.8 倍 */
+  const gold = new THREE.MeshPhysicalMaterial({ color: '#E6B24A', metalness: 0.95, roughness: 0.2, envMap: goldEnv, envMapIntensity: 0.8, dithering: true });
+  const m = {
+    porcelain: phys({ color: '#F1F3F7', roughness: 0.44, clearcoat: 0.5, clearcoatRoughness: 0.26 }),
+    tick: phys({ color: '#CDD5E0', roughness: 0.5 }),
+    navy: phys({ color: '#17375D', roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.14 }),
+    cobalt: phys({ color: '#2A58DC', roughness: 0.28, clearcoat: 0.85, clearcoatRoughness: 0.12 }),
+    metal: new THREE.MeshStandardMaterial({ color: '#CBD3DE', metalness: 1, roughness: 0.28, dithering: true }),
+    gold,
+    ...glassSet(glass),
+    blob: new THREE.MeshBasicMaterial({ color: '#0E2A4D', alphaMap: blobTexture(), transparent: true, opacity: 0.3, depthWrite: false }),
+  };
+  // スマホでも画素の細かい端末（dpr 3）では、ヒーローだけ本物のガラスにする（ほかの領域は軽いガラスのまま）
+  const heroGlass = !transmission && heroTransmission ? glassSet((o) => realGlass(o)) : null;
+  const seg = low ? 3 : 5, rs = low ? 32 : 56;
+  const cache = new Map();
+  const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+  const g = {
+    rbox: (w, h, d, r = 0.06) => memo(`rb${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, seg, r)),
+    sphere: (r) => memo(`sp${r}`, () => new THREE.SphereGeometry(r, rs, Math.round(rs * 0.66))),
+    cyl: (r, h, b = 0.04) => memo(`cy${r},${h},${b}`, () => roundedCylinder(r, h, b, rs)),
+    cone: (r, h, b = 0.03) => memo(`co${r},${h},${b}`, () => roundedCone(r, h, b, rs)),
+    torus: (R, t) => memo(`to${R},${t}`, () => new THREE.TorusGeometry(R, t, low ? 16 : 28, rs * 2)),
+    arch: (R, r, d, legs = 0) => memo(`ar${R},${r},${d},${legs}`, () => archGeometry(R, r, d, legs)),
+    gear: (R, n, td, t, hole) => memo(`ge${R},${n}`, () => gearGeometry(R, n, td, t, hole)),
+    plane: memo('plane', () => new THREE.PlaneGeometry(1, 1)),
+    quad: memo('quad', () => new THREE.PlaneGeometry(2, 2)),
+  };
+  return { env, goldEnv, m, g, low, transmission, heroGlass, shadowHero: low ? 512 : 1024, shadowSmall: 512 };
+}
+
+/* ---------- ガラス越しにだけ見える方眼 ----------
+   全画面の板を1枚置く。画面に描くときは捨て（discard）、three.js がガラスの裏側を
+   別の画像に描くとき（transmission の描画）だけ方眼を描く。ガラスを通した所にだけ方眼が曲がって見える */
+const REVEAL_V = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const REVEAL_F = `
+uniform float uReveal, uAspect, uCells; uniform vec3 uBg, uInk; varying vec2 vUv;
+float gline(float x){ float w = fwidth(x); float d = abs(fract(x + 0.5) - 0.5); return 1.0 - smoothstep(0.0, w * 1.3, d); }
+void main(){
+  if (uReveal < 0.5) discard;
+  vec2 p = vec2((vUv.x - 0.5) * uAspect, vUv.y - 0.5) * uCells;
+  float minor = max(gline(p.x), gline(p.y));
+  float major = max(gline(p.x * 0.25), gline(p.y * 0.25));
+  vec2 q = vUv - 0.5;
+  vec3 col = uBg * (0.95 + 0.07 * exp(-dot(q, q) * 4.0));
+  col = mix(col, uInk, minor * 0.2 + major * 0.34);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function addReveal(kit, scene, { bg = '#EDF1F7', ink = '#2453D6', cells = 18 } = {}, enabled = kit.transmission) {
+  if (!enabled) return null;
+  const u = { uReveal: { value: 0 }, uAspect: { value: 1 }, uCells: { value: cells }, uBg: { value: new THREE.Color(bg) }, uInk: { value: new THREE.Color(ink) } };
+  const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: REVEAL_V, fragmentShader: REVEAL_F, depthTest: false, depthWrite: false });
+  const mesh = new THREE.Mesh(kit.g.quad, mat);
+  mesh.frustumCulled = false; mesh.renderOrder = -1000;
+  mesh.onBeforeRender = (r) => { const v = r.getRenderTarget() ? 1 : 0; if (u.uReveal.value !== v) { u.uReveal.value = v; mat.uniformsNeedUpdate = true; } };
+  scene.add(mesh);
+  scene.userData.reveal = u;
+  return u;
+}
+
+/* ---------- シーンの共通部品 ---------- */
+function baseScene(kit, { shadow = true, floor: withFloor = true, light = [-3.4, 7.5, 4.4], extent = 3.2, mapSize = kit.shadowSmall, shadowOpacity = 0.14, env = 0.85, key = 2.2 } = {}) {
+  const scene = new THREE.Scene();
+  scene.environment = kit.env;
+  scene.environmentIntensity = env;
+  const sun = new THREE.DirectionalLight(0xFFF7EE, key);
+  sun.position.set(...light);
+  if (shadow) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(mapSize, mapSize);
+    const c = sun.shadow.camera; c.left = -extent; c.right = extent; c.top = extent; c.bottom = -extent; c.near = 0.5; c.far = 30;
+    sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.025; sun.shadow.radius = 3;
+    if (withFloor) {
+      const floor = new THREE.Mesh(kit.g.plane, new THREE.ShadowMaterial({ color: '#0E2A4D', opacity: shadowOpacity }));
+      floor.rotation.x = -PI / 2; floor.scale.setScalar(40); floor.receiveShadow = true;
+      scene.add(floor);
+    }
+  }
+  scene.add(sun, sun.target);
+  const rim = new THREE.DirectionalLight(0xD3E0FF, 0.75); rim.position.set(4, 3, -5); scene.add(rim);
+  return { scene, sun };
+}
+function rig({ fov = 26, target = [0, 1, 0], radius = 2.5, azim = -0.6, elev = 0.36, pad = 1.06 } = {}) {
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
+  // zoom: 距離の倍率（分解図で部品が広がったときに引く）。ty: 注視点の高さのずらし
+  const st = { azim, elev, radius, pad, target: new THREE.Vector3(...target), pAz: 0, pEl: 0, oAz: 0, oEl: 0, dist: 10, zoom: 1, ty: 0 };
+  const look = new THREE.Vector3();
+  const place = () => {
+    const a = st.azim + st.pAz + st.oAz, e = st.elev + st.pEl + st.oEl, d = st.dist * st.zoom;
+    look.copy(st.target); look.y += st.ty;
+    camera.position.set(look.x + Math.sin(a) * Math.cos(e) * d, look.y + Math.sin(e) * d, look.z + Math.cos(a) * Math.cos(e) * d);
+    camera.lookAt(look);
+  };
+  // 立体を囲む球の半径から距離を決める。どの縦横比でも枠に収まる
+  const resize = (w, h) => {
+    camera.aspect = w / Math.max(1, h);
+    const v = THREE.MathUtils.degToRad(fov) / 2, hz = Math.atan(Math.tan(v) * camera.aspect);
+    st.dist = (st.radius * st.pad) / Math.sin(Math.min(v, hz));
+    camera.updateProjectionMatrix(); place();
+  };
+  return { camera, st, place, resize };
+}
+function add(parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], { cast = true, receive = true } = {}) {
+  const o = new THREE.Mesh(geo, mat);
+  o.position.set(...pos); o.rotation.set(...rot);
+  // ガラスは影を落とさない（黒い影はガラスに見えないため）
+  o.castShadow = cast && !(mat.transmission > 0 || mat.transparent === true); o.receiveShadow = receive;
+  parent.add(o); return o;
+}
+function blob(kit, parent, size, pos = [0, 0.003, 0], opacity = 0.3) {
+  const b = new THREE.Mesh(kit.g.plane, kit.m.blob.clone());
+  b.material.opacity = opacity; b.rotation.x = -PI / 2; b.position.set(...pos); b.scale.set(size, size, 1); b.renderOrder = -1;
+  parent.add(b); return b;
+}
+function shadowTick(s, n) { s._sf = (s._sf || 0) + 1; return n <= 1 || s._sf % n === 0; }
+/* マウスに合わせて視点を少し回す（calm: 「視差効果を減らす」の人が動きを再生したときは回さない） */
+function parallax(cam, input, dt, ax = 0.16, ay = 0.07) {
+  const on = input.inside && !input.calm;
+  cam.st.pAz = damp(cam.st.pAz, on ? input.nx * ax : 0, 3, dt);
+  cam.st.pEl = damp(cam.st.pEl, on ? -input.ny * ay : 0, 3, dt);
+  cam.place();
+}
+/* 登場のあとに続く動き（回る・浮かぶ・流れる）は、hold 秒を過ぎたらゆっくり止める。カーソルが乗っている間だけ再開する。
+   act: 0〜1 の勢い。lt: 勢いを掛けて進む時間（act が 0 なら止まったまま） */
+function activity(hold) {
+  const a = { act: 1, lt: 0, hold, was: false, entered: false };
+  a.step = (t, dt, input) => {
+    const hover = input.inside && !input.calm;
+    a.entered = hover && !a.was; a.was = hover;
+    const want = t < a.hold || hover ? 1 : 0;
+    a.act = damp(a.act, want, want ? 4 : 1.4, dt);
+    if (!want && a.act < 0.003) a.act = 0;
+    a.lt += dt * a.act;
+    return a.act;
+  };
+  return a;
+}
+/* 台座（計器の文字盤のような円盤）。ヒーローとサービスの3つで同じ部品を使う。目盛りは light(k, done) で点ける */
+function dial(kit, parent, { r = 1.95, T = 0.16, n = 12 } = {}) {
+  const { m, g } = kit;
+  add(parent, g.cyl(r, T, 0.05), m.porcelain, [0, T / 2, 0]);
+  add(parent, g.torus(r * 0.81, 0.007), m.metal, [0, T + 0.001, 0], [PI / 2, 0, 0], { cast: false });
+  const ticks = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * PI * 2 + PI * 0.75;
+    ticks.push(add(parent, g.rbox(0.04, 0.03, 0.15, 0.012), m.tick, [Math.sin(a) * r * 0.9, T + 0.006, Math.cos(a) * r * 0.9], [0, a, 0], { cast: false }));
+  }
+  let lit = -1, gold = false;
+  const light = (k, done = false) => {
+    k = Math.max(0, Math.min(n, k));
+    if (k === lit && done === gold) return; lit = k; gold = done;
+    ticks.forEach((tk, i) => { tk.material = i < k ? (done && i === n - 1 ? m.gold : m.cobalt) : m.tick; });
+  };
+  return { top: T, ticks, light };
+}
+
+/* =========================================================
+   シーン 1: ヒーロー「部品が積み上がって仕組みになり、最後に AI の部品が乗る」
+   ========================================================= */
+function buildHero(kit, api = {}) {
+  const { m, g } = kit;
+  const gm = kit.heroGlass || m; // dpr 3 のスマホではヒーローだけ本物のガラス
+  const { scene } = baseScene(kit, { extent: 2.6, mapSize: kit.shadowHero, floor: false, light: [2.4, 7.4, 3.9], key: 2.5, env: 0.8 });
+  addReveal(kit, scene, { cells: 15 }, kit.transmission || !!kit.heroGlass);
+  const cam = rig({ fov: 24, target: [0, 1.24, 0], radius: 2.5, azim: -0.62, elev: 0.31, pad: 0.98 });
+  let cssW = 1, cssH = 1;
+  const anchor = new THREE.Vector3();
+  blob(kit, scene, 4.7, [0, 0.003, 0], 0.22);
+  const root = new THREE.Group(); scene.add(root);
+  // 台座と目盛り（12個）。部品が1つ乗るごとに1つ青くなり、最後は金
+  const base = dial(kit, root, { r: 1.95, T: 0.16 });
+  const T = base.top;
+  const parts = [];
+  // anchored: 形の原点が底面にあるもの（アーチ）。それ以外は中心が原点
+  const P = (geo, mat, pos, half, level, rot = [0, 0, 0], anchored = false) => {
+    const grp = new THREE.Group(); grp.position.set(...pos); grp.visible = false; root.add(grp);
+    const mesh = add(grp, geo, mat, [0, 0, 0], rot);
+    const part = { grp, mesh, rest: new THREE.Vector3(...pos), half, level, hop: 9, isAI: false, anchored };
+    parts.push(part);
+    return part;
+  };
+  const slabTop = T + 0.3;
+  const A = P(g.rbox(2.35, 0.3, 1.5, 0.06), m.navy, [0, T + 0.15, -0.12], 0.15, 0);
+  const B = P(g.rbox(0.98, 0.98, 0.98, 0.07), gm.glass, [-0.66, slabTop + 0.49, -0.3], 0.49, 1);
+  const C = P(g.cyl(0.45, 0.98, 0.05), m.cobalt, [0.68, slabTop + 0.49, -0.32], 0.49, 1);
+  const L = P(g.torus(0.24, 0.045), m.metal, [-0.4, T + 0.045, 1.02], 0.045, 0, [PI / 2, 0, 0]);
+  const D = P(g.sphere(0.26), m.porcelain, [0.04, slabTop + 0.26, 0.36], 0.26, 1);
+  const plankY = slabTop + 0.98;
+  const F = P(g.rbox(2.3, 0.2, 0.86, 0.05), gm.frost, [0, plankY + 0.1, -0.31], 0.1, 2);
+  const E = P(g.rbox(0.42, 0.42, 0.42, 0.05), gm.glassBlue, [1.3, T + 0.21, 0.92], 0.21, 0, [0, 0.55, 0]);
+  const top = plankY + 0.2;
+  const G = P(g.arch(0.46, 0.22, 0.46), m.cobalt, [-0.48, top, -0.31], 0.26, 3, [0, 0, 0], true);
+  const H = P(g.cyl(0.25, 0.52, 0.04), m.navy, [0.66, top + 0.26, -0.31], 0.26, 3);
+  const K = P(g.sphere(0.23), gm.glass, [-1.6, T + 0.23, -0.5], 0.23, 0);
+  const I = P(g.cyl(0.36, 0.07, 0.03), m.metal, [0.66, top + 0.52 + 0.035, -0.31], 0.035, 4);
+  const archTop = top + 0.46 + 0.05;
+  const Y = P(g.sphere(0.34), m.gold, [-0.48, archTop + 0.34, -0.31], 0.34, 5);
+  Y.isAI = true;
+
+  const order = [A, B, C, L, D, F, E, G, H, K, I, Y];
+  order.forEach((p, i) => { p.delay = 0.2 + i * 0.15 + (p.isAI ? 0.32 : 0); p.H = p.isAI ? 3.0 : 2.6 + p.level * 0.22; });
+  const total = order.length, fall = 0.46;
+  const doneAt = Y.delay + fall + 0.5;
+  // 完成後のカメラの往復（±0.42 rad・20 秒）は 1 往復だけ。その後はカーソルが乗ったときだけ動く
+  const motion = activity(doneAt + 20);
+
+  // 金の球が乗った瞬間に広がる輪
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#E9AE2C', transparent: true, opacity: 0, depthWrite: false });
+  const ring = new THREE.Mesh(g.torus(0.4, 0.01), ringMat);
+  ring.rotation.x = PI / 2; ring.position.copy(Y.rest); root.add(ring);
+
+  const ray = new THREE.Raycaster();
+  const meshes = parts.map((p) => p.mesh);
+  const tmp = new THREE.Vector2();
+  let t = 0, started = false, landedCount = -1, spin = 0, explode = 0, exTarget = 0, hovered = null, still = false;
+
+  function layout() {
+    let landed = 0;
+    for (const p of parts) {
+      const mo = dropMotion(t - p.delay, p.H, fall);
+      if (mo.landed) landed++;
+      p.grp.visible = mo.visible;
+      const hopY = p.hop < 0.5 ? Math.sin((p.hop / 0.5) * PI) * 0.18 : 0;
+      // 分解図: 段（level）ごとに上へ離し、部品の間にすき間を見せる。横へは少しだけ広げる
+      const lift = explode * p.level * 0.4;
+      const bottom = p.anchored ? p.rest.y : p.rest.y - p.half;
+      p.grp.position.y = (p.anchored ? bottom : bottom + p.half * mo.sy) + mo.y + hopY + lift;
+      p.grp.scale.set(mo.sxz, mo.sy, mo.sxz);
+      p.grp.rotation.y = mo.landed ? 0 : (1 - clamp((t - p.delay) / fall, 0, 1)) * 0.8;
+      const spread = explode * 0.16;
+      p.grp.position.x = p.rest.x * (1 + spread);
+      p.grp.position.z = p.rest.z * (1 + spread);
+    }
+    if (landed !== landedCount) {
+      landedCount = landed; api.onParts?.(landed, total);
+      base.light(landed, landed === total);
+    }
+    const rt = t - (Y.delay + fall);
+    if (rt > 0 && rt < 1.1) { const q = rt / 1.1; ring.scale.setScalar(1 + easeOut(q) * 2.2); ringMat.opacity = (1 - q) * 0.9; ring.position.y = Y.grp.position.y - 0.1; }
+    else ringMat.opacity = 0;
+  }
+
+  const s = {
+    scene, camera: cam.camera, shadowDirty: true, frozen: false,
+    resize(w, h) { cssW = w; cssH = h; cam.st.pad = w < 600 ? 0.9 : 1.04; cam.resize(w, h); },
+    start() { started = true; },
+    isSettled: () => t >= doneAt,
+    // 完成した形（広がる輪が消えたあと）。カメラは正面の構図に戻す
+    settle() { if (t < doneAt + 0.8) t = doneAt + 0.8; started = true; if (still) { spin = 0; explode = 0; motion.lt = 0; } layout(); s.shadowDirty = true; },
+    setStill(on) { still = on; if (on) { spin = 0; explode = 0; motion.lt = 0; } },
+    // 「動きを再生」を押したとき: はじめから組み上げ直す
+    replay() { t = 0; started = true; spin = 0; motion.lt = 0; motion.act = 1; motion.hold = doneAt + 20; landedCount = -1; parts.forEach((p) => { p.grp.visible = false; }); s.shadowDirty = true; },
+    update(dt, input) {
+      if (started) t += dt;
+      motion.step(t, dt, input);
+      // スクロールで章の外へ出ていく間に、部品が段ごとに離れる（分解図）
+      exTarget = still ? 0 : smooth(input.scrollOut * 2.0);
+      explode = still ? 0 : damp(explode, exTarget, 6, dt || 1);
+      if (!still && t > doneAt - 0.4) spin = Math.min(1, spin + dt * 0.5);
+      // calm（「視差効果を減らす」の人が再生したとき）は、カメラを回さない
+      const sway = input.calm ? 0 : Math.sin((motion.lt / 20) * PI * 2) * 0.42 * smooth(spin);
+      cam.st.oAz = sway + explode * 0.32;
+      cam.st.oEl = explode * 0.1;
+      cam.st.ty = explode * 0.95;   // 広がった分だけ注視点を上げ、距離を引いて枠に収める
+      cam.st.zoom = 1 + explode * 0.34;
+      for (const p of parts) p.hop += dt;
+      if (input.inside && !input.calm && t > doneAt && !still) {
+        tmp.set(input.nx, -input.ny);
+        ray.setFromCamera(tmp, cam.camera);
+        const hit = ray.intersectObjects(meshes, false)[0];
+        const obj = hit ? parts.find((p) => p.mesh === hit.object) : null;
+        if (obj && obj !== hovered && obj.hop > 0.5) obj.hop = 0;
+        hovered = obj;
+      } else hovered = null;
+      layout();
+      const hopping = parts.some((p) => p.hop < 0.5);
+      const exMoving = Math.abs(explode - exTarget) > 1e-4;
+      const moving = (started && t < doneAt + 1.2) || hopping || exMoving;
+      s.shadowDirty = moving || !s.shadowDrawn;
+      if (s.shadowDirty) s.shadowDrawn = true;
+      s.idle = !moving && !input.inside;
+      s.frozen = !moving && motion.act === 0 && spin >= 1 && !input.inside && Math.abs(cam.st.pAz) < 1e-3 && Math.abs(cam.st.pEl) < 1e-3;
+      if (still) cam.place(); else parallax(cam, input, dt || 1, 0.18, 0.05);
+      if (api.onAnchor) {
+        cam.camera.updateMatrixWorld();
+        anchor.set(Y.grp.position.x, Y.grp.position.y + Y.half * Y.grp.scale.y + 0.03, Y.grp.position.z).project(cam.camera);
+        api.onAnchor((anchor.x + 1) / 2 * cssW, (1 - anchor.y) / 2 * cssH);
+      }
+    },
+  };
+  return s;
+}
+
+/* =========================================================
+   サービスの3つ: ヒーローと同じ台座（文字盤）・紺の板・ガラスの立方体を、別の組み方で使う。
+   目盛りは組み上がりに合わせて青く点き、最後の1つが金になる（ヒーローと同じ）。
+   登場の動きが終わったら止まる。カーソルが乗ったときだけ動く（本文の横で動き続けないように）
+   ========================================================= */
+
+/* シーン 2: データ活用「伸びる棒グラフと予測の線」 */
+function buildData(kit) {
+  const { m, g } = kit;
+  const { scene } = baseScene(kit, { extent: 2.6, floor: false, light: [-3, 7, 4] });
+  addReveal(kit, scene, { cells: 14 });
+  const cam = rig({ fov: 26, target: [0, 0.9, 0], radius: 2.12, azim: -0.52, elev: 0.4, pad: 1.0 });
+  blob(kit, scene, 4.3, [0, 0.003, 0], 0.18);
+  const root = new THREE.Group(); scene.add(root);
+  const base = dial(kit, root, { r: 1.8, T: 0.14 });
+  add(root, g.rbox(2.96, 0.12, 0.74, 0.04), m.navy, [0, base.top + 0.06, -0.18]);
+  const top = base.top + 0.12;
+  const xs = [-1.2, -0.6, 0, 0.6, 1.2], hs = [0.5, 0.86, 0.7, 1.14, 1.62];
+  const mats = [m.glass, m.cobalt, m.glassBlue, m.cobalt, m.navy];
+  const bars = xs.map((x, i) => ({ o: add(root, g.rbox(0.42, hs[i], 0.42, 0.05), mats[i], [x, top + hs[i] / 2, -0.18]), h: hs[i], delay: 0.15 + i * 0.13 }));
+  const dots = [[-1.0, 0.56, m.metal], [-0.56, 0.7, m.porcelain], [-0.12, 0.6, m.glassBlue]].map(([x, z, mat], i) => ({ o: add(root, g.rbox(0.2, 0.2, 0.2, 0.04), mat, [x, base.top + 0.1, z]), delay: 0.05 + i * 0.08 }));
+  const pts = xs.map((x, i) => new THREE.Vector3(x, top + hs[i] + 0.3, -0.18));
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.3);
+  const TS = 120, RS = 10;
+  const tube = add(root, new THREE.TubeGeometry(curve, TS, 0.026, RS, false), m.gold, [0, 0, 0], [0, 0, 0], { cast: true, receive: false });
+  const tubeCount = TS * RS * 6;
+  const knots = pts.map((p) => add(root, g.sphere(0.055), m.gold, [p.x, p.y, p.z]));
+  const ball = add(root, g.sphere(0.16), m.gold, [pts[4].x, pts[4].y + 0.2, pts[4].z]);
+  let t = 0, started = false, hop = 9;
+  const end = 2.6;
+  const motion = activity(end + 2.5);
+  function layout() {
+    bars.forEach((b) => { const s = Math.max(0.001, easeOutBack((t - b.delay) / 0.7, 1.3)); b.o.scale.y = s; b.o.position.y = top + (b.h * s) / 2; b.o.visible = t > b.delay; });
+    dots.forEach((d) => { const p = easeOutBack((t - d.delay) / 0.45, 2); d.o.scale.setScalar(Math.max(0.001, p)); d.o.visible = t > d.delay; });
+    const lp = smooth((t - 1.0) / 1.1);
+    tube.geometry.setDrawRange(0, Math.floor((lp * tubeCount) / (RS * 6)) * RS * 6);
+    tube.visible = lp > 0;
+    knots.forEach((k, i) => { const p = easeOutBack((lp - i / 4) / 0.12, 2.2); k.scale.setScalar(Math.max(0.001, clamp(p, 0, 1.3))); k.visible = lp >= i / 4 - 0.001 && lp > 0; });
+    const bm = dropMotion(t - 2.05, 1.4, 0.4);
+    ball.visible = bm.visible;
+    // 球は乗ったら止まる。カーソルが乗ったときだけ小さく跳ねる
+    const hopY = hop < 0.55 ? Math.sin((hop / 0.55) * PI) * 0.16 : 0;
+    ball.position.y = pts[4].y + 0.06 + 0.16 * bm.sy + bm.y + hopY + 0.02;
+    ball.scale.set(bm.sxz, bm.sy, bm.sxz);
+    base.light(Math.floor(clamp(t / 2.2, 0, 1) * 11) + (bm.landed ? 1 : 0), bm.landed);
+  }
+  const s = {
+    scene, camera: cam.camera, resize: cam.resize, shadowDirty: true,
+    start() { started = true; }, isSettled: () => t >= end, settle() { if (t < end + 1.5) t = end + 1.5; started = true; layout(); },
+    update(dt, input) {
+      if (started) t += dt;
+      motion.step(t, dt, input);
+      if (motion.entered && t > end) hop = 0;
+      hop += dt;
+      cam.st.oAz = Math.sin(motion.lt * 0.32) * 0.16;
+      layout(); parallax(cam, input, dt || 1);
+      const moving = t < end + 0.2 || hop < 0.6;
+      s.shadowDirty = moving ? shadowTick(s, 1) : false;
+      s.idle = !moving && !input.inside;
+      s.frozen = s.idle && motion.act === 0 && Math.abs(cam.st.pAz) < 1e-3;
+    },
+  };
+  return s;
+}
+
+/* シーン 3: 業務自動化「書類がデータに変わるコンベア」。歯車はアルミ 1 枚を、ベルトの下に半分隠す */
+function buildFlow(kit) {
+  const { m, g } = kit;
+  const { scene } = baseScene(kit, { extent: 2.8, floor: false, light: [-3, 7, 4.5] });
+  addReveal(kit, scene, { cells: 14 });
+  const cam = rig({ fov: 26, target: [0, 0.92, 0.04], radius: 1.98, azim: -0.5, elev: 0.42, pad: 1.0 });
+  blob(kit, scene, 4.6, [0, 0.003, 0], 0.18);
+  const root = new THREE.Group(); scene.add(root);
+  const base = dial(kit, root, { r: 1.95, T: 0.14 });
+  const up = new THREE.Group(); up.position.y = base.top; root.add(up);
+  add(up, g.rbox(0.34, 0.7, 0.72, 0.05), m.porcelain, [-1.2, 0.35, 0]);
+  add(up, g.rbox(0.34, 0.7, 0.72, 0.05), m.porcelain, [1.2, 0.35, 0]);
+  add(up, g.rbox(3.3, 0.22, 0.92, 0.06), m.navy, [0, 0.82, 0]);
+  const beltTop = 0.93;
+  const rollers = [-1.66, 1.66].map((x) => add(up, g.cyl(0.14, 0.96, 0.03), m.metal, [x, 0.82, 0], [PI / 2, 0, 0]));
+  const ridges = [];
+  for (let i = 0; i < 10; i++) ridges.push(add(up, g.rbox(0.04, 0.02, 0.8, 0.008), m.tick, [0, beltTop + 0.01, 0], [0, 0, 0], { cast: false }));
+  add(up, g.arch(0.62, 0.49, 0.3, 0.84), m.cobalt, [0.05, 0, 0], [0, PI / 2, 0]);
+  const lampY = 0.84 + 0.62 + 0.06 + 0.1;
+  const lampMat = m.gold.clone(); lampMat.emissive = new THREE.Color('#E9AE2C'); lampMat.emissiveIntensity = 0;
+  const lamp = add(up, g.sphere(0.1), lampMat, [0.05, lampY, 0]);
+  // 運ばれるもの: すりガラスの書類 → ゲートを通ると青い立方体（データ）
+  const items = [];
+  for (let i = 0; i < 4; i++) {
+    const paper = add(up, g.rbox(0.44, 0.06, 0.34, 0.02), m.frost, [0, 0, 0]);
+    add(paper, g.rbox(0.44, 0.06, 0.34, 0.02), m.frost, [0.03, 0.07, -0.02], [0, 0.12, 0]);
+    const cube = add(up, g.rbox(0.34, 0.34, 0.34, 0.05), m.cobalt, [0, 0, 0]);
+    items.push({ paper, cube, off: i / 4 });
+  }
+  // 歯車: 中心をベルトの下端に置き、上半分をベルトの中に隠す（下に見える半分だけが回る）
+  const gear = add(up, g.gear(0.3, 12, 0.07, 0.07, 0.05), m.metal, [-0.62, 0.71, 0.36], [PI / 2, 0, 0]);
+  let t = 0, started = false, flow = 0;
+  const Lb = 3.2, speed = 0.36;
+  const motion = activity(5.2);
+  function layout() {
+    const intro = smooth(t / 0.9);
+    root.scale.setScalar(lerp(0.88, 1, easeOutBack(t / 0.9, 1.2)));
+    ridges.forEach((r, i) => { const x = ((i / ridges.length) * Lb + flow) % Lb - Lb / 2; r.position.x = x; r.scale.set(clamp((1.6 - Math.abs(x)) / 0.18, 0, 1), 1, 1); });
+    rollers.forEach((r) => { r.rotation.y = -flow / 0.14; });
+    let glow = 0;
+    items.forEach((it) => {
+      const x = ((it.off * Lb + flow) % Lb) - Lb / 2;
+      const isData = x > 0.05;
+      const edge = clamp((1.55 - Math.abs(x)) / 0.22, 0, 1);
+      const pop = Math.exp(-Math.abs(x - 0.05) * 9);
+      glow = Math.max(glow, pop);
+      it.paper.visible = !isData; it.cube.visible = isData;
+      const s = edge * (1 + (isData ? pop * 0.22 : 0));
+      it.paper.position.set(x, beltTop + 0.035 + (1 - edge) * 0.3, 0.02);
+      it.paper.scale.setScalar(Math.max(0.001, s * intro));
+      it.cube.position.set(x, beltTop + 0.17 * Math.max(0.001, s) + (1 - edge) * 0.3, 0);
+      it.cube.scale.setScalar(Math.max(0.001, s * intro));
+      it.cube.rotation.y = x * 0.6;
+    });
+    lampMat.emissiveIntensity = glow * 0.8;
+    lamp.scale.setScalar(1 + glow * 0.22);
+    gear.rotation.y = -flow / 0.3;
+    base.light(Math.round(clamp(t / 1.4, 0, 1) * 11) + (t > 1.6 ? 1 : 0), t > 1.6);
+  }
+  const s = {
+    scene, camera: cam.camera, resize: cam.resize, shadowDirty: true,
+    start() { started = true; }, isSettled: () => t > 1.2,
+    settle() { if (t < 2.2) t = 2.2; if (flow < 0.62) flow = 0.62; started = true; layout(); },
+    update(dt, input) {
+      if (started) t += dt;
+      // ベルトは登場から約 5 秒（書類が 1 枚ゲートを通るまで）流れ、ゆっくり止まる。カーソルが乗ると再び流れる
+      const act = motion.step(t, dt, input);
+      flow += dt * speed * smooth(t / 0.9) * act;
+      layout(); parallax(cam, input, dt || 1);
+      const moving = t < 1.2 || act > 0;
+      s.shadowDirty = moving ? shadowTick(s, 2) : false;
+      s.idle = t > 1.2 && !input.inside;
+      s.frozen = !moving && !input.inside && Math.abs(cam.st.pAz) < 1e-3;
+    },
+  };
+  return s;
+}
+
+/* シーン 4: DX コンサル「階段と方位磁針」。球は一段ずつ上り、頂上で止まる */
+function buildPath(kit) {
+  const { m, g } = kit;
+  const { scene } = baseScene(kit, { extent: 2.8, floor: false, light: [-3.2, 7, 4.2] });
+  addReveal(kit, scene, { cells: 14 });
+  const cam = rig({ fov: 26, target: [0, 0.86, 0.1], radius: 2.12, azim: -0.72, elev: 0.44, pad: 1.0 });
+  blob(kit, scene, 4.4, [0, 0.003, 0], 0.18);
+  const root = new THREE.Group(); scene.add(root);
+  const base = dial(kit, root, { r: 1.95, T: 0.14 });
+  const up = new THREE.Group(); up.position.y = base.top; root.add(up);
+  const n = 5, w = 0.6, gap = 0.02;
+  const mats = [m.porcelain, m.porcelain, m.glass, m.cobalt, m.navy];
+  const steps = [];
+  for (let i = 0; i < n; i++) {
+    const h = 0.26 * (i + 1), x = (i - (n - 1) / 2) * (w + gap);
+    steps.push({ o: add(up, g.rbox(w, h, 1.0, 0.05), mats[i], [x, h / 2, -0.15]), h, x, delay: 0.1 + i * 0.12 });
+  }
+  const last = steps[n - 1];
+  const ball = add(up, g.sphere(0.15), m.gold, [steps[0].x, steps[0].h + 0.15, 0.08]);
+  const compass = new THREE.Group(); compass.position.set(-1.0, 0, 0.88); compass.scale.setScalar(1.12); up.add(compass);
+  add(compass, g.cyl(0.42, 0.14, 0.05), m.porcelain, [0, 0.07, 0]);
+  add(compass, g.torus(0.405, 0.03), m.metal, [0, 0.14, 0], [PI / 2, 0, 0]);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * PI) / 2;
+    add(compass, g.rbox(0.035, 0.02, 0.09, 0.008), i === 0 ? m.cobalt : m.tick, [Math.sin(a) * 0.28, 0.142, Math.cos(a) * 0.28], [0, a, 0], { cast: false });
+  }
+  const needle = new THREE.Group(); needle.position.y = 0.19; compass.add(needle);
+  const nGeo = g.cone(0.08, 0.31, 0.015);
+  add(needle, nGeo, m.cobalt, [0, 0, 0], [PI / 2, 0, 0]).scale.set(1, 1, 0.42);
+  add(needle, nGeo, m.navy, [0, 0, 0], [-PI / 2, 0, 0]).scale.set(1, 1, 0.42);
+  add(needle, g.sphere(0.045), m.gold, [0, 0.022, 0]);
+  const goal = Math.atan2(last.x - compass.position.x, -0.15 - compass.position.z);
+  let t = 0, started = false, swayAt = 0.4;
+  const climbStart = 1.0, hop = 0.48;
+  const climbEnd = climbStart + (n - 1) * hop;
+  const motion = activity(climbEnd + 1.6);
+  function layout() {
+    steps.forEach((s) => { const k = Math.max(0.001, easeOutBack((t - s.delay) / 0.6, 1.4)); s.o.scale.y = k; s.o.position.y = (s.h * k) / 2; s.o.visible = t > s.delay; });
+    const ct = t - climbStart;
+    let bx = steps[0].x, by = steps[0].h, sq = 0, sc = 1;
+    if (ct < 0) { sc = Math.max(0.001, easeOutBack((t - 0.6) / 0.4, 2)); ball.visible = t > 0.6; }
+    else {
+      ball.visible = true;
+      const i = Math.floor(ct / hop);
+      if (i < n - 1) {
+        const q = (ct - i * hop) / hop, a = steps[i], b = steps[i + 1];
+        bx = lerp(a.x, b.x, q); by = lerp(a.h, b.h, q) + Math.sin(q * PI) * 0.34;
+        sq = q < 0.18 ? 0.16 * (1 - q / 0.18) : 0;
+      } else {
+        const r = ct - (n - 1) * hop;
+        bx = last.x; by = last.h;
+        sq = r < 0.6 ? 0.18 * Math.exp(-r * 10) * Math.cos(r * 22) : 0;
+      }
+    }
+    ball.position.set(bx, by + 0.15 * (1 - sq), 0.08);
+    ball.scale.set(sc * (1 + sq * 0.5), sc * (1 - sq), sc * (1 + sq * 0.5));
+    // 針は揺れてから頂上を向いて止まる。カーソルが乗ると、もう一度揺れて向き直る
+    const st = t - swayAt;
+    const sw = st > 0 ? Math.exp(-st * 1.6) * Math.cos(st * 7) * 1.4 : 0;
+    needle.rotation.y = goal + sw;
+    compass.scale.setScalar(1.12 * Math.max(0.001, easeOutBack((t - 0.3) / 0.5, 1.8)));
+    base.light(Math.round(clamp(t / climbEnd, 0, 1) * 11) + (t > climbEnd ? 1 : 0), t > climbEnd);
+  }
+  const s = {
+    scene, camera: cam.camera, resize: cam.resize, shadowDirty: true,
+    start() { started = true; }, isSettled: () => t > climbEnd + 0.4,
+    settle() { if (t < climbEnd + 4) t = climbEnd + 4; started = true; layout(); },
+    update(dt, input) {
+      if (started) t += dt;
+      motion.step(t, dt, input);
+      if (motion.entered && t > climbEnd + 1) swayAt = t;
+      cam.st.oAz = Math.sin(motion.lt * 0.3) * 0.08;
+      layout(); parallax(cam, input, dt || 1);
+      const moving = t < climbEnd + 0.8 || t - swayAt < 3;
+      s.shadowDirty = moving ? shadowTick(s, t < 1.2 ? 1 : 2) : false;
+      s.idle = !moving && !input.inside;
+      s.frozen = s.idle && motion.act === 0 && Math.abs(cam.st.pAz) < 1e-3;
+    },
+  };
+  return s;
+}
+
+/* =========================================================
+   取り組みの小さな立体（白いカードの上）
+   ========================================================= */
+function cardScene(kit, extent = 2.2) { return baseScene(kit, { extent, shadowOpacity: 0.12, env: 0.9, key: 2.2, light: [-2.6, 6, 4] }); }
+function buildChat(kit) {
+  const { m, g } = kit;
+  const { scene } = cardScene(kit);
+  addReveal(kit, scene, { cells: 12 });
+  const cam = rig({ fov: 26, target: [0, 0.95, 0], radius: 1.32, azim: -0.4, elev: 0.2, pad: 1.0 });
+  const root = new THREE.Group(); scene.add(root);
+  const b1 = new THREE.Group(); b1.position.set(-0.32, 1.32, -0.1); root.add(b1);
+  add(b1, g.rbox(1.6, 0.6, 0.22, 0.14), m.porcelain);
+  add(b1, g.rbox(0.22, 0.22, 0.18, 0.04), m.porcelain, [-0.56, -0.28, 0], [0, 0, PI / 4]);
+  add(b1, g.rbox(0.92, 0.06, 0.03, 0.02), m.tick, [-0.16, 0.08, 0.12], [0, 0, 0], { cast: false });
+  add(b1, g.rbox(0.62, 0.06, 0.03, 0.02), m.tick, [-0.31, -0.08, 0.12], [0, 0, 0], { cast: false });
+  const b2 = new THREE.Group(); b2.position.set(0.42, 0.62, 0.18); root.add(b2);
+  add(b2, g.rbox(1.12, 0.48, 0.22, 0.14), m.cobalt);
+  add(b2, g.rbox(0.18, 0.18, 0.18, 0.04), m.cobalt, [0.42, -0.22, 0], [0, 0, PI / 4]);
+  const dots = [-0.22, 0, 0.22].map((x) => add(b2, g.sphere(0.06), m.gold, [x, 0, 0.13]));
+  // 奥に浮かぶガラスの小さな吹き出し
+  const b3 = add(root, g.rbox(0.62, 0.36, 0.12, 0.1), m.glass, [0.78, 1.42, -0.5], [0, -0.3, 0]);
+  let t = 0, started = false;
+  // 金の点は 2 回跳ねたら止まる（約 3.2 秒）。カーソルが乗ると再び跳ねる
+  const motion = activity(3.4);
+  function layout() {
+    const a = easeOutBack((t - 0.1) / 0.6, 1.5), b = easeOutBack((t - 0.45) / 0.6, 1.5), c = easeOutBack((t - 0.7) / 0.6, 1.5);
+    b1.scale.setScalar(Math.max(0.001, a)); b2.scale.setScalar(Math.max(0.001, b)); b3.scale.setScalar(Math.max(0.001, c));
+    const lt = motion.lt;
+    b1.position.y = 1.32 + Math.sin(lt * 1.4) * 0.04; b2.position.y = 0.62 + Math.sin(lt * 1.4 + 1.6) * 0.04; b3.position.y = 1.42 + Math.sin(lt * 1.1 + 0.8) * 0.05;
+    dots.forEach((d, i) => { const ph = (lt * 2.4 - i * 0.28) % 1.6; d.position.y = (ph < 0.5 && ph > 0 ? Math.sin((ph / 0.5) * PI) * 0.08 : 0) * motion.act; });
+    root.rotation.y = Math.sin(lt * 0.5) * 0.12;
+  }
+  const s = {
+    scene, camera: cam.camera, resize: cam.resize, shadowDirty: true,
+    start() { started = true; }, isSettled: () => t > 1.3, settle() { if (t < 1.5) t = 1.5; started = true; layout(); },
+    update(dt, input) {
+      if (started) t += dt;
+      const act = motion.step(t, dt, input);
+      layout(); parallax(cam, input, dt || 1);
+      const moving = t < 1.3 || act > 0;
+      s.shadowDirty = moving ? shadowTick(s, t < 1.3 ? 1 : 3) : false;
+      s.idle = t > 1.3 && !input.inside;
+      s.frozen = !moving && !input.inside && Math.abs(cam.st.pAz) < 1e-3;
+    },
+  };
+  return s;
+}
+/* 研修: ボードとグラフの前に、同じ高さの磁器の円柱を 2 列に並べる（人の形の駒はやめた。ボードゲームの駒に見えたため） */
+function buildTraining(kit) {
+  const { m, g } = kit;
+  const { scene } = cardScene(kit, 2.2);
+  addReveal(kit, scene, { cells: 12 });
+  const cam = rig({ fov: 26, target: [0, 0.6, -0.05], radius: 1.42, azim: -0.55, elev: 0.4, pad: 1.0 });
+  const root = new THREE.Group(); scene.add(root);
+  const board = new THREE.Group(); board.position.set(0, 0, -0.62); root.add(board);
+  add(board, g.cyl(0.022, 0.8, 0.008), m.metal, [-0.6, 0.4, 0]);
+  add(board, g.cyl(0.022, 0.8, 0.008), m.metal, [0.6, 0.4, 0]);
+  add(board, g.rbox(1.6, 0.92, 0.07, 0.04), m.porcelain, [0, 1.12, 0]);
+  const chart = [[-0.36, 0.22, m.glassBlue], [-0.12, 0.34, m.cobalt], [0.12, 0.28, m.glassBlue], [0.36, 0.48, m.cobalt]].map(([x, h, mat]) => ({ o: add(board, g.rbox(0.16, h, 0.04, 0.015), mat, [x, 0.84 + h / 2, 0.05], [0, 0, 0], { cast: false }), h }));
+  const pin = add(board, g.sphere(0.05), m.gold, [0.36, 0.84 + 0.48 + 0.1, 0.06], [0, 0, 0], { cast: false });
+  const seats = [];
+  let k = 0;
+  for (const z of [0.12, 0.56]) for (const x of [-0.5, 0, 0.5]) {
+    const o = add(root, g.cyl(0.15, 0.24, 0.05), m.porcelain, [x + (z > 0.3 ? 0.1 : -0.06), 0.12, z]);
+    seats.push({ o, d: 0.25 + k * 0.07 }); k++;
+  }
+  let t = 0, started = false;
+  function layout() {
+    board.scale.setScalar(Math.max(0.001, easeOutBack((t - 0.05) / 0.6, 1.3)));
+    chart.forEach((c, i) => { const s = Math.max(0.001, easeOutBack((t - 0.5 - i * 0.12) / 0.5, 1.5)); c.o.scale.y = s; c.o.position.y = 0.84 + (c.h * s) / 2; });
+    pin.scale.setScalar(Math.max(0.001, easeOutBack((t - 1.1) / 0.4, 2)));
+    seats.forEach((q) => { const p = Math.max(0.001, easeOutBack((t - q.d) / 0.5, 1.7)); q.o.scale.set(p, p, p); });
+  }
+  const s = {
+    scene, camera: cam.camera, resize: cam.resize, shadowDirty: true,
+    start() { started = true; }, isSettled: () => t >= 1.6, settle() { if (t < 1.8) t = 1.8; started = true; layout(); },
+    update(dt, input) {
+      if (started) t += dt;
+      layout(); parallax(cam, input, dt || 1);
+      const moving = t < 1.7;
+      s.shadowDirty = moving ? shadowTick(s, 1) : false;
+      s.idle = !moving && !input.inside;
+      s.frozen = s.idle && Math.abs(cam.st.pAz) < 1e-3;
+    },
+  };
+  return s;
+}
+function buildWeb(kit) {
+  const { m, g } = kit;
+  const { scene } = cardScene(kit, 2.2);
+  addReveal(kit, scene, { cells: 12 });
+  const cam = rig({ fov: 26, target: [0, 0.98, 0], radius: 1.3, azim: -0.38, elev: 0.16, pad: 1.0 });
+  const root = new THREE.Group(); scene.add(root);
+  const win = new THREE.Group(); win.position.set(0, 1.0, 0); win.rotation.x = -0.08; root.add(win);
+  add(win, g.rbox(2.0, 1.36, 0.08, 0.05), m.porcelain);
+  add(win, g.rbox(2.0, 0.2, 0.1, 0.05), m.navy, [0, 0.58, 0.005]);
+  [m.gold, m.porcelain, m.metal].forEach((mat, i) => add(win, g.sphere(0.032), mat, [-0.86 + i * 0.1, 0.58, 0.065], [0, 0, 0], { cast: false }));
+  const blocks = [
+    [g.rbox(1.76, 0.36, 0.05, 0.025), m.cobalt, [0, 0.24, 0.06]],
+    [g.rbox(0.9, 0.05, 0.04, 0.015), m.tick, [-0.43, -0.03, 0.06]],
+    [g.rbox(0.6, 0.05, 0.04, 0.015), m.tick, [-0.58, -0.13, 0.06]],
+    [g.rbox(0.54, 0.3, 0.06, 0.03), m.glass, [-0.61, -0.4, 0.07]],
+    [g.rbox(0.54, 0.3, 0.06, 0.03), m.porcelain, [0, -0.4, 0.07]],
+    [g.rbox(0.54, 0.3, 0.06, 0.03), m.glassBlue, [0.61, -0.4, 0.07]],
+    [g.rbox(0.3, 0.1, 0.06, 0.04), m.gold, [0.68, -0.05, 0.08]],
+  ].map(([geo, mat, pos], i) => ({ o: add(win, geo, mat, pos, [0, 0, 0], { cast: false }), base: pos, d: 0.35 + i * 0.13 }));
+  const cursor = add(root, g.cone(0.07, 0.2, 0.015), m.navy, [0.5, 0.8, 0.3]);
+  let t = 0, started = false;
+  // カーソルは金のボタンへ 1 回動いて止まる。カーソルが乗ると再び動く
+  const motion = activity(4.2);
+  function layout() {
+    win.scale.setScalar(Math.max(0.001, easeOutBack(t / 0.6, 1.3)));
+    const lt = motion.lt;
+    win.position.y = 1.0 + Math.sin(lt * 1.2) * 0.03;
+    blocks.forEach((b) => { const p = clamp((t - b.d) / 0.5, 0, 1); b.o.visible = p > 0; b.o.position.set(b.base[0], b.base[1], b.base[2] + (1 - easeOut(p)) * 0.6); b.o.scale.setScalar(Math.max(0.001, easeOutBack(p, 1.5))); });
+    const ct = Math.max(0, lt - 1.4);
+    cursor.position.set(0.68 + Math.sin(ct * 0.9) * 0.18, 0.96 + Math.cos(ct * 1.3) * 0.08, 0.32);
+    cursor.rotation.set(0.5, 0, 0.55);
+    cursor.visible = t > 1.3;
+  }
+  const s = {
+    scene, camera: cam.camera, resize: cam.resize, shadowDirty: true,
+    start() { started = true; }, isSettled: () => t >= 1.9, settle() { if (t < 2.0) t = 2.0; started = true; layout(); },
+    update(dt, input) {
+      if (started) t += dt;
+      const act = motion.step(t, dt, input);
+      layout(); parallax(cam, input, dt || 1);
+      const moving = t < 2 || act > 0;
+      s.shadowDirty = moving ? shadowTick(s, t < 2 ? 1 : 3) : false;
+      s.idle = t > 2 && !input.inside;
+      s.frozen = !moving && !input.inside && Math.abs(cam.st.pAz) < 1e-3;
+    },
+  };
+  return s;
+}
+
+/* お問い合わせの横で浮かぶ立体。約 6 秒浮かんでから止まる。カーソルが乗ると再び動く */
+function buildContact(kit) {
+  const { m, g } = kit;
+  const { scene } = baseScene(kit, { shadow: false, env: 0.9, key: 2.2, light: [-3, 5, 5] });
+  addReveal(kit, scene, { cells: 12, bg: '#F1F4F9' });
+  const cam = rig({ fov: 28, target: [0, 0, 0], radius: 1.7, azim: 0, elev: 0.06, pad: 1.0 });
+  const root = new THREE.Group(); scene.add(root);
+  const items = [
+    [g.sphere(0.46), m.gold, [0.12, 0.04, 0.1], [0, 0, 0]],
+    [g.torus(0.42, 0.13), m.glass, [-0.95, 0.72, -0.2], [0.9, 0.3, 0]],
+    [g.rbox(0.62, 0.62, 0.62, 0.08), m.navy, [1.05, -0.7, -0.35], [0.5, 0.6, 0.2]],
+    [g.rbox(0.78, 0.5, 0.08, 0.04), m.frost, [-0.82, -0.72, 0.3], [0.2, 0.42, 0.22], 'sway'],
+    [g.sphere(0.17), m.porcelain, [1.05, 0.85, 0.25], [0, 0, 0]],
+    [g.torus(0.22, 0.035), m.metal, [-0.2, -1.05, 0.5], [1.1, 0.2, 0]],
+    [g.rbox(0.36, 0.36, 0.36, 0.05), m.glassBlue, [0.55, 0.95, -0.6], [0.4, 0.3, 0.2]],
+  ].map(([geo, mat, pos, rot, mode], i) => ({ o: add(root, geo, mat, pos, rot, { cast: false, receive: false }), base: new THREE.Vector3(...pos), rot: new THREE.Euler(...rot), ph: i * 1.3, d: i * 0.1, sway: mode === 'sway' }));
+  let t = 0, started = false;
+  const motion = activity(6);
+  function layout() {
+    const lt = motion.lt;
+    items.forEach((it) => {
+      it.o.scale.setScalar(Math.max(0.001, easeOutBack((t - it.d) / 0.7, 1.5)));
+      it.o.position.set(it.base.x, it.base.y + Math.sin(lt * 0.9 + it.ph) * 0.07, it.base.z);
+      if (it.sway) it.o.rotation.set(it.rot.x + Math.sin(lt * 0.5 + it.ph) * 0.12, it.rot.y + Math.sin(lt * 0.36) * 0.28, it.rot.z);
+      else it.o.rotation.set(it.rot.x + lt * 0.12, it.rot.y + lt * 0.18, it.rot.z);
+    });
+  }
+  const s = {
+    scene, camera: cam.camera, resize: cam.resize, shadowDirty: false,
+    start() { started = true; }, isSettled: () => t > 1.4, settle() { if (t < 1.6) t = 1.6; started = true; layout(); },
+    update(dt, input) {
+      if (started) t += dt;
+      const act = motion.step(t, dt, input);
+      layout(); parallax(cam, input, dt || 1, 0.25, 0.12);
+      s.idle = t > 1.4 && !input.inside;
+      s.frozen = t > 1.4 && act === 0 && !input.inside && Math.abs(cam.st.pAz) < 1e-3;
+    },
+  };
+  return s;
+}
+
+/* =========================================================
+   シーン 5: 地形「明るい昼の谷を、コバルトと金の光が流れる」
+   線と点で描いた山並みと川の谷（和歌山県橋本市・紀の川のイメージ）。
+   スクロールに合わせてカメラが谷をゆっくり進む。
+   ========================================================= */
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function makeNoise(seed) { // 2D simplex noise
+  const r = mulberry(seed), perm = new Uint8Array(512), p = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) p[i] = i;
+  for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+  for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+  const G = [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
+  const F2 = 0.5 * (Math.sqrt(3) - 1), G2 = (3 - Math.sqrt(3)) / 6;
+  return (xin, yin) => {
+    const s = (xin + yin) * F2, i = Math.floor(xin + s), j = Math.floor(yin + s), t = (i + j) * G2;
+    const x0 = xin - (i - t), y0 = yin - (j - t), i1 = x0 > y0 ? 1 : 0, j1 = x0 > y0 ? 0 : 1;
+    const x1 = x0 - i1 + G2, y1 = y0 - j1 + G2, x2 = x0 - 1 + 2 * G2, y2 = y0 - 1 + 2 * G2, ii = i & 255, jj = j & 255;
+    let n = 0, q;
+    let t0 = 0.5 - x0 * x0 - y0 * y0; if (t0 > 0) { q = G[perm[ii + perm[jj]] & 7]; t0 *= t0; n += t0 * t0 * (q[0] * x0 + q[1] * y0); }
+    let t1 = 0.5 - x1 * x1 - y1 * y1; if (t1 > 0) { q = G[perm[ii + i1 + perm[jj + j1]] & 7]; t1 *= t1; n += t1 * t1 * (q[0] * x1 + q[1] * y1); }
+    let t2 = 0.5 - x2 * x2 - y2 * y2; if (t2 > 0) { q = G[perm[ii + 1 + perm[jj + 1]] & 7]; t2 *= t2; n += t2 * t2 * (q[0] * x2 + q[1] * y2); }
+    return 70 * n;
+  };
+}
+const rgb = (h) => { const n = parseInt(h.slice(1), 16); return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
+
+function buildTerrain(kit, api = {}) {
+  const low = kit.low;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
+
+  /* 高さ: 川の谷 + 山並み（D 案の式を使う。乱数の種は固定なので毎回同じ地形） */
+  const noise = makeNoise(20250701);
+  const fbm = (x, z, o) => { let a = 0.5, f = 1, s = 0, n = 0; for (let i = 0; i < o; i++) { s += a * noise(x * f, z * f); n += a; a *= 0.5; f *= 2.03; } return s / n; };
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const riverX = (z) => 3.6 * Math.sin(z * 0.041 + 0.6) + 1.9 * Math.sin(z * 0.097 + 2.1) + 0.5 * Math.sin(z * 0.23);
+  function heightFn(x, z) {
+    const d = Math.abs(x - riverX(z));
+    const wx = x + 5 * noise(x * 0.018 + 5.2, z * 0.018 - 1.3), wz = z + 5 * noise(x * 0.018 - 7.7, z * 0.018 + 3.1);
+    const f = fbm(wx * 0.05, wz * 0.05, 4) * 0.5 + 0.5;
+    let rr = 1 - Math.abs(noise(wx * 0.036 + 3.3, wz * 0.036 - 8.1)); rr = rr * rr;
+    const peaks = Math.pow(Math.max(0, fbm(wx * 0.085 + 9.1, wz * 0.085 - 4.4, 3)), 1.15) * 4.2;
+    const range = 4.6 + 5.0 * ss(7, 26, d);
+    const v = Math.pow(ss(1.4, 10.5, d), 1.3);
+    const terrace = 0.2 * ss(2.0, 3.6, d) * (1 - ss(4.5, 7, d));
+    return v * ((0.2 + 0.8 * (0.55 * f + 0.45 * rr) * 1.3) * range + peaks * ss(3, 9, d)) + terrace + 0.05 * noise(x * 0.6, z * 0.6);
+  }
+  const X0 = low ? -34 : -46, X1 = -X0, Z0 = 46, Z1 = low ? -104 : -128;
+  const step = low ? 1.0 : 0.72;
+  const NX = Math.round((X1 - X0) / step) + 1, NZ = Math.round((Z0 - Z1) / step) + 1;
+  const HG = new Float32Array(NX * NZ);
+  for (let j = 0; j < NZ; j++) { const z = Z0 - j * step; for (let i = 0; i < NX; i++) HG[j * NX + i] = heightFn(X0 + i * step, z); }
+  function H(x, z) {
+    const fx = Math.min(NX - 1.001, Math.max(0, (x - X0) / step)), fz = Math.min(NZ - 1.001, Math.max(0, (Z0 - z) / step));
+    const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
+    const a = HG[j * NX + i], b = HG[j * NX + i + 1], c = HG[(j + 1) * NX + i], d = HG[(j + 1) * NX + i + 1];
+    return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
+  }
+
+  /* 昼の色（sRGB の値をそのまま使う） */
+  const U = {
+    uTime: { value: 0 }, uReveal: { value: 400 }, uOrigin: { value: new THREE.Vector2(0, 0) }, uScan: { value: 0 },
+    uCam: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) }, uPR: { value: 1 }, uFogD: { value: 1 / 78 },
+    uSkyTop: { value: rgb('#E6EDF6') }, uSkyHor: { value: rgb('#F5F4EF') }, uFog: { value: rgb('#F2F3F2') },
+    uBase: { value: rgb('#F8F9FB') }, uShade: { value: rgb('#DCE3EC') }, uLine: { value: rgb('#1B3A62') }, uWater: { value: rgb('#C7D6F3') },
+    uPoint: { value: rgb('#26476F') }, uStream: { value: rgb('#2453D6') }, uHead: { value: rgb('#E3A01A') },
+    uSunDir: { value: new THREE.Vector3(-0.45, 0.78, 0.42).normalize() }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uMouseOn: { value: 0 }, uFlow: { value: 1 },
+  };
+  const COMMON = /* glsl */`
+    uniform float uTime, uReveal, uScan, uPR, uFogD, uMouseOn, uFlow;
+    uniform vec2 uOrigin, uRes, uMouse; uniform vec3 uCam, uFog;
+    float revealF(float d){ float r = clamp((uReveal - d) / 9.0, 0.0, 1.0); return r * r * (3.0 - 2.0 * r); }
+    float fogF(float dist){ return 1.0 - exp(-pow(dist * uFogD, 1.5)); }
+    float mouseF(vec2 uv){ vec2 d = (uv - uMouse) * vec2(uRes.x / uRes.y, 1.0); return smoothstep(0.24, 0.0, length(d)) * uMouseOn; }
+  `;
+
+  /* 地形の面: 白い模型のような面に、紺の断面線（z 一定）と淡い等高線 */
+  const terrainMat = new THREE.ShaderMaterial({
+    uniforms: U, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    vertexShader: COMMON + `attribute float aRd; varying vec3 vW; varying vec3 vN; varying float vRd;
+      void main(){ vec3 p = position; p.y *= revealF(length(p.xz - uOrigin)); vW = p; vN = normal; vRd = aRd; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: COMMON + `
+      uniform vec3 uBase, uShade, uLine, uWater, uSunDir, uHead; varying vec3 vW; varying vec3 vN; varying float vRd;
+      void main(){
+        float dO = length(vW.xz - uOrigin);
+        if (dO > uReveal) discard;
+        float dist = distance(vW, uCam);
+        vec3 n = normalize(vN);
+        vec2 uv = gl_FragCoord.xy / uRes;
+        float diff = max(dot(n, uSunDir), 0.0);
+        vec3 col = mix(uShade, uBase, 0.35 + 0.65 * diff);
+        float cz = vW.z / 0.55; float fz = fwidth(cz);
+        float lz = (1.0 - smoothstep(0.0, fz * 1.15, abs(fract(cz + 0.5) - 0.5))) * (1.0 - smoothstep(0.3, 0.8, fz));
+        float c = vW.y / 0.6; float fc = fwidth(c);
+        float lc = (1.0 - smoothstep(0.0, fc * 1.2, abs(fract(c + 0.5) - 0.5))) * (1.0 - smoothstep(0.35, 0.9, fc)) * smoothstep(0.3, 1.2, vW.y);
+        float hT = smoothstep(0.2, 9.0, vW.y);
+        float la = lz * (0.16 + 0.42 * hT) + lc * (0.05 + 0.08 * hT);
+        la *= mix(0.5, 1.0, smoothstep(10.0, 26.0, dist));
+        la *= 1.0 + 1.5 * mouseF(uv);
+        col = mix(col, uLine, clamp(la, 0.0, 0.8));
+        // 川: 頂点の補間ではなく、ここで川の中心からの距離を計算する（輪郭をくっきりさせる）
+        float rx = 3.6 * sin(vW.z * 0.041 + 0.6) + 1.9 * sin(vW.z * 0.097 + 2.1) + 0.5 * sin(vW.z * 0.23);
+        float rd = abs(vW.x - rx); float fr = max(fwidth(rd), 1e-4);
+        float water = 1.0 - smoothstep(0.55 - fr, 0.55 + fr, rd);
+        float bank = 1.0 - smoothstep(0.0, fr * 1.2, abs(rd - 0.55));
+        col = mix(col, uWater, water * 0.5);
+        col = mix(col, uLine, bank * 0.35 * (1.0 - smoothstep(0.4, 1.0, fr)));
+        col += uHead * smoothstep(4.0, 0.0, uReveal - dO) * uScan * 0.25;
+        col = mix(col, uFog, fogF(dist));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  const TX = 3, TZ = 6, tileCols = Math.ceil((NX - 1) / TX), tileRows = Math.ceil((NZ - 1) / TZ);
+  for (let tz = 0; tz < TZ; tz++) for (let tx = 0; tx < TX; tx++) {
+    const i0 = tx * tileCols, i1 = Math.min(NX - 1, i0 + tileCols), j0 = tz * tileRows, j1 = Math.min(NZ - 1, j0 + tileRows);
+    if (i1 <= i0 || j1 <= j0) continue;
+    const cols = i1 - i0 + 1, rows = j1 - j0 + 1;
+    const pos = new Float32Array(cols * rows * 3), nor = new Float32Array(cols * rows * 3), rd = new Float32Array(cols * rows);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const v = ((j - j0) * cols + (i - i0)) * 3, h = HG[j * NX + i];
+      pos[v] = X0 + i * step; pos[v + 1] = h; pos[v + 2] = Z0 - j * step; rd[v / 3] = Math.abs(pos[v] - riverX(pos[v + 2]));
+      const hl = HG[j * NX + Math.max(0, i - 1)], hr = HG[j * NX + Math.min(NX - 1, i + 1)];
+      const hn = HG[Math.max(0, j - 1) * NX + i], hs = HG[Math.min(NZ - 1, j + 1) * NX + i];
+      const nx = hl - hr, ny = 2 * step, nz = hs - hn, L = Math.hypot(nx, ny, nz);
+      nor[v] = nx / L; nor[v + 1] = ny / L; nor[v + 2] = nz / L;
+    }
+    const idx = new Uint32Array((rows - 1) * (cols - 1) * 6); let p = 0;
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) { const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1; idx[p++] = a; idx[p++] = b; idx[p++] = c; idx[p++] = b; idx[p++] = d; idx[p++] = c; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('aRd', new THREE.BufferAttribute(rd, 1)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeBoundingSphere(); geo.boundingSphere.radius += 2;
+    scene.add(new THREE.Mesh(geo, terrainMat));
+  }
+
+  /* 稜線の点（紺の細かい点） */
+  const pointMat = new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false,
+    vertexShader: COMMON + `attribute float aR; varying float vA;
+      void main(){
+        vec3 p = position; float dO = length(p.xz - uOrigin); float hFull = p.y;
+        p.y = p.y * revealF(dO) + 0.05;
+        vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        float dist = -mv.z;
+        float s = (1.0 + aR * 0.9) * uPR * (11.0 / max(dist, 0.5));
+        float a = 0.18 + 0.5 * smoothstep(0.5, 8.0, hFull);
+        if (s < 1.0) { a *= s; s = 1.0; }
+        gl_PointSize = min(s, 3.0 * uPR);
+        vA = a * (1.0 - fogF(dist)) * step(dO, uReveal);
+      }`,
+    fragmentShader: `uniform vec3 uPoint; varying float vA;
+      void main(){ vec2 c = gl_PointCoord - 0.5; float soft = 1.0 - smoothstep(0.16, 0.25, dot(c, c)); gl_FragColor = vec4(uPoint, vA * soft); }`,
+  });
+  {
+    const ps = low ? 0.62 : 0.44;
+    const nx = Math.floor((X1 - X0) / ps), nz = Math.floor((Z0 - Z1) / ps), rand = mulberry(7);
+    const arr = [], ar = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = X0 + (i + 0.5 + (rand() - 0.5) * 0.8) * ps, z = Z0 - (j + 0.5 + (rand() - 0.5) * 0.8) * ps, h = H(x, z);
+      if (h < 2.2 || rand() > ss(2.2, 9.0, h) * 0.7 + 0.04) continue;
+      arr.push(x, h, z); ar.push(rand());
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.setAttribute('aR', new THREE.Float32BufferAttribute(ar, 1));
+    geo.computeBoundingSphere();
+    const pts = new THREE.Points(geo, pointMat); pts.frustumCulled = false; pts.renderOrder = 1; scene.add(pts);
+  }
+
+  /* 光の筋: 川に沿う3本 + 川から集落（点）へ向かう支流。先頭だけ金色に光る */
+  const sP = [], sS = [], sA = [], sI = [], nodeP = [], nodeA = [];
+  const rnd = mulberry(42);
+  function addPath(pts, speed, phase, period, kind) {
+    let s = 0; const base = sS.length;
+    for (let i = 0; i < pts.length; i++) {
+      if (i) { s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); sI.push(base + i - 1, base + i); }
+      sP.push(pts[i][0], pts[i][1], pts[i][2]); sS.push(s); sA.push(speed, phase, period, kind);
+    }
+    return s;
+  }
+  const ds = low ? 0.1 : 0.07;
+  for (const lane of [{ o: -0.26, sp: 3.2, per: 9.0 }, { o: 0.02, sp: 5.0, per: 15.0 }, { o: 0.28, sp: 4.0, per: 12.0 }]) {
+    const pts = [];
+    for (let z = Z0; z > Z1 + 4; z -= ds) { const x = riverX(z) + lane.o; pts.push([x, H(x, z) + 0.06, z]); }
+    addPath(pts, lane.sp, rnd(), lane.per, 0);
+  }
+  // 支流（集落へ）。橋本市の印も1つの集落として置く
+  const PIN_Z = -30, PIN_X = riverX(PIN_Z) + 6.2;
+  const pinPos = new THREE.Vector3(PIN_X, H(PIN_X, PIN_Z) + 0.12, PIN_Z);
+  const sites = [];
+  const NS = low ? 12 : 20;
+  for (let i = 0; i < NS; i++) {
+    const zs = Z0 - 18 - (i + rnd() * 0.8) * ((Z0 - Z1 - 40) / NS);
+    const side = (i % 2 ? 1 : -1) * (rnd() < 0.2 ? -1 : 1), d = 3.2 + rnd() * 6.5;
+    sites.push({ x: riverX(zs) + side * d, z: zs, side, d, k: 0 });
+  }
+  sites.push({ x: PIN_X, z: PIN_Z, side: 1, d: PIN_X - riverX(PIN_Z), k: 1 });
+  for (const st of sites) {
+    const z0 = st.z + 2 + rnd() * 3, x0 = riverX(z0);
+    const cx = x0 + st.side * st.d * 0.3, cz = st.z + 0.8;
+    const len0 = Math.hypot(st.x - x0, st.z - z0), n = Math.max(12, Math.ceil(len0 * 1.2 / ds)), pts = [];
+    for (let k = 0; k <= n; k++) { const t = k / n, u = 1 - t, x = u * u * x0 + 2 * u * t * cx + t * t * st.x, z = u * u * z0 + 2 * u * t * cz + t * t * st.z; pts.push([x, H(x, z) + 0.07, z]); }
+    const speed = 1.7 + rnd() * 1.2, phase = st.k ? 0.15 : rnd(), period = len0 * 1.2 + 7 + rnd() * 7;
+    const L = addPath(pts, speed, phase, period, 1);
+    nodeP.push(st.x, H(st.x, st.z) + 0.1, st.z); nodeA.push(speed, phase, period, L, st.k);
+  }
+  const STREAM_V = COMMON + `
+    attribute float aS; attribute vec4 aP; varying float vB; varying float vA;
+    float streamB(){ float delta = fract((uTime * aP.x - aS) / aP.z + aP.y) * aP.z; return exp(-delta / mix(2.2, 1.4, aP.w)); }
+    vec4 streamPos(out float dist, out float dO){
+      vec3 p = position; dO = length(p.xz - uOrigin);
+      p.y = (p.y - 0.06) * revealF(dO) + 0.06;
+      vec4 mv = viewMatrix * vec4(p, 1.0); dist = -mv.z; return projectionMatrix * mv;
+    }`;
+  const streamFrag = `
+    uniform vec3 uStream, uHead; uniform float uGlow; varying float vB; varying float vA;
+    void main(){
+      float soft = 1.0;
+      if (uGlow > 0.5) { vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c) * 4.0; soft = exp(-r2 * 3.5) * max(0.0, 1.0 - r2); }
+      vec3 col = uGlow > 0.5 ? uHead : mix(uStream, uHead, smoothstep(0.55, 0.95, vB));
+      gl_FragColor = vec4(col, vA * soft);
+    }`;
+  const lineMat = new THREE.ShaderMaterial({
+    uniforms: { ...U, uGlow: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: STREAM_V + `
+      void main(){ float dist, dO; gl_Position = streamPos(dist, dO); float b = streamB() * uFlow; vB = b;
+        vA = (mix(0.32, 0.16, aP.w) + 0.68 * b) * (1.0 - fogF(dist * 0.85)) * revealF(dO + 8.0); }`,
+    fragmentShader: streamFrag,
+  });
+  const glowMat = new THREE.ShaderMaterial({
+    uniforms: { ...U, uGlow: { value: 1 } }, transparent: true, depthWrite: false,
+    vertexShader: STREAM_V + `
+      void main(){ float dist, dO; gl_Position = streamPos(dist, dO); float b = streamB() * uFlow; vB = b;
+        vA = pow(b, 1.4) * 0.85 * (1.0 - fogF(dist * 0.85)) * revealF(dO + 8.0);
+        gl_PointSize = b < 0.62 ? 0.0 : max(2.0, (2.5 + 7.0 * b * b) * uPR * clamp(10.0 / dist, 0.35, 1.25)); }`,
+    fragmentShader: streamFrag,
+  });
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(sP, 3)); sg.setAttribute('aS', new THREE.Float32BufferAttribute(sS, 1)); sg.setAttribute('aP', new THREE.Float32BufferAttribute(sA, 4));
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', sg.attributes.position); lg.setAttribute('aS', sg.attributes.aS); lg.setAttribute('aP', sg.attributes.aP); lg.setIndex(sI);
+  const trails = new THREE.LineSegments(lg, lineMat); trails.frustumCulled = false; trails.renderOrder = 2;
+  const glows = new THREE.Points(sg, glowMat); glows.frustumCulled = false; glows.renderOrder = 3;
+  scene.add(trails, glows);
+  // 集落の印: 紺の小さな輪。光が届くと金色に光る
+  const nodeMat = new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false,
+    vertexShader: COMMON + `attribute vec4 aP; attribute float aK; varying float vF; varying float vA; varying float vK;
+      void main(){
+        vec3 p = position; float dO = length(p.xz - uOrigin); p.y = (p.y - 0.1) * revealF(dO) + 0.1;
+        vec4 mv = viewMatrix * vec4(p, 1.0); float dist = -mv.z; gl_Position = projectionMatrix * mv;
+        float delta = fract((uTime * aP.x - aP.w) / aP.z + aP.y) * aP.z; vF = exp(-delta / 1.6) * uFlow; vK = aK;
+        vA = (1.0 - fogF(dist)) * revealF(dO + 10.0);
+        gl_PointSize = (8.0 + 12.0 * vF + 8.0 * aK) * uPR * clamp(10.0 / dist, 0.4, 1.3);
+      }`,
+    fragmentShader: `uniform vec3 uLine, uHead; varying float vF; varying float vA; varying float vK;
+      void main(){
+        float r = length(gl_PointCoord - 0.5) * 2.0;
+        float ring = smoothstep(0.12, 0.0, abs(r - 0.74)) * (0.5 + 0.5 * vF);
+        float core = smoothstep(0.32, 0.12, r);
+        vec3 col = mix(uLine, uHead, max(vF, vK));
+        gl_FragColor = vec4(col, (ring * 0.85 + core) * vA);
+      }`,
+  });
+  const nodeK = []; for (let i = 0; i < nodeA.length; i += 5) nodeK.push(nodeA[i + 4]);
+  const nodeA4 = []; for (let i = 0; i < nodeA.length; i += 5) nodeA4.push(nodeA[i], nodeA[i + 1], nodeA[i + 2], nodeA[i + 3]);
+  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(nodeP, 3)); ng.setAttribute('aP', new THREE.Float32BufferAttribute(nodeA4, 4)); ng.setAttribute('aK', new THREE.Float32BufferAttribute(nodeK, 1));
+  const nodes = new THREE.Points(ng, nodeMat); nodes.frustumCulled = false; nodes.renderOrder = 4; scene.add(nodes);
+
+  /* 空: 天頂の淡い青 → 地平線の温かい白 */
+  const skyMat = new THREE.ShaderMaterial({
+    uniforms: U, depthWrite: false, depthTest: false, side: THREE.BackSide,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uSkyTop, uSkyHor, uFog; varying vec3 vDir;
+      void main(){ vec3 d = normalize(vDir); float e = d.y;
+        vec3 col = mix(uSkyHor, uSkyTop, pow(smoothstep(-0.02, 0.5, e), 0.8));
+        col = mix(col, uFog, smoothstep(0.04, -0.05, e));
+        gl_FragColor = vec4(col, 1.0); }`,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), skyMat);
+  sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+
+  /* カメラ: スクロールの進み具合 p（0〜1）で谷を進む */
+  const K = low
+    ? { z0: 30, z1: -8, h0: 11.5, h1: 9.5, ox: -2.4, la: 32, lh: 2.6, lx: 0.4, fov: 54 }
+    : { z0: 30, z1: -10, h0: 9.2, h1: 7.8, ox: -7.2, la: 34, lh: 3.1, lx: 1.2, fov: 38 };
+  const look = new THREE.Vector3(), tmpV = new THREE.Vector3();
+  let time = 0, tIntro = 0, started = false, settled = false, still = false, prog = 0.3, px = 0, py = 0, pOn = 0;
+  let cssW = 1, cssH = 1, shift = 0;
+  const INTRO = 2.8;
+  const STILL_P = 0.42;
+  U.uOrigin.value.set(riverX(-4), -4);
+  function place(p) {
+    const e = smooth(p);
+    const z = lerp(K.z0, K.z1, e) + (still ? 0 : Math.sin(time * 0.05) * 0.5);
+    const cx = riverX(z) + K.ox + px * 0.8;
+    camera.position.set(cx, lerp(K.h0, K.h1, e) + H(cx, z) * 0.4 + py * 0.4, z);
+    const lz = z - K.la;
+    look.set(riverX(lz) + K.lx + px * 1.6, K.lh + py * 0.8, lz);
+    camera.lookAt(look);
+    sky.position.copy(camera.position);
+    U.uCam.value.copy(camera.position);
+  }
+  const s = {
+    scene, camera, shadowDirty: false,
+    resize(w, h, dw, dh) {
+      cssW = w; cssH = h;
+      // PC の段組み（960px 以上）では、谷の中心を画面の右寄り（横長 64%、縦長 62%）に置く（左に文章があるため）
+      shift = w >= 960 ? (w / h > 1.15 ? 0.64 : 0.62) : 0.5;
+      const fullW = w * shift * 2;
+      camera.fov = K.fov;
+      camera.aspect = fullW / h;
+      if (shift !== 0.5) camera.setViewOffset(fullW, h, 0, 0, w, h); else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+      U.uRes.value.set(dw || w, dh || h); U.uPR.value = (dw || w) / w;
+    },
+    start() { started = true; },
+    isSettled: () => settled || tIntro >= INTRO,
+    settle() { settled = true; tIntro = INTRO; if (time < 7.4) time = 7.4; },
+    setStill(on) { still = on; },
+    update(dt, input) {
+      if (started) { tIntro += dt; if (!still) time += dt; }
+      const ti = settled ? 1 : clamp(tIntro / INTRO, 0, 1);
+      U.uReveal.value = settled || ti >= 1 ? 400 : 2 + easeOut(ti) * 150;
+      U.uScan.value = 1 - smooth((ti - 0.7) / 0.3);
+      U.uTime.value = time;
+      U.uFlow.value = smooth((ti - 0.35) / 0.5);
+      // 「視差効果を減らす」のときは、スクロールでカメラを動かさない（構図の良い位置に固定）
+      const fixed = still || input.calm;
+      const target = fixed ? STILL_P : clamp(input.progress, 0, 1);
+      prog = fixed ? target : damp(prog, target, 3, dt || 1);
+      const pin = input.inside && !still && !input.calm;
+      px = damp(px, pin ? input.nx : 0, 2.5, dt || 1);
+      py = damp(py, pin ? -input.ny : 0, 2.5, dt || 1);
+      pOn = damp(pOn, pin ? 1 : 0, 3, dt || 1);
+      U.uMouse.value.set((input.nx + 1) / 2, 1 - (input.ny + 1) / 2); U.uMouseOn.value = pOn;
+      place(prog);
+      if (api.onPin) {
+        camera.updateMatrixWorld();
+        tmpV.copy(pinPos).project(camera);
+        const vis = tmpV.z < 1 && tmpV.x > -0.95 && tmpV.x < 0.95 && tmpV.y > -0.8 && tmpV.y < 0.75 && U.uReveal.value > 60;
+        api.onPin((tmpV.x + 1) / 2 * cssW, (1 - tmpV.y) / 2 * cssH, vis);
+      }
+      // 光の筋だけが流れている（カメラが止まっている）ときは 30fps に落とす
+      this.idle = ti >= 1 && Math.abs(prog - target) < 1e-3 && pOn < 0.01 && Math.abs(px) < 1e-3;
+    },
+  };
+  return s;
+}
+
+const BUILDERS = { hero: buildHero, data: buildData, flow: buildFlow, path: buildPath, terrain: buildTerrain, chat: buildChat, training: buildTraining, web: buildWeb, contact: buildContact };
+
+/* =========================================================
+   ステージ本体
+   createStage(options) → { add, start, stop, dispose, setReducedMotion, setScrollLinked, exportStill, views, metrics }
+   - 各シーンは、画面の 1 画面手前に来たときに作る（起動時に 9 つ全部は作らない）。作ったらシェーダーを非同期で準備する。
+   - 毎フレームの DOM の読み取りは、スクロール・リサイズのあと最初のフレームで 1 回だけまとめて行う（書いた後に読まない）。
+   - 止まっている領域（登場が済み、動きが止まり、カーソルも無い）は描き直さない。全部止まっていればループも止める。
+   ========================================================= */
+function createStage({ dprCap = 1.75, reducedMotion = false, low = false, scrollLinked = true, heroTransmission = false } = {}) {
+  const glCanvas = document.createElement('canvas'); // 画面には出さない
+  glCanvas.width = glCanvas.height = 2;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  } catch (e) { return null; }
+  if (!renderer.getContext()) return null;
+  renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;           // 影は形が動いたときだけ描き直す
+  renderer.setClearColor(0x000000, 0);
+  renderer.setScissorTest(true);
+  // ガラスの裏の描画（transmission）の解像度: GPU のある PC は等倍（屈折がギザギザの帯にならないように）、スマホのヒーローは 0.5 倍
+  renderer.transmissionResolutionScale = low ? 0.5 : 1;
+  let soft = false;
+  // GPU が無く CPU で描いている環境（SwiftShader など）: 解像度を下げて速さを優先する
+  try {
+    const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+    if (/swiftshader|llvmpipe|software/i.test(name)) { soft = true; dprCap = Math.min(dprCap, low ? 1.5 : 1); renderer.transmissionResolutionScale = 0.45; }
+  } catch (e) {}
+  const kit = createKit(renderer, { low, transmission: !low, heroTransmission: heroTransmission && !soft });
+  const views = [];
+  const pointer = { x: -1, y: -1, active: false };
+  let raf = 0, last = 0, quality = 1, slow = 0, running = false, still = reducedMotion, linked = scrollLinked, glW = 2, glH = 2;
+  let rectsDirty = true, buildGate = false;
+  const minQuality = soft ? 0.8 : 0.65;
+  // 極端に縦長の画面（ページ全体の撮影など）では、ループを回さず完成形を1回だけ描く（撮影ツール用。本番では外す）
+  const isTall = () => window.innerHeight > 2600 && window.innerHeight > window.innerWidth * 2;
+  const metrics = { frames: 0, ms: 0, quality: 1, built: [] };
+
+  /* ---- シーンを作る（遅延） ---- */
+  function build(v) {
+    if (v.s) return v.s;
+    const t0 = performance.now();
+    v.s = BUILDERS[v.kind](kit, v.api);
+    v.s.setStill?.(still);
+    size(v);
+    metrics.built.push(`${v.kind}:${Math.round(performance.now() - t0)}ms`);
+    // シェーダーの準備（KHR_parallel_shader_compile があれば主スレッドを止めずに進む）
+    if (v.prewarm) {
+      v.ready = false;
+      const go = () => { if (v.ready) return; v.ready = true; if (v.visible && !v.started && !still) { v.started = true; v.s.start(); } wake(); };
+      compile(v).then(() => { warm(v); go(); }); setTimeout(go, 1600);
+    } else compile(v).then(() => idle(() => warm(v)));
+    if (v.skipped) { v.skipped = false; v.started = true; v.s.start(); v.s.settle(); renderOnce(v); }
+    return v.s;
+  }
+  // 全部の部品を出した状態で 1 回だけ描いておく（画面には写さない）。ガラスの裏の描画用の画像と影の準備が、
+  // 最初に部品が現れた瞬間に走って動きが止まるのを防ぐ
+  function warm(v) {
+    if (!v.s || v.live || !v.w) return;
+    const hidden = [];
+    v.s.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    renderer.shadowMap.needsUpdate = true;
+    renderer.setViewport(0, 0, v.w, v.h); renderer.setScissor(0, 0, v.w, v.h);
+    renderer.render(v.s.scene, v.s.camera);
+    hidden.forEach((o) => { o.visible = false; });
+    v.forceShadow = true;
+  }
+  function compile(v) {
+    const hidden = [];
+    v.s.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    const done = renderer.compileAsync(v.s.scene, v.s.camera).catch(() => {});
+    hidden.forEach((o) => { o.visible = false; });
+    return done;
+  }
+  // 1 画面手前に来た領域を、空き時間に 1 つずつ作る。ヒーローの組み上げ中は待つ
+  const queue = [];
+  let queueBusy = false;
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 900 }) : (f) => setTimeout(f, 60);
+  function pump() {
+    if (queueBusy || !buildGate) return;
+    const v = queue.shift();
+    if (!v) return;
+    queueBusy = true;
+    idle(() => { queueBusy = false; if (!v.s) build(v); pump(); });
+  }
+  function enqueue(v) { if (!v.s && !queue.includes(v)) { queue.push(v); pump(); } }
+  const nearIO = new IntersectionObserver((entries) => {
+    for (const en of entries) { const v = views.find((x) => x.host === en.target); if (v && en.isIntersecting) enqueue(v); }
+  }, { rootMargin: '100% 0px' });
+
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      const v = views.find((x) => x.host === en.target);
+      if (!v) continue;
+      const was = v.visible;
+      v.visible = en.isIntersecting;
+      rectsDirty = true;
+      if (v.visible && !v.s) build(v); // 速いページ内移動などで、準備より先に画面に入ったとき
+      if (!v.s) continue;
+      if (v.visible && v.pendingSize) size(v);
+      if (v.visible && (still || isTall())) { v.started = true; v.ready = true; v.s.start(); v.s.settle(); renderOnce(v); continue; }
+      if (v.visible && !v.started && v.ready !== false) { v.started = true; v.s.start(); }
+      // 画面外に出たら止める。登場の途中なら完成した形にしておく
+      if (!v.visible && was && !v.s.isSettled?.()) { v.s.settle(); renderOnce(v); }
+      else if (!v.visible && v.blank) renderOnce(v);
+    }
+    wake();
+  }, { rootMargin: '120px 0px' });
+
+  function ensureGL(w, h) {
+    if (w <= glW && h <= glH) return;
+    glW = Math.max(glW, w); glH = Math.max(glH, h);
+    renderer.setSize(glW, glH, false);
+  }
+  function size(v) {
+    if (!v.s) return;
+    // 画面外の領域は、見えるまで大きさを変えない（変えると canvas が空になり、最後の絵が消えるため）
+    if (!v.visible && v.live) { v.pendingSize = true; return; }
+    v.pendingSize = false;
+    const r = v.canvas.getBoundingClientRect();
+    let dpr = Math.min(window.devicePixelRatio || 1, v.cap || dprCap) * quality;
+    // 大きすぎる領域（全画面の撮影など）は描画の画素数に上限を設ける（GPU のメモリ不足で文脈が失われないように）
+    const area = Math.max(1, r.width * r.height);
+    if (area * dpr * dpr > 3.2e6) dpr = Math.sqrt(3.2e6 / area);
+    const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
+    if (v.canvas.width !== w || v.canvas.height !== h) { v.canvas.width = w; v.canvas.height = h; v.blank = true; }
+    v.w = w; v.h = h;
+    ensureGL(w, h);
+    if (r.width > 0 && r.height > 0) {
+      v.s.resize(r.width, r.height, w, h);
+      const rv = v.s.scene.userData.reveal; if (rv) rv.uAspect.value = r.width / r.height;
+    }
+  }
+  function resizeAll() { rectsDirty = true; views.forEach(size); views.filter((v) => v.visible && v.s).forEach(renderOnce); }
+  const ro = new ResizeObserver(() => { resizeAll(); wake(); });
+
+  /* ---- 入力: 矩形はスクロール・リサイズのあとに 1 回だけ読み、配列に持つ ---- */
+  function readRects() {
+    if (!rectsDirty) return;
+    rectsDirty = false;
+    for (const v of views) {
+      if (!v.visible) continue;
+      v.rect = v.canvas.getBoundingClientRect();
+      v.trackRect = v.track === v.canvas ? v.rect : v.track.getBoundingClientRect();
+    }
+  }
+  function input(v) {
+    const r = v.rect || v.canvas.getBoundingClientRect();
+    const sr = v.trackRect || r;
+    const inside = pointer.active && pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom;
+    const vh = window.innerHeight || 1;
+    return {
+      inside,
+      calm: !linked,
+      nx: inside ? ((pointer.x - r.left) / r.width) * 2 - 1 : 0,
+      ny: inside ? ((pointer.y - r.top) / r.height) * 2 - 1 : 0,
+      // スクロールに連動する値（「視差効果を減らす」の人が動きを再生したときは 0 のまま）
+      scrollOut: linked ? clamp(-sr.top / (vh * 0.9), 0, 1) : 0,
+      progress: clamp((vh - sr.top) / (sr.height + vh), 0, 1),
+    };
+  }
+  function draw(v) {
+    renderer.shadowMap.needsUpdate = v.forceShadow || v.s.shadowDirty !== false;
+    v.forceShadow = false;
+    renderer.setViewport(0, 0, v.w, v.h);
+    renderer.setScissor(0, 0, v.w, v.h);
+    renderer.render(v.s.scene, v.s.camera);
+    v.ctx.globalCompositeOperation = 'copy';
+    v.ctx.drawImage(glCanvas, 0, glH - v.h, v.w, v.h, 0, 0, v.w, v.h);
+    v.blank = false;
+    if (!v.live) { v.live = true; v.host.classList.add('is-live'); }
+  }
+  function renderOnce(v) {
+    if (!v.s) return;
+    if (!v.w) size(v);
+    rectsDirty = true; readRects();
+    v.s.update(0, input(v)); v.forceShadow = true; draw(v);
+  }
+
+  function tick(now) {
+    raf = 0;
+    if (document.hidden || still) { last = 0; return; }
+    if (isTall()) { last = 0; views.forEach((v) => { if (v.visible && v.s) { v.started = true; v.ready = true; v.s.settle(); renderOnce(v); } }); return; }
+    // 見えている立体がどれもゆっくり動くだけなら 30fps に落とす
+    if (last && now - last < 1000 / 32 && views.every((v) => !v.visible || !v.s || v.s.idle || v.s.frozen)) { raf = requestAnimationFrame(tick); return; }
+    const dt = last ? Math.min(0.4, (now - last) / 1000) : 1 / 60;
+    last = now;
+    readRects();
+    let any = false, drew = false;
+    const t0 = performance.now();
+    for (const v of views) {
+      if (!v.visible || !v.s || v.ready === false) continue;
+      // 先読みの余白（120px）に入っただけで、まだ画面に出ていない領域は、完成済みなら描かない
+      if (v.live && v.rect && (v.rect.bottom < 0 || v.rect.top > innerHeight) && v.s.isSettled?.()) continue;
+      const inp = input(v);
+      // 止まっている領域は描き直さない（スクロールで分解図や地形のカメラが動くときは描く）
+      if (v.s.frozen && !inp.inside && Math.abs(inp.scrollOut - (v.lastSO ?? -1)) < 1e-4 && Math.abs(inp.progress - (v.lastPr ?? -1)) < 1e-4) continue;
+      v.lastSO = inp.scrollOut; v.lastPr = inp.progress;
+      any = true;
+      v.s.update(dt, inp);
+      draw(v); drew = true;
+    }
+    const ms = performance.now() - t0;
+    if (drew) { metrics.frames++; metrics.ms += ms; }
+    // 遅い端末では解像度を段階的に下げる（24fps を下回る状態が約1.5秒続くたびに 1 → 0.8 → 0.65）
+    if (any && quality > minQuality) {
+      slow = dt > 1 / 24 ? slow + dt : Math.max(0, slow - dt * 0.5);
+      if (slow > 1.5) { slow = 0; quality = Math.max(minQuality, quality === 1 ? 0.8 : 0.65); metrics.quality = quality; resizeAll(); }
+    }
+    if (any) raf = requestAnimationFrame(tick); else last = 0; // 全部止まっていればループも止める（スクロール・マウスで再開）
+  }
+  function wake() { if (running && !raf && !still && !document.hidden) raf = requestAnimationFrame(tick); }
+
+  // 速いスクロールで通り過ぎた領域は、完成した形を1回だけ描いておく
+  let skipRaf = 0, maxY = 0;
+  const checkSkipped = () => {
+    skipRaf = 0;
+    for (const v of views) {
+      if (v.started || v.visible) continue;
+      if (v.host.getBoundingClientRect().top + scrollY < maxY + innerHeight) {
+        if (!v.s) { v.skipped = true; enqueue(v); continue; }
+        v.started = true; v.s.start(); v.s.settle(); v.live = false; size(v); renderOnce(v);
+      }
+    }
+  };
+  const onScroll = () => {
+    rectsDirty = true; wake();
+    maxY = Math.max(maxY, scrollY);
+    if (!skipRaf && views.some((v) => !v.started)) skipRaf = requestAnimationFrame(checkSkipped);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  const onLost = (e) => { e.preventDefault(); running = false; cancelAnimationFrame(raf); raf = 0; document.documentElement.classList.add('gl-lost'); };
+  glCanvas.addEventListener('webglcontextlost', onLost);
+  const onMove = (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = e.pointerType !== 'touch'; if (pointer.active) wake(); };
+  const onLeave = () => { pointer.active = false; wake(); };
+  const onVis = () => { if (!document.hidden) { last = 0; wake(); } };
+  addEventListener('pointermove', onMove, { passive: true });
+  const onResize = () => { rectsDirty = true; wake(); };
+  addEventListener('resize', onResize);
+  document.addEventListener('pointerleave', onLeave);
+  document.addEventListener('visibilitychange', onVis);
+
+  return {
+    renderer, kit, metrics, views,
+    get size() { return `${glW}x${glH}`; },
+    // host: [data-view] の要素。api: シーンへ渡すコールバック。opt.track: 進み具合を測る要素（既定は host）
+    add(host, kind, api = {}, opt = {}) {
+      const canvas = host.querySelector('canvas');
+      if (!canvas || !BUILDERS[kind]) return null;
+      const v = { host, kind, canvas, ctx: canvas.getContext('2d'), s: null, api, cap: opt.cap, track: opt.track || canvas, prewarm: !!opt.prewarm, visible: false, started: false, live: false, w: 0, h: 0 };
+      views.push(v);
+      if (opt.eager) build(v);
+      nearIO.observe(host); io.observe(host); ro.observe(canvas);
+      return v;
+    },
+    // ヒーローの組み上げが済んだら（または一定時間後）、ほかのシーンを空き時間に作り始める
+    openBuildGate() { if (buildGate) return; buildGate = true; pump(); },
+    start() { running = true; wake(); },
+    stop() { running = false; cancelAnimationFrame(raf); raf = 0; },
+    // 「視差効果を減らす」/「動きを再生」の切り替え
+    setReducedMotion(on) {
+      if (on === still) return;
+      still = on;
+      views.forEach((v) => v.s?.setStill?.(still));
+      if (still) {
+        cancelAnimationFrame(raf); raf = 0;
+        views.forEach((v) => { if (!v.s) return; if (v.visible || v.started) { v.started = true; v.ready = true; v.s.settle(); } if (v.visible) renderOnce(v); });
+      } else {
+        views.forEach((v) => { if (v.visible && v.s?.replay) v.s.replay(); });
+        last = 0; wake();
+      }
+    },
+    // スクロールに連動する動き（ヒーローの分解図・地形のカメラ）を使うか
+    setScrollLinked(on) { linked = on; rectsDirty = true; wake(); },
+    // WebGL が使えないときの静止画を書き出す（制作用。React 版ではビルド時の作業にする）
+    exportStill(kind, cssW, cssH, scale = 2, progress = 0.42) {
+      const v = views.find((x) => x.kind === kind); if (!v) return null;
+      build(v);
+      const w = Math.round(cssW * scale), h = Math.round(cssH * scale);
+      ensureGL(w, h);
+      v.s.setStill?.(true); v.s.start(); v.s.settle();
+      v.s.resize(cssW, cssH, w, h);
+      const rv = v.s.scene.userData.reveal; if (rv) rv.uAspect.value = cssW / cssH;
+      v.s.update(0, { inside: false, calm: true, nx: 0, ny: 0, scrollOut: 0, progress });
+      renderer.shadowMap.needsUpdate = true;
+      renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
+      renderer.render(v.s.scene, v.s.camera);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(glCanvas, 0, glH - h, w, h, 0, 0, w, h);
+      const url = c.toDataURL('image/webp', 0.86);
+      v.s.setStill?.(still); size(v); if (v.visible) renderOnce(v);
+      return url;
+    },
+    // React の useEffect の後片付けから呼ぶ。GPU の資源とイベントをすべて解放する
+    dispose() {
+      this.stop(); io.disconnect(); nearIO.disconnect(); ro.disconnect();
+      removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); removeEventListener('scroll', onScroll); glCanvas.removeEventListener('webglcontextlost', onLost); document.removeEventListener('pointerleave', onLeave); document.removeEventListener('visibilitychange', onVis);
+      const seen = new Set();
+      const free = (x) => { if (x && !seen.has(x)) { seen.add(x); x.dispose?.(); } };
+      views.forEach((v) => v.s?.scene.traverse((o) => { free(o.geometry); [].concat(o.material || []).forEach((mm) => { free(mm.alphaMap); free(mm.map); free(mm.envMap); free(mm); }); }));
+      free(kit.env); free(kit.goldEnv); views.length = 0;
+      renderer.dispose();
+      // StrictMode で effect が 2 回走っても、WebGL の文脈が残らないようにする
+      renderer.forceContextLoss();
+    },
+  };
+}
+
+/* ---------- 開発サーバー（Vite）だけで働く処理: ほかの試作ページの編集でこのページが再読み込みされないように（本番では外す） ---------- */
+if (import.meta.hot) {
+  import.meta.hot.on('vite:beforeFullReload', (p) => {
+    const by = p.triggeredBy || '';
+    if (!p.path && by.endsWith('.html') && !by.endsWith(location.pathname)) p.path = '/__other-page__.html';
+  });
+}
+
+/* ---------- 起動: WebGL を確かめてから three.js を読む ---------- */
+const root = document.documentElement;
+if (!root.classList.contains('no-webgl')) {
+  Promise.all([import('three'), import('three/addons/geometries/RoundedBoxGeometry.js')])
+    .then(([T, RB]) => { THREE = T; RoundedBoxGeometry = RB.RoundedBoxGeometry; boot(); })
+    .catch(() => root.classList.add('no-gl'));
+}
+
+function boot() {
+  const low = matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+  const prefersStill = root.classList.contains('prefers-still');
+  const stage = createStage({
+    dprCap: low ? 1.5 : 1.75, reducedMotion: root.classList.contains('still'), low,
+    // OS の「視差効果を減らす」がオンの人は、動きを再生しても、スクロール連動とマウス連動の動きは付けない
+    scrollLinked: !prefersStill,
+    // 画素の細かいスマホ（dpr 3）では、ヒーローだけ本物のガラス
+    heroTransmission: low && (window.devicePixelRatio || 1) >= 3,
+  });
+  if (!stage) { root.classList.add('no-gl'); return; }
+  root.classList.add('gl');
+  const narrow = matchMedia('(max-width: 959px)');
+  const headerH = () => (innerWidth <= 899 ? 64 : 76);
+
+  /* ---- ヒーロー: 進み具合と、金の球の吹き出し ---- */
+  const heroSec = document.querySelector('.hero');
+  const heroHost = document.querySelector('[data-view="hero"]');
+  const num = heroHost.querySelector('[data-parts]');
+  const bar = heroHost.querySelector('[data-parts-bar]');
+  const lab = heroHost.querySelector('[data-parts-label]');
+  // ほかの章のシーンを作り始める時期: 組み上げが済んだとき。組み上げが始まらないとき（ページの途中から開いたなど）は 8 秒後。
+  // 組み上げの途中に作ると、CPU の弱い端末で組み上げの動きが引っかかるため
+  let gate = setTimeout(() => stage.openBuildGate(), root.classList.contains('still') ? 900 : 8000);
+  let gateArmed = false;
+  const onParts = (n, total) => {
+    if (!gateArmed && gate) { gateArmed = true; clearTimeout(gate); gate = setTimeout(() => stage.openBuildGate(), 6000); }
+    num.textContent = String(n).padStart(2, '0');
+    bar.style.setProperty('--p', (n / total).toFixed(3));
+    const done = n === total;
+    heroHost.classList.toggle('is-complete', done);
+    lab.textContent = done ? '完成' : '組み上げ';
+    // 組み上げが済んだら、ほかの章のシーンを空き時間に作り始める
+    if (done && gate) { clearTimeout(gate); gate = 0; setTimeout(() => stage.openBuildGate(), 300); }
+  };
+  // 吹き出し（AI 新たな戦力）は依頼主の指示で外した。要素が無いときは何もしない
+  const callout = heroHost.querySelector('[data-callout]');
+  const calloutTag = callout ? callout.querySelector('.callout__tag') : null;
+  // 吹き出しの上端は、ヘッダーの下端から 12px 以上離す（足りないときは線を短くする）
+  let heroDocTop = 0, tagH = 34, baseLen = 44;
+  const docTop = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+  const measureHero = () => { heroDocTop = docTop(heroHost); tagH = (calloutTag && calloutTag.offsetHeight) || 34; baseLen = narrow.matches ? 22 : 44; };
+  measureHero();
+  let cx = 0, cy = 0, cl = 0;
+  const onAnchor = (x, y) => {
+    if (!callout) return;
+    const len = Math.round(clamp(heroDocTop + y - 4 - tagH - (headerH() + 12), 10, baseLen));
+    if (Math.abs(x - cx) < 0.2 && Math.abs(y - cy) < 0.2 && len === cl) return;
+    cx = x; cy = y;
+    callout.style.setProperty('--x', `${x.toFixed(1)}px`);
+    callout.style.setProperty('--y', `${y.toFixed(1)}px`);
+    if (len !== cl) { cl = len; callout.style.setProperty('--len', `${len}px`); }
+  };
+
+  /* ---- 地図の札（橋本市） ----
+     札の大きさと文章の位置は、リサイズのときだけ測って持っておく（毎フレーム DOM を読まない）。
+     印が右端に近いときは札を左に出す。札が文章（959px 以下は白い面）に重なるとき・画面の上下にはみ出すときは出さない。
+     位置は 12px〜幅−12px の中に収める */
+  const pinEl = document.querySelector('[data-pin]');
+  const pinTag = pinEl.querySelector('.pin__tag');
+  const pinStage = pinEl.parentElement;
+  const aboutSec = document.getElementById('about');
+  const aboutCards = [...document.querySelectorAll('.about__block')];
+  const aboutText = [...document.querySelectorAll('.about__block .label, .about__block .statement .wb, .about__body p, .about__more a')];
+  let geo = null;
+  const measurePin = () => {
+    const sy = scrollY, sec = aboutSec.getBoundingClientRect();
+    geo = {
+      secTop: sec.top + sy, secH: sec.height, stageH: pinStage.offsetHeight, stageW: pinStage.clientWidth,
+      tagW: pinTag.offsetWidth, tagH: pinTag.offsetHeight, tagB: parseFloat(getComputedStyle(pinTag).bottom) || 58,
+      boxes: (narrow.matches ? aboutCards : aboutText).map((b) => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top + sy, b: r.bottom + sy }; }),
+    };
+  };
+  let pinX = -999, pinY = -999, pin3d = false, wX = null, wY = null, wFlip = null, wOn = null;
+  const placePin = () => {
+    if (!geo) measurePin();
+    const sy = scrollY;
+    // 地形の canvas は章の中で sticky。今の上端を、測っておいた値から計算する
+    const stageTop = Math.min(Math.max(geo.secTop - sy, 0), geo.secTop + geo.secH - geo.stageH - sy);
+    const x = clamp(pinX, 12, geo.stageW - 12);
+    const flip = x + geo.tagW - 10 > geo.stageW - 12;
+    const tagL = flip ? x + 10 - geo.tagW : x - 10;
+    let on = pin3d && pinX > 0 && pinX < geo.stageW && tagL >= 8;
+    if (on) {
+      const l = tagL, r = tagL + geo.tagW, t = stageTop + pinY - geo.tagB - geo.tagH, b = stageTop + pinY + 6, pad = 18;
+      if (t < headerH() + 8 || b > innerHeight - 8) on = false;
+      else on = !geo.boxes.some((q) => l < q.r + pad && r > q.l - pad && t < q.b - sy + pad && b > q.t - sy - pad);
+    }
+    const xs = x.toFixed(1), ys = pinY.toFixed(1);
+    if (xs !== wX) { wX = xs; pinEl.style.setProperty('--x', `${xs}px`); }
+    if (ys !== wY) { wY = ys; pinEl.style.setProperty('--y', `${ys}px`); }
+    if (flip !== wFlip) { wFlip = flip; pinEl.classList.toggle('is-flip', flip); }
+    if (on !== wOn) { wOn = on; pinEl.classList.toggle('is-on', on); }
+  };
+  const onPin = (x, y, vis) => { pinX = x; pinY = y; pin3d = vis; placePin(); };
+  // 「視差効果を減らす」のときは地形を描き直さないので、スクロールのたびに札の出し入れだけを決め直す
+  let pinRaf = 0;
+  addEventListener('scroll', () => { if (!pinRaf) pinRaf = requestAnimationFrame(() => { pinRaf = 0; if (pinX > -999) placePin(); }); }, { passive: true });
+  const remeasure = () => { measureHero(); geo = null; if (pinX > -999) placePin(); };
+  new ResizeObserver(remeasure).observe(document.querySelector('.about__content'));
+  addEventListener('resize', remeasure);
+  document.fonts?.ready.then(remeasure);
+
+  document.querySelectorAll('[data-view]').forEach((el) => {
+    const kind = el.dataset.view;
+    if (kind === 'hero') stage.add(el, kind, { onParts, onAnchor }, { eager: true, prewarm: true, track: heroSec });
+    else if (kind === 'terrain') stage.add(el, kind, { onPin }, { cap: 1.25, track: aboutSec });
+    else stage.add(el, kind);
+  });
+  stage.start();
+  document.addEventListener('ouverse:motion', (e) => stage.setReducedMotion(!e.detail.on));
+  window.__stage = stage; // 撮影・静止画の書き出し用（本番では外す）
+}
+</script>
+</body>
+</html>
