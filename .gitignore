@@ -23,3 +23,18 @@ npm-debug.log*
 .env
 .env.local
 .env.*.local
+
+# デザイン検討の作業ファイル（design-proposals/、約 290MB）。
+# 残すのは、確認の道具（_tools/）、資料（_research/）、決まった試作（final/index.html、final/DESIGN.md、final/stills/）だけ。
+# 使わなかった案のフォルダ、撮影した画像（shots/、frames/）、GIF は入れない
+design-proposals/*
+!design-proposals/_tools/
+!design-proposals/_research/
+!design-proposals/final/
+design-proposals/final/*
+!design-proposals/final/index.html
+!design-proposals/final/DESIGN.md
+!design-proposals/final/stills/
+
+# Claude Code の手元の設定
+.claude/

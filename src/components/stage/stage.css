@@ -1,0 +1,12 @@
+/* 3D の領域と、WebGL が使えないときの代替表示。
+   個別の位置・大きさは各章の CSS（.hero__stage など）で決める */
+
+/* :where で詳細度を 0 にし、各章の .hero__stage（absolute）や .about__stage（sticky）がいつも勝つようにする */
+:where(.stage) { position: relative; isolation: isolate; }
+.stage > canvas { position: absolute; inset: 0; z-index: 2; display: block; width: 100%; height: 100%; }
+
+/* WebGL が使えない・3D が始まらない（.no-gl）・途中で文脈が失われた（.gl-lost）ときは、
+   同じ 3D を書き出した静止画（public/stills/*.webp）を出す。その時だけ読み込む */
+:where(.fallback) { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: center / contain no-repeat; }
+html.no-gl:not(.gl) .fallback, html.gl-lost .fallback { opacity: 1; background-image: var(--still, none); }
+html.gl-lost .stage > canvas { visibility: hidden; }

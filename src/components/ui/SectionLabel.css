@@ -1,0 +1,10 @@
+/* 見出しの上のラベル: 番号（等幅）＋日本語＋小さな英語 */
+.label { display: flex; align-items: center; gap: 12px; margin-bottom: clamp(18px, 2vw, 26px); font-size: var(--fs-sm); line-height: 1.4; }
+.label__no { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--cobalt); letter-spacing: .06em; }
+.label__no::after { content: ""; display: inline-block; width: 28px; height: 1px; margin-left: 12px; vertical-align: middle; background: var(--line-2); }
+.label__ja { font-weight: 700; color: var(--ink); letter-spacing: .1em; }
+.label__en { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); letter-spacing: .14em; text-transform: uppercase; }
+
+/* 小見出し: コバルトの点＋日本語 */
+.dot-title { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); line-height: 1.5; letter-spacing: .1em; color: var(--ink); }
+.dot-title::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--cobalt); }

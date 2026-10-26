@@ -1,0 +1,5 @@
+# Netlify の応答ヘッダー
+# /assets/ のファイル名には中身のハッシュが付く（Vite が出力）。中身が変わると名前も変わるので、1 年間キャッシュしてよい。
+# index.html と public/ のほかのファイル（stills/、ogp.png など）は名前が変わらないので、ここでは指定しない（Netlify の既定のまま）。
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

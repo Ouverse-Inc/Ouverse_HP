@@ -1,0 +1,11 @@
+/* 章の見出しの行（.sec・.h2・.lead は base.css。PageHeader・Contact も使うため） */
+.sec-head { display: grid; gap: 22px; margin-bottom: clamp(44px, 5vw, 72px); }
+.sec-head .lead { max-width: 30em; }
+
+/* PC: 背景の 6 段の縦線に、見出しとリード文の端をそろえる（column-gap 0 で 6 等分し、本文は線から 40px 内側） */
+@media (min-width: 960px) {
+  .sec-head { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; column-gap: 0; }
+  .sec-head .label, .sec-head__wide { grid-column: 1 / -1; margin-bottom: 0; }
+  .sec-head > .h2:not(.sec-head__wide) { grid-column: 1 / 4; padding-right: 40px; }
+  .sec-head > .lead { grid-column: 4 / 7; padding-left: 40px; }
+}

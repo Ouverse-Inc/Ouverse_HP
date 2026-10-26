@@ -1,75 +1,37 @@
 import { Helmet } from 'react-helmet-async';
+import { pageMeta, type PagePath } from '../seo/pages.js';
 
-interface SEOProps {
-  title?: string;
-  description?: string;
-  keywords?: string;
-  ogTitle?: string;
-  ogDescription?: string;
-  ogImage?: string;
-  ogUrl?: string;
-  ogType?: string;
-  twitterCard?: 'summary' | 'summary_large_image';
-  canonical?: string;
-}
-
-const defaultMeta = {
-  siteName: '株式会社オウバース',
-  title: '株式会社オウバース | AIという新たな戦力を、その現場に。',
-  description: 'AIを活用したチャットボット開発や電話自動応答システムで、企業のDXを推進。業務効率化・自動化の導入支援から運用まで、株式会社オウバースがサポートします。',
-  keywords: 'AI, DX, 業務自動化, チャットボット, 電話自動応答, 業務効率化, AI導入支援, DX推進, オウバース',
-  ogImage: 'https://ouverse.co.jp/ogp.png',
-  siteUrl: 'https://ouverse.co.jp',
-};
-
-export default function SEO({
-  title,
-  description = defaultMeta.description,
-  keywords = defaultMeta.keywords,
-  ogTitle,
-  ogDescription,
-  ogImage = defaultMeta.ogImage,
-  ogUrl,
-  ogType = 'website',
-  twitterCard = 'summary_large_image',
-  canonical,
-}: SEOProps) {
-  const pageTitle = title
-    ? `${title} | ${defaultMeta.siteName}`
-    : defaultMeta.title;
-
-  const finalOgTitle = ogTitle || title || defaultMeta.title;
-  const finalOgDescription = ogDescription || description;
-  const finalOgUrl = ogUrl || canonical || defaultMeta.siteUrl;
-  const finalCanonical = canonical || defaultMeta.siteUrl;
-
+/**
+ * ページの title・description・canonical・OGP。値は src/seo/pages.js にまとめてある。
+ * ビルドのあとに scripts/prerender-meta.mjs が同じ値をページごとの HTML に書き込む（JS を実行しないクローラー向け）。
+ * ここは JS が動いたあと（ページを移動したときなど）に <head> を同じ値にする。
+ */
+export default function SEO({ path }: { path: PagePath }) {
+  const m = pageMeta(path);
   return (
     <Helmet>
       {/* 基本メタタグ */}
-      <title>{pageTitle}</title>
-      <meta name="description" content={description} />
-      <meta name="keywords" content={keywords} />
+      <title>{m.title}</title>
+      <meta name="description" content={m.description} />
+      <meta name="keywords" content={m.keywords} />
 
       {/* Canonical URL */}
-      <link rel="canonical" href={finalCanonical} />
+      <link rel="canonical" href={m.url} />
 
       {/* OGP */}
-      <meta property="og:site_name" content={defaultMeta.siteName} />
-      <meta property="og:title" content={finalOgTitle} />
-      <meta property="og:description" content={finalOgDescription} />
-      <meta property="og:type" content={ogType} />
-      <meta property="og:url" content={finalOgUrl} />
-      <meta property="og:image" content={ogImage} />
+      <meta property="og:site_name" content={m.siteName} />
+      <meta property="og:title" content={m.ogTitle} />
+      <meta property="og:description" content={m.description} />
+      <meta property="og:type" content={m.ogType} />
+      <meta property="og:url" content={m.url} />
+      <meta property="og:image" content={m.ogImage} />
       <meta property="og:locale" content="ja_JP" />
 
       {/* Twitter Cards */}
-      <meta name="twitter:card" content={twitterCard} />
-      <meta name="twitter:title" content={finalOgTitle} />
-      <meta name="twitter:description" content={finalOgDescription} />
-      <meta name="twitter:image" content={ogImage} />
-
-      {/* その他 */}
-      <meta name="theme-color" content="#42ea95" />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={m.ogTitle} />
+      <meta name="twitter:description" content={m.description} />
+      <meta name="twitter:image" content={m.ogImage} />
     </Helmet>
   );
 }

@@ -2,34 +2,63 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+
+    <!-- 最初の描画の前に決めること（React より先に実行する）
+         .js           : JS が動く
+         .motion       : OS の「視差効果を減らす」がオフ。文字の出現の動きを付ける
+         .prefers-still: OS の「視差効果を減らす」がオン。文字の出現の動き、スクロール・マウスに連動する動き、
+                         なめらかなスクロールを付けない（3D の場面の中の動きは、どちらの端末でも付ける）
+         .no-webgl     : WebGL が使えない（three.js を読まず、3D の代わりに静止画を出す）
+         同じ規則を src/motion/MotionProvider.tsx でも使っている。変えるときは両方を直す -->
+    <script>
+      (function () {
+        var d = document.documentElement; d.classList.add('js');
+        var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+        d.classList.add(reduce ? 'prefers-still' : 'motion');
+        try {
+          var c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+          if (!gl) d.classList.add('no-gl', 'no-webgl');
+          else { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+        } catch (e) { d.classList.add('no-gl', 'no-webgl'); }
+      })();
+    </script>
+
+    <!-- 書体: 和文 Noto Sans JP（400/500/700）、番号・小さな英語 IBM Plex Mono（300/400/500） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
 
     <!-- デフォルトタイトル（react-helmetで動的に上書きされます） -->
     <title>株式会社オウバース</title>
 
-    <!-- 基本メタタグ（フォールバック） -->
-    <meta name="description" content="AIを活用したチャットボット開発や電話自動応答システムで、企業のDXを推進。業務効率化・自動化の導入支援から運用まで、株式会社オウバースがサポートします。" />
-    <meta name="keywords" content="AI, DX, 業務自動化, チャットボット, 電話自動応答, 業務効率化, AI導入支援, DX推進, オウバース" />
-    <meta name="theme-color" content="#42ea95" />
+    <!-- 基本メタタグ（フォールバック）
+         JS を実行しないクローラー（X・LINE など）は、この値を読む。
+         data-rh="true" は react-helmet-async の印。JS が動くと、各ページの SEO.tsx の値に置き換わる
+         （印が無いと、ここの値とページの値が 2 つずつ並ぶ）。
+         theme-color（全ページで同じ）と google-site-verification には付けない -->
+    <meta data-rh="true" name="description" content="AIを活用したチャットボット開発や電話自動応答システムで、企業のDXを推進。業務効率化・自動化の導入支援から運用まで、株式会社オウバースがサポートします。" />
+    <meta data-rh="true" name="keywords" content="AI, DX, 業務自動化, チャットボット, 電話自動応答, 業務効率化, AI導入支援, DX推進, オウバース" />
+    <meta name="theme-color" content="#F4F5F7" />
 
     <!-- Google Search Console -->
     <meta name="google-site-verification" content="IzdWXHtfnCp7lLJZdRJDF6AbtPKipRc_2m_5fl1wP8k" />
 
     <!-- OGP（フォールバック） -->
-    <meta property="og:site_name" content="株式会社オウバース" />
-    <meta property="og:title" content="株式会社オウバース | AIという新たな戦力を、その現場に。" />
-    <meta property="og:description" content="AIを活用したチャットボット開発や電話自動応答システムで、企業のDXを推進。株式会社オウバースがサポートします。" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://ouverse.co.jp" />
-    <meta property="og:image" content="https://ouverse.co.jp/ogp.png" />
-    <meta property="og:locale" content="ja_JP" />
+    <meta data-rh="true" property="og:site_name" content="株式会社オウバース" />
+    <meta data-rh="true" property="og:title" content="株式会社オウバース | AIという新たな戦力を、その現場に。" />
+    <meta data-rh="true" property="og:description" content="AIを活用したチャットボット開発や電話自動応答システムで、企業のDXを推進。株式会社オウバースがサポートします。" />
+    <meta data-rh="true" property="og:type" content="website" />
+    <meta data-rh="true" property="og:url" content="https://ouverse.co.jp" />
+    <meta data-rh="true" property="og:image" content="https://ouverse.co.jp/ogp.png" />
+    <meta data-rh="true" property="og:locale" content="ja_JP" />
 
     <!-- Twitter Cards（フォールバック） -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="株式会社オウバース | AIという新たな戦力を、その現場に。" />
-    <meta name="twitter:description" content="AIを活用したチャットボット開発や電話自動応答システムで、企業のDXを推進。株式会社オウバースがサポートします。" />
-    <meta name="twitter:image" content="https://ouverse.co.jp/ogp.png" />
+    <meta data-rh="true" name="twitter:card" content="summary_large_image" />
+    <meta data-rh="true" name="twitter:title" content="株式会社オウバース | AIという新たな戦力を、その現場に。" />
+    <meta data-rh="true" name="twitter:description" content="AIを活用したチャットボット開発や電話自動応答システムで、企業のDXを推進。株式会社オウバースがサポートします。" />
+    <meta data-rh="true" name="twitter:image" content="https://ouverse.co.jp/ogp.png" />
 
     <!-- 構造化データ（JSON-LD） -->
     <script type="application/ld+json">
@@ -96,12 +125,7 @@
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "株式会社オウバース",
-      "url": "https://ouverse.co.jp",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://ouverse.co.jp/?q={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
+      "url": "https://ouverse.co.jp"
     }
     </script>
   </head>

@@ -1,0 +1,137 @@
+/* =====================================================================
+   企業理念・ビジョン（/identity）
+   色・大きさは tokens.css の変数だけを使う。PC（960px 以上）は背景の 6 段の縦線にそろえる。
+   ===================================================================== */
+
+/* ---- ページの頭: 地形を橋本市の上から見下ろす 3D（PageHeader の aside） ---- */
+.idn-head { position: relative; }
+.idn-map { aspect-ratio: 4 / 3; overflow: clip; }
+/* 地形は枠の端で淡く消し、四隅のトンボと点の地に溶かす */
+.idn-map > canvas, .idn-map > .fallback {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent), linear-gradient(transparent, #000 15%, #000 85%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent), linear-gradient(transparent, #000 15%, #000 85%, transparent);
+  mask-composite: intersect;
+}
+.idn-map .fallback { background-size: cover; }
+/* 600〜959px は本文の下に横長の帯として置く（4:3 だと 1 画面ほどの高さになるため）。PC は 5〜6 段の正方形 */
+@media (min-width: 600px) and (max-width: 959px) { .idn-map { aspect-ratio: 16 / 10; } }
+@media (min-width: 960px) { .idn-map { aspect-ratio: 1 / 1; } }
+
+/* ---- 01 私たちの考え（MVV）: 英語の小さなラベル → 日本語の大きな文 → 本文 ---- */
+.mvv { border-top: 1px solid var(--line-2); }
+.mvv__row { display: grid; gap: 18px; padding-block: clamp(36px, 4.6vw, 64px); border-bottom: 1px solid var(--line); }
+.mvv__key { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--cobalt); letter-spacing: .16em; }
+.mvv__key::after { content: ""; width: 28px; height: 1px; background: var(--line-2); }
+.mvv__title { font-size: var(--fs-statement); line-height: 1.62; letter-spacing: .04em; }
+.mvv__title em { font-style: normal; background: linear-gradient(transparent 62%, var(--gold-soft) 62% 92%, transparent 92%); }
+html.motion .mvv__title em { background-size: 0% 100%; background-repeat: no-repeat; transition: background-size 1.1s var(--ease-out) .45s; }
+html.motion .mvv__row.is-in .mvv__title em { background-size: 100% 100%; }
+.mvv__text { max-width: 34em; }
+
+/* バリュー: 日本語（太字・大）＋英語（等幅・小）。AI の行だけ金の点 */
+.values { display: grid; border-top: 1px solid var(--line-2); }
+.values li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; padding: 15px 0 16px; border-bottom: 1px solid var(--line); }
+.values li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cobalt); }
+.values li:last-child { border-bottom: 0; }
+.values .values__ai::before { width: 9px; height: 9px; margin-left: -1px; background: var(--gold); box-shadow: 0 0 0 4px rgba(233, 174, 44, .22); }
+.values__ja { font-size: clamp(1.125rem, 1.04rem + .3vw, 1.3125rem); font-weight: 700; line-height: 1.55; color: var(--ink); letter-spacing: .06em; font-feature-settings: "palt"; }
+.values__en { grid-column: 2; font-size: 12px; line-height: 1.5; color: var(--ink-3); letter-spacing: .08em; }
+
+@media (min-width: 600px) {
+  /* 日本語を左、英語を右端にそろえる（会社概要の表と同じ組み方） */
+  .values li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .values__en { grid-column: 3; text-align: right; }
+}
+@media (min-width: 960px) {
+  /* ラベルは行の上、文は 1〜3 段、本文とバリューは 4〜6 段（縦線から 40px 内側）。章の見出しの行と同じ組み方 */
+  .mvv__row { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 0; row-gap: 20px; align-items: start; }
+  .mvv__key { grid-column: 1 / -1; }
+  .mvv__title { grid-column: 1 / 4; padding-right: 40px; }
+  .mvv__text, .values { grid-column: 4 / 7; margin-left: 40px; }
+  .mvv__text { padding-top: .45em; }
+}
+
+/* ---- 02 描く未来: 本文と循環の図 ---- */
+.future { display: grid; gap: 56px; align-items: start; }
+.future__body { display: grid; gap: 22px; }
+.future__body p { max-width: 34em; }
+
+/* 循環の図: 四隅のトンボと点の地（FigureFrame と同じ枠）。中は正方形の板に、円・点・名前を置く */
+.cycle { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; margin-bottom: 28px; }
+.cycle__plate { position: relative; z-index: 1; width: 100%; max-width: 520px; aspect-ratio: 1 / 1; }
+.cycle__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cycle__orbit { fill: none; stroke: var(--line-2); stroke-width: .35; }
+.cycle__tick { stroke: var(--line-2); stroke-width: .5; stroke-linecap: round; }
+.cycle__arrow { fill: none; stroke: var(--ink); stroke-width: .55; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+.cycle__spin { transform-box: view-box; transform-origin: 50% 50%; }
+.cycle__dot { fill: var(--gold); }
+.cycle__glow { fill: rgba(233, 174, 44, .22); }
+
+.cycle__nodes { position: absolute; inset: 0; }
+.cycle__node { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; }
+/* 点: 地形の集落と同じ紺の輪。光が届くと金に光る */
+.cycle__pt { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink), 0 6px 14px -6px rgba(19, 52, 85, .45); }
+.cycle__pt::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--ink); }
+.cycle__label { position: absolute; left: 0; top: 20px; transform: translateX(-50%); padding: 5px 13px; border-radius: var(--r-pill); white-space: nowrap; font-size: clamp(.9375rem, .9rem + .2vw, 1.0625rem); font-weight: 700; line-height: 1.5; color: var(--ink); letter-spacing: .06em; background: rgba(255, 255, 255, .9); box-shadow: var(--sh-glass); font-feature-settings: "palt"; }
+.cycle__node.is-top .cycle__label { top: auto; bottom: 20px; }
+.cycle__core { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 31%; aspect-ratio: 1 / 1; border-radius: 50%; transform: translate(-50%, -50%); }
+.cycle__core::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); }
+.cycle__logo { position: relative; height: 38px; color: var(--ink); }
+
+/* 動き: 金の点が円を 1 周（4.5 秒）して止まる。点が通ると、その場所の輪が金に光る（動きのある端末で、図が画面に入ったときだけ）。
+   止めるボタンは無いので、画面に入ってから 5 秒以内に終える（WCAG 2.2.2） */
+html.motion .cycle.is-in .cycle__spin { animation: idn-orbit 4.5s linear .2s 1; }
+html.motion .cycle.is-in .cycle__pt { animation: idn-ping .7s linear 1; animation-delay: calc(var(--ping) + .2s); }
+@keyframes idn-orbit { to { transform: rotate(360deg); } }
+@keyframes idn-ping {
+  0% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 7px rgba(233, 174, 44, .24); }
+  100% { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 0 rgba(233, 174, 44, 0); }
+}
+
+/* 600px 以上: 図の枠は横長（4:3）にし、中の正方形の板は枠の高さに合わせる */
+@media (min-width: 600px) {
+  .cycle { aspect-ratio: 4 / 3; }
+  .cycle__plate { width: auto; height: 100%; }
+}
+@media (min-width: 960px) {
+  /* 本文は 1〜3 段、図は 4〜6 段（縦線から 40px 内側） */
+  .future { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 0; }
+  .future__body { grid-column: 1 / 4; padding-right: 40px; }
+  .cycle { grid-column: 4 / 7; margin-left: 40px; }
+}
+
+/* ---- ほかのページへ: 白いガラスの面 2 枚 ---- */
+.idn-next { padding-bottom: var(--section-y); }
+.idn-next__list { display: grid; gap: 16px; }
+.idn-next__link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 24px; height: 100%; min-height: 112px; padding: 24px 24px 24px 30px; border-radius: var(--r-lg); transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast); }
+.idn-next__t { font-size: clamp(1.0625rem, 1rem + .4vw, 1.3125rem); font-weight: 700; color: var(--ink); letter-spacing: .04em; line-height: 1.5; font-feature-settings: "palt"; transition: color var(--t-fast); }
+.idn-next__d { grid-column: 1; font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.7; }
+.idn-next__ic { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ink); color: #fff; transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-base) var(--ease-out); }
+.idn-next__link--single .idn-next__ic { grid-row: 1; }
+.idn-next__link:hover { transform: translateY(-2px); box-shadow: var(--sh-glass), var(--sh-card); }
+.idn-next__link:hover .idn-next__t { color: var(--cobalt); }
+.idn-next__link:hover .idn-next__ic { background: var(--gold); color: var(--ink); transform: translateX(4px); }
+.idn-next__link:focus-visible { border-radius: var(--r-lg); }
+
+@media (min-width: 960px) {
+  /* 2 枚を 1〜3 段と 4〜6 段に置く */
+  .idn-next__list { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 0; }
+  .idn-next__list > li:first-child { grid-column: 1 / 4; margin-right: 8px; }
+  .idn-next__list > li:last-child { grid-column: 4 / 7; margin-left: 8px; }
+}
+@media (max-width: 599px) {
+  .idn-next__link { min-height: 96px; padding: 20px 18px 20px 22px; gap: 6px 16px; }
+}
+
+/* ---- 959px 以下 ---- */
+@media (max-width: 959px) {
+  .future { gap: 40px; }
+}
+@media (max-width: 599px) {
+  /* 02 の見出しは長いので、スマホでは 2 行（読点・句点ごと）に収まる大きさにする */
+  .idn-future .h2 { font-size: min(var(--fs-h2), 5.9vw); }
+  .mvv__row { gap: 14px; }
+  .cycle__label { padding: 4px 11px; }
+  .cycle__logo { height: 30px; }
+}

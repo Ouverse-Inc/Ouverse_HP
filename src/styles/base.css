@@ -1,0 +1,95 @@
+/* =====================================================================
+   ベース: リセット、本文、見出し、リンク、フォーカス、選択色、スクロールの余白、組版の補助クラス
+   ---------------------------------------------------------------------
+   組版は <Layout>（.site）の中だけに効かせる。全ページが Layout の中にある（App.tsx）。
+   要素のセレクタは :where(.site) で包み、詳細度を要素 1 個分（0,0,1）に保つ。
+   こうすると、各部品のクラス（.hero__title など）の指定がいつも勝つ。
+   ===================================================================== */
+
+/* ---- ページ全体（どのページにも効いてよいもの） ---- */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* 横のはみ出しを防ぐ（絶対配置の要素がページの幅を広げないように） */
+  overflow-x: clip;
+  /* ページ内リンク・フォーカスの移動で、移動先が固定ヘッダーの下に隠れないように */
+  scroll-padding-top: calc(var(--header-h) + 8px);
+}
+body { margin: 0; overflow-x: clip; }
+/* 新しいデザインのページでは、ページの端（スクロールの引っぱり）も灰白にする */
+html:has(.site), html:has(.site) body { background: var(--bg); }
+
+/* ---- 新しいデザインの本文 ---- */
+.site {
+  position: relative;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-family: var(--font-jp);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: .02em;
+  font-kerning: normal;
+  line-break: strict;
+  word-break: auto-phrase;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:where(.site) img { display: block; max-width: 100%; height: auto; }
+:where(.site) a { color: inherit; text-decoration: none; }
+:where(.site) p { margin: 0; text-wrap: pretty; text-spacing-trim: trim-start; }
+:where(.site) :is(h1, h2, h3, h4, h5) {
+  margin: 0;
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 700;
+  line-height: var(--lh-head);
+  letter-spacing: .02em;
+  font-feature-settings: "palt";   /* 見出しはカギ括弧・約物を詰める */
+  word-break: auto-phrase;
+}
+:where(.site) :is(ul, ol, dl, dd, figure) { margin: 0; padding: 0; }
+:where(.site) :is(ul, ol) { list-style: none; }
+:where(.site) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; letter-spacing: normal; }
+
+/* フォーカス: コバルトの 3px の枠（フッターなど暗い面では金。各部品で outline-color を上書きする） */
+:where(.site) :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; border-radius: 6px; }
+:where(.site) [tabindex="-1"]:focus { outline: none; }
+:where(.site) ::selection { background: var(--cobalt-100); color: var(--ink); }
+
+/* ---- 組版の補助クラス（どの部品からも使う） ---- */
+.wrap { width: 100%; max-width: calc(var(--container) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mono { font-family: var(--font-mono); letter-spacing: .04em; font-feature-settings: "zero" 0; }
+/* 文節をまとめる（1〜2 文字だけ次の行に落ちないように）。見出し・リード・2 行までの文に使う */
+.wb { display: inline-block; }
+/* 最後の 4〜5 文字（「します。」など）をまとめる */
+.nw { white-space: nowrap; }
+/* PC（960px 以上）だけの改行 <br className="pc" />、スマホだけの要素 .sp */
+.pc { display: none; }
+@media (min-width: 960px) { .pc { display: inline; } .sp { display: none; } }
+/* 本文の中のカギ括弧: 括弧を半角の幅にする（見出しの palt と同じ詰め方。Safari は text-spacing-trim に頼れないため） */
+.q { font-feature-settings: "halt"; }
+/* 3 行以上の本文: 文節で折らず、どの幅でも text-wrap: wrap（行を右端まで埋める）。600px 以上は両端もそろえる。
+   text-wrap: pretty は使わない。両端そろえと組むと字間が広がる。Safari（WebKit）では左そろえでも各行が早めに折れ、
+   右端に 2〜4 文字分の空きができる（599px 以下の iPhone で全段落に出た）。最後の行の 1〜2 文字落ちは .nw（JpText の tail）で防ぐ。
+   599px 以下は 1 行が 20 字前後と短く、両端そろえだと字間が開くので左そろえのまま */
+.long-text { word-break: normal; text-wrap: wrap; }
+@media (min-width: 600px) { .long-text { text-align: justify; } }
+
+/* 章（<section className="sec">）の上下の余白、章の見出し（.h2）、リード文（.lead）。
+   SectionHead・PageHeader・Contact のどれからも使うので、ここに置く（どの部品を読み込んだかで効き方が変わらないように） */
+.sec { position: relative; padding-block: var(--section-y); }
+.h2 { font-size: var(--fs-h2); }
+.lead { font-size: var(--fs-lead); line-height: 1.95; color: var(--ink-2); }
+
+/* 白いガラスの面（3D のガラスと同じ素材感を CSS で） */
+.glass {
+  background: linear-gradient(140deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .66));
+  box-shadow: var(--sh-glass);
+}
+
+/* 線のアイコン（Icon.tsx） */
+.icon { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

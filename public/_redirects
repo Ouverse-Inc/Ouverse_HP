@@ -1,1 +1,9 @@
-/*    /index.html   200
+# 下層ページ（/ai-future など）は、ビルドのあとに書き出した build/ai-future.html などを Netlify がそのまま 200 で返す
+# （scripts/prerender-meta.mjs。ページごとの題・説明・OGP 入り）。
+# 末尾に / が付いた URL は、/ なしの正式な URL へ転送する
+/ai-future/   /ai-future   301
+/identity/    /identity    301
+/privacy/     /privacy     301
+/security/    /security    301
+# それ以外の存在しないパスは、index.html（React の 404 のページを出す）を HTTP 404 で返す
+/*            /index.html  404
