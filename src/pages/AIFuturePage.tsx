@@ -14,8 +14,8 @@ import './AIFuturePage.css';
 /* 読みもの「地域産業の未来とAIという選択肢」
    - 頭: ラベル、h1、既存の副題。右に小さな 3D（ヒーローの縮小版。積み上がった部品に金の球が乗る）。その下に章の目次
    - 本文: 3 章。1 段組み（最大 40em、17px、行間 1.95）。章の番号は PC では左の段に大きく置き、章の間は sticky
-   - 図: 写真（外部の画像）をやめ、CSS の図にした。FIG. 01 は本文の「営業担当が事務作業に追われ…」をそのまま図にしたもの。
-         FIG. 02 は前からあるチャット画面の見本
+   - 図: 写真（外部の画像）をやめ、CSS の図にした。図 1 は本文の「営業担当が事務作業に追われ…」をそのまま図にしたもの。
+         図 2 は前からあるチャット画面の見本
    - 最後: サービスへのボタン（前からあるもの）、関連するページ（企業理念・ビジョン、トップページ）、お問い合わせの面
    原稿は前のページの文をそのまま使う。文の間に残っていた半角の空白（改行の名残）だけ外した */
 
@@ -29,7 +29,7 @@ const CHAPTERS = [
   { id: 'af-ch3', no: '03', title: <><span className="wb">人を減らすのではなく、</span><span className="wb">一人ひとりの</span><span className="wb">「価値」を最大化する</span></> },
 ];
 
-/** FIG. 01 の行: 本文に出てくる役割と、その人が追われている作業 */
+/** 図 1 の行: 本文に出てくる役割と、その人が追われている作業 */
 const ROLES = [
   { role: '営業担当', task: '事務作業' },
   { role: '経営者', task: '電話番' },
@@ -83,7 +83,7 @@ export default function AIFuturePage() {
                   <p className="long-text rv">以前なら当たり前に採用できた<span className="q">「普通の人材」</span>が、今は全く確保できない。その結果、営業担当が事務作業に追われ、経営者が電話番をし、現場の社員は雑務で疲弊していく。特別なスキルが必要な仕事の話ではありません。<span className="q">「誰でもできる仕事」</span>をやる人が、物理的に足りて<span className="nw">いないのです。</span></p>
                 </div>
 
-                <figure className="af-fig rv" aria-labelledby="af-fig1-cap">
+                <figure className="af-fig rv" aria-label="営業担当・経営者・現場の社員と、追われている作業">
                   <div className="af-fig__frame crop">
                     <ul className="af-roles">
                       {ROLES.map((r, n) => (
@@ -98,10 +98,6 @@ export default function AIFuturePage() {
                       ))}
                     </ul>
                   </div>
-                  <figcaption className="af-fig__cap" id="af-fig1-cap">
-                    <span className="mono">FIG. 01</span>
-                    <span><span className="wb">営業担当・経営者・現場の社員と、</span><span className="wb">追われている作業</span></span>
-                  </figcaption>
                 </figure>
 
                 <div className="af-text">
@@ -122,7 +118,7 @@ export default function AIFuturePage() {
                   <p className="long-text rv">AIに専門知識は不要です。必要なのは、経営者の<span className="q">「指示（オーダー）」</span>だけ。メールの代筆、議事録の要約、市場調査、翻訳。これまで社員が残業してこなしていた膨大な事務作業を、AIは一瞬で完了<span className="nw">させます。</span></p>
                 </div>
 
-                <figure className="af-fig rv" aria-labelledby="af-fig2-cap">
+                <figure className="af-fig rv" aria-label="AIへの指示と返事">
                   <div className="af-fig__frame crop">
                     <div className="af-chat">
                       <div className="af-chat__bar" aria-hidden="true"><i /><i /><i /></div>
@@ -147,10 +143,6 @@ export default function AIFuturePage() {
                       <div className="af-chat__input" aria-hidden="true"><i /><span className="af-chat__send"><Icon name="arrow" /></span></div>
                     </div>
                   </div>
-                  <figcaption className="af-fig__cap" id="af-fig2-cap">
-                    <span className="mono">FIG. 02</span>
-                    <span>AIへの指示と返事</span>
-                  </figcaption>
                 </figure>
 
                 <div className="af-text">

@@ -111,7 +111,7 @@ function Future() {
             <p className="long-text">私たちのゴールは、受託開発だけではありません。目指すのは、地域企業が当たり前にデジタルを使いこなし自律成長する<span className="q">「DXのエコシステム」</span>を作る<span className="nw">ことです。</span></p>
             <p className="long-text">そのために教育事業にも力を入れます。地域の子どもたちにAIの楽しさを伝え、次世代のイノベーターを育てる。企業が育ち、人が育ち、街が元気になる。オウバースは、テクノロジーを通じて地域社会の<span className="q">「新しい循環」</span>を作る中心でありたいと考えて<span className="nw">います。</span></p>
           </div>
-          <figure className="cycle fig crop rv" style={d('.1s')}>
+          <figure className="cycle fig crop rv" style={d('.1s')} aria-label="地域社会の新しい循環">
             <div className="cycle__plate">
               <svg className="cycle__svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
                 {/* 目盛り 12 個（ヒーローの台座と同じ数） */}
@@ -143,7 +143,6 @@ function Future() {
               </ol>
               <div className="cycle__core glass" aria-hidden="true"><Logo className="cycle__logo" /></div>
             </div>
-            <figcaption className="fig__cap"><span className="mono">FIG. 02</span>地域社会の新しい循環</figcaption>
           </figure>
         </div>
       </div>

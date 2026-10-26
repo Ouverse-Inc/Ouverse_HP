@@ -61,7 +61,7 @@ html.motion .af-point.is-in .af-point__q em { background-size: 100% 100%; }
 /* サービスへのボタン */
 .af-cta { display: flex; }
 
-/* ---- 図（CSS で描く。四隅のトンボ、点の地、下に FIG. と図の説明） ---- */
+/* ---- 図（CSS で描く。四隅のトンボ、点の地） ---- */
 .af-fig { display: grid; gap: 14px; min-width: 0; }
 .af-fig__frame { position: relative; overflow: clip; padding: clamp(36px, 4.4vw, 64px) clamp(16px, 4vw, 56px); }
 .af-fig__frame::after {
@@ -72,8 +72,6 @@ html.motion .af-point.is-in .af-point__q em { background-size: 100% 100%; }
   -webkit-mask-image: radial-gradient(72% 72% at 50% 50%, #000 30%, transparent 100%);
   mask-image: radial-gradient(72% 72% at 50% 50%, #000 30%, transparent 100%);
 }
-.af-fig__cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: var(--fs-note); line-height: 1.6; color: var(--ink-3); letter-spacing: .08em; }
-.af-fig__cap .mono { font-size: 11px; color: var(--ink); letter-spacing: .12em; }
 
 /* FIG. 01 役割と、追われている作業 */
 .af-roles { position: relative; z-index: 1; display: grid; gap: clamp(16px, 2vw, 22px); max-width: 600px; margin-inline: auto; }
