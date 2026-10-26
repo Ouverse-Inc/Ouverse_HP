@@ -58,7 +58,7 @@ html.motion .mvv__row.is-in .mvv__title em { background-size: 100% 100%; }
 .future__body p { max-width: 34em; }
 
 /* 循環の図: 四隅のトンボと点の地（FigureFrame と同じ枠）。中は正方形の板に、円・点・名前を置く */
-.cycle { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; margin-bottom: 28px; }
+.cycle { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; }
 .cycle__plate { position: relative; z-index: 1; width: 100%; max-width: 520px; aspect-ratio: 1 / 1; }
 .cycle__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cycle__orbit { fill: none; stroke: var(--line-2); stroke-width: .35; }

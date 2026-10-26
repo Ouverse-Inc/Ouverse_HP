@@ -22,5 +22,3 @@
   -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 30%, transparent 100%);
   mask-image: radial-gradient(70% 70% at 50% 50%, #000 30%, transparent 100%);
 }
-.fig__cap { position: absolute; z-index: 3; left: 0; bottom: -28px; display: flex; gap: 12px; align-items: baseline; font-size: var(--fs-note); color: var(--ink-3); letter-spacing: .08em; line-height: 1.4; }
-.fig__cap .mono { font-size: 11px; color: var(--ink); letter-spacing: .12em; }
