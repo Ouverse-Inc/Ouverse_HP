@@ -3,7 +3,7 @@
 /* 地形の canvas は章の中で sticky。overflow: clip で、重ねた要素が枠の外に出てもページの幅を広げない（sticky はそのまま効く） */
 .about__stage { position: sticky; top: 0; z-index: 0; height: var(--stage-h); overflow: clip; }
 .about__stage .fallback { background-size: cover; }
-.about__stage > canvas, .about__veil {
+.about__stage > canvas, .about__stage > .fallback, .about__veil {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 74%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 74%, transparent 100%);
 }
@@ -25,7 +25,9 @@ html.motion .statement.is-in em { background-size: 100% 100%; }
   .about__block:first-child { max-width: 720px; }
 }
 @media (max-width: 959px) {
-  .about__stage > canvas { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 84%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 84%, transparent 100%); }
+  /* WebGL が無いときの静止画（PC の構図）は、太陽が切れないように右寄りを見せる */
+  .about__stage .fallback { background-position: 74% 50%; }
+  .about__stage > canvas, .about__stage > .fallback { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 84%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 84%, transparent 100%); }
   .about__veil { background: none; }
   .about__content { padding-block: calc(var(--stage-h) * .12) calc(var(--stage-h) * .1); }
   .about__block { max-width: none; padding: 28px 24px 30px; border-radius: var(--r-lg); background: rgba(255, 255, 255, .96); box-shadow: var(--sh-card); }

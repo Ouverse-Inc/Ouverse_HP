@@ -3,6 +3,7 @@ import { SectionHead } from '../../components/ui/SectionHead';
 import { DotTitle } from '../../components/ui/SectionLabel';
 import logoHachi from '../../assets/040e7adf9e0efdfcd5d1a19b3786819fae99b135.webp';
 import logoTellgrit from '../../assets/8690af00519d1a06d76fbb38932ddba6a136f575.webp';
+import logoTonaris from '../../assets/partner-tonaris.webp';
 import './Company.css';
 
 /** 04 会社概要: PC は左の段に表とパートナー、右の段に企業理念。スマホは 表 → 企業理念 → パートナー の順 */
@@ -37,6 +38,8 @@ export function Company() {
             <ul className="partners__list">
               <li className="partners__item glass"><img src={logoHachi} alt="HACHI" width={736} height={192} loading="lazy" /></li>
               <li className="partners__item glass"><img src={logoTellgrit} alt="TELLGRIT Marketing" width={742} height={228} loading="lazy" /></li>
+              {/* トナリスのロゴは縦に積んだ形（ほぼ正方形）なので、横長の 2 社より高く出し、見た目の大きさ（面積）をそろえる（Company.css） */}
+              <li className="partners__item partners__item--stack glass"><img src={logoTonaris} alt="株式会社トナリス" width={238} height={240} loading="lazy" /></li>
             </ul>
           </div>
         </div>

@@ -12,11 +12,23 @@
 .philo__quote { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line-2); font-size: var(--fs-lead); font-weight: 700; line-height: 1.8; color: var(--ink); letter-spacing: .04em; font-feature-settings: "palt"; }
 .philo__quote::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 12px; border-radius: 50%; vertical-align: .12em; background: var(--gold); box-shadow: 0 0 0 4px rgba(233, 174, 44, .22); }
 
-/* パートナー: PC では会社概要の表の下（左の段）に置き、企業理念の横の空きを埋める */
+/* パートナー: PC では会社概要の表の下（左の段）に置き、企業理念の横の空きを埋める。3 社を横に並べる（479px 以下は縦に 1 列） */
 .partners { display: grid; gap: 16px; align-content: start; }
-.partners__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.partners__item { display: grid; place-items: center; height: 112px; padding: 22px; border-radius: var(--r-md); }
+.partners__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+/* 枠の内側の幅（cqw）に合わせて、縦に積んだロゴの高さを決める */
+.partners__item { display: grid; place-items: center; height: 112px; padding: 22px; border-radius: var(--r-md); container-type: inline-size; }
 .partners__item img { width: auto; max-width: 80%; max-height: 42px; }
+/* 縦に積んだロゴ（トナリス、ほぼ正方形）: 横長の 2 社と面積が近くなる高さにする（横長のロゴの幅の約半分）。
+   面積を同じにすると、マークの色が濃い分だけ重く見えるので、少し小さめにする */
+.partners__item--stack { padding-block: 14px; }
+.partners__item--stack img { max-width: 100%; max-height: min(78px, 41cqw); }
+/* PC は左の段に 3 社を並べるので、枠の内側の余白を詰めてロゴを大きく出す */
+@media (min-width: 960px) {
+  .partners__list { gap: 12px; }
+  .partners__item { padding: 22px 14px; }
+  .partners__item img { max-width: 100%; }
+  .partners__item--stack img { max-height: min(66px, 55cqw); }
+}
 
 @media (min-width: 960px) {
   /* 表とパートナーは 1〜3 段、企業理念の面は 4 段目の線から始まる */
@@ -27,6 +39,16 @@
 }
 @media (max-width: 599px) {
   .profile div { grid-template-columns: 5.6em minmax(0, 1fr); gap: 12px; padding: 16px 0; }
-  .partners__item { height: 92px; padding: 16px; }
-  .partners__item img { max-height: 32px; max-width: 86%; }
+  .partners__list { gap: 10px; }
+  .partners__item { height: 92px; padding: 14px 10px; }
+  .partners__item img { max-width: 100%; max-height: 30px; }
+  .partners__item--stack img { max-height: min(60px, 50cqw); }
+}
+/* 479px 以下: 縦に 1 列。枠は低くして、縦の空きを減らす */
+@media (max-width: 479px) {
+  .partners__list { grid-template-columns: minmax(0, 1fr); }
+  .partners__item { height: 76px; padding: 10px 16px; }
+  .partners__item img { max-width: 60%; }
+  .partners__item--stack { padding-block: 10px; }
+  .partners__item--stack img { max-height: 56px; }
 }

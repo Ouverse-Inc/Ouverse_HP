@@ -7,6 +7,7 @@
    - primary のビュー（ヒーロー）が組み上がるまで、ほかのシーンは作らない（組み上げの動きが引っかからないように）。
    - 毎フレームの DOM の読み取りは、スクロール・リサイズのあと最初のフレームで 1 回だけまとめて行う。
    - 止まっている領域（登場が済み、動きが止まり、カーソルも無い）は描き直さない。全部止まっていればループも止める。
+     地形は、カーソルが乗ったままでも、カーソルへの寄りが済んで止まっていれば描き直さない（カーソルが動いたら描く）。
    - 画面外の領域・タブが非表示のときは描かない。遅い端末では解像度を段階的に下げる。
 
    このファイルは three.js ごと dynamic import で読む（loadStage.ts）。React 側からは直接 import しない。
@@ -51,6 +52,9 @@ interface View extends StageView {
   trackRect?: DOMRect;
   lastSO?: number;
   lastPr?: number;
+  /** 前に描いたときの ptrSeq と、カーソルが領域の中にあったか */
+  lastPtr?: number;
+  lastIn?: boolean;
   removed?: boolean;
 }
 
@@ -87,6 +91,8 @@ export function createStage({ dprCap = 1.75, low = false, scrollLinked = true, h
   const kit = createKit(renderer, { low, transmission: !low, heroTransmission: heroTransmission && !soft });
   const views: View[] = [];
   const pointer = { x: -1, y: -1, active: false };
+  /** カーソルが動くたびに 1 増える（止まった領域を、カーソルが乗ったまま止まっている間は描き直さないため） */
+  let ptrSeq = 0;
   let raf = 0, last = 0, quality = 1, slow = 0, running = false, disposed = false;
   let linked = scrollLinked, glW = 2, glH = 2;
   let rectsDirty = true;
@@ -326,9 +332,11 @@ export function createStage({ dprCap = 1.75, low = false, scrollLinked = true, h
       // 上端がちょうど画面の下端にある領域（ヒーローの高さが画面と同じとき）も画面外として扱う
       if (v.live && !onScreen(v)) continue;
       const inp = input(v);
-      // 止まっている領域は描き直さない（スクロールで分解図や地形のカメラが動くときは描く）
-      if (s.frozen && !inp.inside && Math.abs(inp.scrollOut - (v.lastSO ?? -1)) < 1e-4 && Math.abs(inp.progress - (v.lastPr ?? -1)) < 1e-4) continue;
-      v.lastSO = inp.scrollOut; v.lastPr = inp.progress;
+      // 止まっている領域は描き直さない（スクロールで分解図や地形のカメラが動くとき、カーソルが出入りしたとき・領域の中で動いたときは描く）。
+      // カーソルが乗っている間も止まるのは地形だけ（ほかのシーンは、カーソルが乗っている間は frozen にしない）
+      const ptrSame = inp.inside === v.lastIn && (!inp.inside || v.lastPtr === ptrSeq);
+      if (s.frozen && ptrSame && Math.abs(inp.scrollOut - (v.lastSO ?? -1)) < 1e-4 && Math.abs(inp.progress - (v.lastPr ?? -1)) < 1e-4) continue;
+      v.lastSO = inp.scrollOut; v.lastPr = inp.progress; v.lastPtr = ptrSeq; v.lastIn = inp.inside;
       any = true;
       s.update(dt, inp);
       draw(v);
@@ -362,7 +370,7 @@ export function createStage({ dprCap = 1.75, low = false, scrollLinked = true, h
     if (!skipRaf && views.some((v) => !v.started)) skipRaf = requestAnimationFrame(checkSkipped);
   };
   const onLost = (e: Event) => { e.preventDefault(); running = false; cancelAnimationFrame(raf); raf = 0; onContextLost?.(); };
-  const onMove = (e: PointerEvent) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = e.pointerType !== 'touch'; if (pointer.active) wake(); };
+  const onMove = (e: PointerEvent) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = e.pointerType !== 'touch'; ptrSeq++; if (pointer.active) wake(); };
   const onLeave = () => { pointer.active = false; wake(); };
   const onVis = () => { if (!document.hidden) { last = 0; wake(); } };
   const onResize = () => { rectsDirty = true; wake(); };

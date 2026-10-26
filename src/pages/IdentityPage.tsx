@@ -45,7 +45,7 @@ function HeadMap() {
         primary
         className="fig crop idn-map"
         still="/stills/terrain-top.webp"
-        label="線と等高線で描いた山並みと川の谷を、上から見下ろした図。谷に沿って青い線が通り、和歌山県橋本市の位置に金色の印がある"
+        label="線と等高線で描いた山並みと川の谷を、上から見下ろした図。谷の中を青い川が通る"
       />
     </div>
   );

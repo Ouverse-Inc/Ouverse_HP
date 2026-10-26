@@ -5,7 +5,7 @@ import { SectionLabel } from '../../components/ui/SectionLabel';
 import './About.css';
 
 /**
- * 01 私たちについて: 昼の谷（地形）の上に、大きな文と本文。
+ * 01 私たちについて: 谷の先に太陽がある地形の上に、大きな文と本文。
  * 地形の canvas は章の中で sticky。スクロールに合わせてカメラが谷を進む（「視差効果を減らす」の端末では固定）。
  */
 export function About() {
@@ -19,7 +19,7 @@ export function About() {
         cap={1.25}
         className="about__stage"
         still="/stills/terrain.webp"
-        label="細い線と点で描いた山並みと川の谷。谷に沿って青と金の光が流れ、和歌山県橋本市の位置に印がある"
+        label="細い線と点で描いた山並みと、青い川が流れる谷。谷の先の、奥の山並みの少し上に、輪郭の柔らかい大きな太陽があり、空が淡い金色に染まっている"
       >
         <div className="about__veil" aria-hidden="true" />
       </StageView>

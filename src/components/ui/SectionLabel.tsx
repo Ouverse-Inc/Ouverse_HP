@@ -24,6 +24,6 @@ export function SectionLabel({ no, ja, en, className, style }: SectionLabelProps
 }
 
 /** 小見出し（コバルトの点＋日本語）。企業理念・パートナー企業・読みものに使う */
-export function DotTitle({ as: Tag = 'h3', id, children, className }: { as?: 'h2' | 'h3'; id?: string; children: string; className?: string }) {
+export function DotTitle({ as: Tag = 'h3', id, children, className }: { as?: 'h2' | 'h3' | 'h4'; id?: string; children: string; className?: string }) {
   return <Tag id={id} className={`dot-title${className ? ` ${className}` : ''}`}>{children}</Tag>;
 }

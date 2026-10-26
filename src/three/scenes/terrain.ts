@@ -1,14 +1,15 @@
-/* シーン 5: 地形「明るい昼の谷を、コバルトと金の光が流れる」
+/* シーン 5: 地形「明るい谷の先に、夕陽」
    線と点で描いた山並みと川の谷（和歌山県橋本市・紀の川のイメージ）。
+   トップ（SceneKind 'terrain'）: 奥の地平線の少し上に、輪郭の柔らかい大きな太陽（光のにじみ付き）。
+   空は上が淡い灰白、地平線に近いほど淡い金〜杏色。線は手前ほど紺、奥の稜線ほど暖かい色になる。
+   読み込みで太陽が少しだけ昇り（SUN_T 秒。画面に出てから 5 秒以内に止まる）、そのあとは止まる。
    スクロールに合わせてカメラが谷をゆっくり進む（「視差効果を減らす」の端末では、構図の良い位置に固定する）。
-   光の筋は FLOW_HOLD 秒流れてから止まり、カーソルが乗ったときだけ流れる（どちらの構図も同じ）。止まったあとに光るのは橋本市の印だけ。
    top（/identity のページの頭、SceneKind 'terrainTop'）: 橋本市の上から見下ろす構図で固定する。スクロールでは動かさない。
-   地形は橋本市の印から外へ立ち上がる。
-   橋本市の印は、集落の印と同じ点の輪を金色で描き、集落より大きくする（地図の札は付けない）。 */
+   空は写らないので太陽は描かず、色も昼のまま。地形は橋本市の位置から外へ立ち上がる。 */
 
 import * as THREE from 'three';
 import type { Kit } from '../kit';
-import { activity, clamp, damp, easeOut, lerp, smooth } from '../motion';
+import { clamp, damp, easeOut, lerp, smooth } from '../motion';
 import { makeNoise, mulberry } from '../noise';
 import type { SceneHandle } from '../types';
 
@@ -16,6 +17,7 @@ const rgb = (h: string) => {
   const n = parseInt(h.slice(1), 16);
   return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 };
+const DEG = Math.PI / 180;
 
 export interface TerrainOptions {
   /** 橋本市の上から見下ろす構図で固定する（/identity） */
@@ -24,6 +26,7 @@ export interface TerrainOptions {
 
 export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
   const top = !!opt.top;
+  const sunset = !top;
   const low = kit.low;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
@@ -56,42 +59,68 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
     return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
   }
 
-  /* 昼の色（sRGB の値をそのまま使う） */
+  /* 色（sRGB の値をそのまま使う）。夕陽の色はトップの地形だけに使う（uSunOn） */
   const U: Record<string, THREE.IUniform> = {
-    uTime: { value: 0 }, uReveal: { value: 400 }, uOrigin: { value: new THREE.Vector2(0, 0) }, uScan: { value: 0 },
+    uReveal: { value: 400 }, uOrigin: { value: new THREE.Vector2(0, 0) }, uScan: { value: 0 },
     uCam: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) }, uPR: { value: 1 }, uFogD: { value: 1 / 78 },
-    uSkyTop: { value: rgb('#E6EDF6') }, uSkyHor: { value: rgb('#F5F4EF') }, uFog: { value: rgb('#F2F3F2') },
-    uBase: { value: rgb('#F8F9FB') }, uShade: { value: rgb('#DCE3EC') }, uLine: { value: rgb('#1B3A62') }, uWater: { value: rgb('#C7D6F3') },
-    uPoint: { value: rgb('#26476F') }, uStream: { value: rgb('#2453D6') }, uHead: { value: rgb('#E3A01A') },
-    uSunDir: { value: new THREE.Vector3(-0.45, 0.78, 0.42).normalize() }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uMouseOn: { value: 0 }, uFlow: { value: 1 },
+    uFog: { value: rgb('#F2F3F2') },
+    // 川の色: 夕陽の構図では霧が暖かい色になり、青みが消えて灰色に見えるので、少し濃い青にする（top は昼の色のまま）
+    uBase: { value: rgb('#F8F9FB') }, uShade: { value: rgb('#DCE3EC') }, uLine: { value: rgb('#1B3A62') }, uWater: { value: rgb(sunset ? WATER_SUN : '#C7D6F3') },
+    uPoint: { value: rgb('#26476F') }, uEdge: { value: rgb('#E3A01A') },
+    uLightDir: { value: new THREE.Vector3(-0.45, 0.78, 0.42).normalize() }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uMouseOn: { value: 0 },
     // 断面線の間隔と等高線の濃さ。top は遠くから見下ろすので、断面線の間を広げ、等高線を濃くする（地図に近づける）
     uLz: { value: top ? TOP_LZ : 0.55 }, uLc: { value: top ? TOP_LC : 1 },
-    // 橋本市の印の大きさと輪の濃さ。どちらも輪をいつも濃くし、光の筋が止まったあとも金の輪が見えるようにする。top は遠くから見るので、さらに大きくする
-    uPinS: { value: top ? TOP_PIN : PIN_S }, uPinR: { value: 1 },
+    // 夕陽: 空（天頂・地平線・太陽の方角の地平線）、太陽のにじみと円盤、奥の線の色
+    uSunOn: { value: sunset ? 1 : 0 }, uSun: { value: new THREE.Vector3(0, 0.05, -1).normalize() }, uSunR: { value: low ? SUN_R_LOW : SUN_R },
+    uSkyTop: { value: rgb(SKY_TOP) }, uSkyHor: { value: rgb(SKY_HOR) }, uSkyGlow: { value: rgb(SKY_GLOW) },
+    uHalo: { value: rgb(SUN_HALO) }, uHaze: { value: rgb(SUN_HAZE) }, uSunCore: { value: rgb(SUN_CORE) }, uSunRim: { value: rgb(SUN_RIM) }, uLineFar: { value: rgb(LINE_FAR) },
   };
   const COMMON = /* glsl */`
-    uniform float uTime, uReveal, uScan, uPR, uFogD, uMouseOn, uFlow;
-    uniform vec2 uOrigin, uRes, uMouse; uniform vec3 uCam, uFog;
+    uniform float uReveal, uScan, uPR, uFogD, uMouseOn, uSunOn;
+    uniform vec2 uOrigin, uRes, uMouse; uniform vec3 uCam, uFog, uSun, uSkyHor, uSkyGlow, uHalo, uHaze, uLineFar;
     float revealF(float d){ float r = clamp((uReveal - d) / 9.0, 0.0, 1.0); return r * r * (3.0 - 2.0 * r); }
     float fogF(float dist){ return 1.0 - exp(-pow(dist * uFogD, 1.5)); }
     float mouseF(vec2 uv){ vec2 d = (uv - uMouse) * vec2(uRes.x / uRes.y, 1.0); return smoothstep(0.24, 0.0, length(d)) * uMouseOn; }
+    // 太陽からの角度（rad）
+    float sunA(vec3 d){ return acos(clamp(dot(d, uSun), -1.0, 1.0)); }
+    // 遠くの地形の霞が、太陽の方角ほど明るくなる割合（近いほど強い。広い光と狭い光の 2 つ）。空のにじみは空のシェーダーの glow
+    float haloF(vec3 d){ float a = sunA(d); return exp(-a / 0.075) * 0.56 + exp(-a / 0.26) * 0.2; }
+    // 地平線の色: 太陽の方角ほど杏色
+    vec3 horizonC(vec3 d){
+      vec2 h = normalize(d.xz + vec2(1e-5)), s = normalize(uSun.xz + vec2(1e-5));
+      return mix(uSkyHor, uSkyGlow, pow(max(dot(h, s), 0.0), 7.0));
+    }
+    // 遠くの地形が溶ける色: 地平線の色に、太陽のまわりの霞（uHaze。空のにじみより淡い）を足す（top は昼の霧の色）
+    vec3 hazeC(vec3 d){
+      vec3 c = mix(horizonC(d), uHaze, clamp(haloF(d), 0.0, 1.0));
+      return mix(uFog, c, uSunOn);
+    }
   `;
 
-  /* 地形の面: 白い模型のような面に、紺の断面線（z 一定）と淡い等高線 */
+  /* 地形の面: 白い模型のような面に、紺の断面線（z 一定）と淡い等高線。奥ほど線を暖かい色にし、地平線の色に溶かす */
   const terrainMat = new THREE.ShaderMaterial({
     uniforms: U, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    vertexShader: COMMON + `attribute float aRd; varying vec3 vW; varying vec3 vN; varying float vRd;
-      void main(){ vec3 p = position; p.y *= revealF(length(p.xz - uOrigin)); vW = p; vN = normal; vRd = aRd; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+    vertexShader: COMMON + `varying vec3 vW; varying vec3 vN;
+      void main(){ vec3 p = position; p.y *= revealF(length(p.xz - uOrigin)); vW = p; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     fragmentShader: COMMON + `
-      uniform vec3 uBase, uShade, uLine, uWater, uSunDir, uHead; uniform float uLz, uLc; varying vec3 vW; varying vec3 vN; varying float vRd;
+      uniform vec3 uBase, uShade, uLine, uWater, uLightDir, uEdge; uniform float uLz, uLc; varying vec3 vW; varying vec3 vN;
       void main(){
         float dO = length(vW.xz - uOrigin);
         if (dO > uReveal) discard;
         float dist = distance(vW, uCam);
         vec3 n = normalize(vN);
         vec2 uv = gl_FragCoord.xy / uRes;
-        float diff = max(dot(n, uSunDir), 0.0);
+        float diff = max(dot(n, uLightDir), 0.0);
         vec3 col = mix(uShade, uBase, 0.35 + 0.65 * diff);
+        // 川: 頂点の補間ではなく、ここで川の中心からの距離を計算する（輪郭をくっきりさせる）
+        float rx = 3.6 * sin(vW.z * 0.041 + 0.6) + 1.9 * sin(vW.z * 0.097 + 2.1) + 0.5 * sin(vW.z * 0.23);
+        float rd = abs(vW.x - rx); float fr = max(fwidth(rd), 1e-4);
+        float water = 1.0 - smoothstep(0.55 - fr, 0.55 + fr, rd);
+        float bank = 1.0 - smoothstep(0.0, fr * 1.2, abs(rd - 0.55));
+        // 夕陽: 奥ほど面に杏色を少し乗せる（明るさは保つ）。川には乗せない（青みを残す）
+        float far = smoothstep(16.0, 80.0, dist) * uSunOn;
+        col = mix(col, uSkyGlow, far * 0.22 * (1.0 - water));
+        vec3 line = mix(uLine, uLineFar, far);
         float cz = vW.z / uLz; float fz = fwidth(cz);
         float lz = (1.0 - smoothstep(0.0, fz * 1.15, abs(fract(cz + 0.5) - 0.5))) * (1.0 - smoothstep(0.3, 0.8, fz));
         float c = vW.y / 0.6; float fc = fwidth(c);
@@ -100,16 +129,14 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
         float la = lz * (0.16 + 0.42 * hT) + lc * (0.05 + 0.08 * hT) * uLc;
         la *= mix(0.5, 1.0, smoothstep(10.0, 26.0, dist));
         la *= 1.0 + 1.5 * mouseF(uv);
-        col = mix(col, uLine, clamp(la, 0.0, 0.8));
-        // 川: 頂点の補間ではなく、ここで川の中心からの距離を計算する（輪郭をくっきりさせる）
-        float rx = 3.6 * sin(vW.z * 0.041 + 0.6) + 1.9 * sin(vW.z * 0.097 + 2.1) + 0.5 * sin(vW.z * 0.23);
-        float rd = abs(vW.x - rx); float fr = max(fwidth(rd), 1e-4);
-        float water = 1.0 - smoothstep(0.55 - fr, 0.55 + fr, rd);
-        float bank = 1.0 - smoothstep(0.0, fr * 1.2, abs(rd - 0.55));
-        col = mix(col, uWater, water * 0.5);
-        col = mix(col, uLine, bank * 0.35 * (1.0 - smoothstep(0.4, 1.0, fr)));
-        col += uHead * smoothstep(4.0, 0.0, uReveal - dO) * uScan * 0.25;
-        col = mix(col, uFog, fogF(dist));
+        col = mix(col, line, clamp(la, 0.0, 0.8));
+        // 夕陽の構図では水を濃くする（暖かい霧の中でも青く見えるように）
+        col = mix(col, uWater, water * mix(0.5, 0.74, uSunOn));
+        col = mix(col, line, bank * 0.35 * (1.0 - smoothstep(0.4, 1.0, fr)));
+        // 登場: 立ち上がる縁だけ、一瞬金色に光る
+        col += uEdge * smoothstep(4.0, 0.0, uReveal - dO) * uScan * 0.25;
+        vec3 dir = normalize(vW - uCam); dir.y = max(dir.y, 0.0);
+        col = mix(col, hazeC(normalize(dir)), fogF(dist));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -119,10 +146,10 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
     const i0 = tx * tileCols, i1 = Math.min(NX - 1, i0 + tileCols), j0 = tz * tileRows, j1 = Math.min(NZ - 1, j0 + tileRows);
     if (i1 <= i0 || j1 <= j0) continue;
     const cols = i1 - i0 + 1, rows = j1 - j0 + 1;
-    const pos = new Float32Array(cols * rows * 3), nor = new Float32Array(cols * rows * 3), rd = new Float32Array(cols * rows);
+    const pos = new Float32Array(cols * rows * 3), nor = new Float32Array(cols * rows * 3);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const v = ((j - j0) * cols + (i - i0)) * 3, h = HG[j * NX + i];
-      pos[v] = X0 + i * step; pos[v + 1] = h; pos[v + 2] = Z0 - j * step; rd[v / 3] = Math.abs(pos[v] - riverX(pos[v + 2]));
+      pos[v] = X0 + i * step; pos[v + 1] = h; pos[v + 2] = Z0 - j * step;
       const hl = HG[j * NX + Math.max(0, i - 1)], hr = HG[j * NX + Math.min(NX - 1, i + 1)];
       const hn = HG[Math.max(0, j - 1) * NX + i], hs = HG[Math.min(NZ - 1, j + 1) * NX + i];
       const nx = hl - hr, ny = 2 * step, nz = hs - hn, L = Math.hypot(nx, ny, nz);
@@ -131,15 +158,15 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
     const idx = new Uint32Array((rows - 1) * (cols - 1) * 6); let p = 0;
     for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) { const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1; idx[p++] = a; idx[p++] = b; idx[p++] = c; idx[p++] = b; idx[p++] = d; idx[p++] = c; }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('aRd', new THREE.BufferAttribute(rd, 1)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere(); if (geo.boundingSphere) geo.boundingSphere.radius += 2;
     scene.add(new THREE.Mesh(geo, terrainMat));
   }
 
-  /* 稜線の点（紺の細かい点）。標高 2.2 以上、高いほど濃い */
+  /* 稜線の点（紺の細かい点）。標高 2.2 以上、高いほど濃い。奥ほど線と同じ暖かい色にする */
   const pointMat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false,
-    vertexShader: COMMON + `attribute float aR; varying float vA;
+    vertexShader: COMMON + `attribute float aR; varying float vA; varying float vFar;
       void main(){
         vec3 p = position; float dO = length(p.xz - uOrigin); float hFull = p.y;
         p.y = p.y * revealF(dO) + 0.05;
@@ -150,9 +177,10 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
         if (s < 1.0) { a *= s; s = 1.0; }
         gl_PointSize = min(s, 3.0 * uPR);
         vA = a * (1.0 - fogF(dist)) * step(dO, uReveal);
+        vFar = smoothstep(16.0, 80.0, dist) * uSunOn;
       }`,
-    fragmentShader: `uniform vec3 uPoint; varying float vA;
-      void main(){ vec2 c = gl_PointCoord - 0.5; float soft = 1.0 - smoothstep(0.16, 0.25, dot(c, c)); gl_FragColor = vec4(uPoint, vA * soft); }`,
+    fragmentShader: `uniform vec3 uPoint, uLineFar; varying float vA; varying float vFar;
+      void main(){ vec2 c = gl_PointCoord - 0.5; float soft = 1.0 - smoothstep(0.16, 0.25, dot(c, c)); gl_FragColor = vec4(mix(uPoint, uLineFar, vFar), vA * soft); }`,
   });
   {
     const ps = low ? 0.62 : 0.44;
@@ -168,148 +196,43 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
     const pts = new THREE.Points(geo, pointMat); pts.frustumCulled = false; pts.renderOrder = 1; scene.add(pts);
   }
 
-  /* 光の筋: 川に沿う 3 本 + 川から集落（点）へ向かう支流。先頭だけ金色に光る */
-  const sP: number[] = [], sS: number[] = [], sA: number[] = [], sI: number[] = [], nodeP: number[] = [], nodeA: number[] = [];
-  const rnd = mulberry(42);
-  function addPath(pts: [number, number, number][], speed: number, phase: number, period: number, kind: number) {
-    let s = 0; const base = sS.length;
-    for (let i = 0; i < pts.length; i++) {
-      if (i) { s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); sI.push(base + i - 1, base + i); }
-      sP.push(pts[i][0], pts[i][1], pts[i][2]); sS.push(s); sA.push(speed, phase, period, kind);
-    }
-    return s;
-  }
-  const ds = low ? 0.1 : 0.07;
-  for (const lane of [{ o: -0.26, sp: 3.2, per: 9.0 }, { o: 0.02, sp: 5.0, per: 15.0 }, { o: 0.28, sp: 4.0, per: 12.0 }]) {
-    const pts: [number, number, number][] = [];
-    for (let z = Z0; z > Z1 + 4; z -= ds) { const x = riverX(z) + lane.o; pts.push([x, H(x, z) + 0.06, z]); }
-    addPath(pts, lane.sp, rnd(), lane.per, 0);
-  }
-  // 支流（集落へ）。橋本市の印も 1 つの集落として置く
-  const PIN_Z = -30, PIN_X = riverX(PIN_Z) + 6.2;
-  const sites: { x: number; z: number; side: number; d: number; k: number }[] = [];
-  const NS = low ? 12 : 20;
-  for (let i = 0; i < NS; i++) {
-    const zs = Z0 - 18 - (i + rnd() * 0.8) * ((Z0 - Z1 - 40) / NS);
-    const side = (i % 2 ? 1 : -1) * (rnd() < 0.2 ? -1 : 1), d = 3.2 + rnd() * 6.5;
-    sites.push({ x: riverX(zs) + side * d, z: zs, side, d, k: 0 });
-  }
-  sites.push({ x: PIN_X, z: PIN_Z, side: 1, d: PIN_X - riverX(PIN_Z), k: 1 });
-  for (const st of sites) {
-    const z0 = st.z + 2 + rnd() * 3, x0 = riverX(z0);
-    const cx = x0 + st.side * st.d * 0.3, cz = st.z + 0.8;
-    const len0 = Math.hypot(st.x - x0, st.z - z0), n = Math.max(12, Math.ceil(len0 * 1.2 / ds));
-    const pts: [number, number, number][] = [];
-    for (let k = 0; k <= n; k++) { const t = k / n, u = 1 - t, x = u * u * x0 + 2 * u * t * cx + t * t * st.x, z = u * u * z0 + 2 * u * t * cz + t * t * st.z; pts.push([x, H(x, z) + 0.07, z]); }
-    const speed = 1.7 + rnd() * 1.2, phase = st.k ? 0.15 : rnd(), period = len0 * 1.2 + 7 + rnd() * 7;
-    const L = addPath(pts, speed, phase, period, 1);
-    nodeP.push(st.x, H(st.x, st.z) + 0.1, st.z); nodeA.push(speed, phase, period, L, st.k);
-  }
-  const STREAM_V = COMMON + `
-    attribute float aS; attribute vec4 aP; varying float vB; varying float vA;
-    float streamB(){ float delta = fract((uTime * aP.x - aS) / aP.z + aP.y) * aP.z; return exp(-delta / mix(2.2, 1.4, aP.w)); }
-    vec4 streamPos(out float dist, out float dO){
-      vec3 p = position; dO = length(p.xz - uOrigin);
-      p.y = (p.y - 0.06) * revealF(dO) + 0.06;
-      vec4 mv = viewMatrix * vec4(p, 1.0); dist = -mv.z; return projectionMatrix * mv;
-    }`;
-  const streamFrag = `
-    uniform vec3 uStream, uHead; uniform float uGlow; varying float vB; varying float vA;
-    void main(){
-      float soft = 1.0;
-      if (uGlow > 0.5) { vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c) * 4.0; soft = exp(-r2 * 3.5) * max(0.0, 1.0 - r2); }
-      vec3 col = uGlow > 0.5 ? uHead : mix(uStream, uHead, smoothstep(0.55, 0.95, vB));
-      gl_FragColor = vec4(col, vA * soft);
-    }`;
-  const lineMat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uGlow: { value: 0 } }, transparent: true, depthWrite: false,
-    vertexShader: STREAM_V + `
-      void main(){ float dist, dO; gl_Position = streamPos(dist, dO); float b = streamB() * uFlow; vB = b;
-        vA = (mix(0.32, 0.16, aP.w) + 0.68 * b) * (1.0 - fogF(dist * 0.85)) * revealF(dO + 8.0); }`,
-    fragmentShader: streamFrag,
-  });
-  const glowMat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uGlow: { value: 1 } }, transparent: true, depthWrite: false,
-    vertexShader: STREAM_V + `
-      void main(){ float dist, dO; gl_Position = streamPos(dist, dO); float b = streamB() * uFlow; vB = b;
-        vA = pow(b, 1.4) * 0.85 * (1.0 - fogF(dist * 0.85)) * revealF(dO + 8.0);
-        gl_PointSize = b < 0.62 ? 0.0 : max(2.0, (2.5 + 7.0 * b * b) * uPR * clamp(10.0 / dist, 0.35, 1.25)); }`,
-    fragmentShader: streamFrag,
-  });
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.Float32BufferAttribute(sP, 3)); sg.setAttribute('aS', new THREE.Float32BufferAttribute(sS, 1)); sg.setAttribute('aP', new THREE.Float32BufferAttribute(sA, 4));
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', sg.attributes.position); lg.setAttribute('aS', sg.attributes.aS); lg.setAttribute('aP', sg.attributes.aP); lg.setIndex(sI);
-  const trails = new THREE.LineSegments(lg, lineMat); trails.frustumCulled = false; trails.renderOrder = 2;
-  const glows = new THREE.Points(sg, glowMat); glows.frustumCulled = false; glows.renderOrder = 3;
-  scene.add(trails, glows);
-  // 集落の印: 紺の小さな輪。光が届くと金色に光る
-  const nodeMat = new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false,
-    vertexShader: COMMON + `uniform float uPinS; attribute vec4 aP; attribute float aK; varying float vF; varying float vA; varying float vK;
-      void main(){
-        vec3 p = position; float dO = length(p.xz - uOrigin); p.y = (p.y - 0.1) * revealF(dO) + 0.1;
-        vec4 mv = viewMatrix * vec4(p, 1.0); float dist = -mv.z; gl_Position = projectionMatrix * mv;
-        float delta = fract((uTime * aP.x - aP.w) / aP.z + aP.y) * aP.z; vF = exp(-delta / 1.6) * uFlow; vK = aK;
-        vA = (1.0 - fogF(dist)) * revealF(dO + 10.0);
-        gl_PointSize = (8.0 + 12.0 * vF + 8.0 * aK * uPinS) * uPR * clamp(10.0 / dist, 0.4, 1.3);
-      }`,
-    fragmentShader: `uniform vec3 uLine, uHead; uniform float uPinR; varying float vF; varying float vA; varying float vK;
-      void main(){
-        float r = length(gl_PointCoord - 0.5) * 2.0;
-        float ring = smoothstep(0.12, 0.0, abs(r - 0.74)) * (0.5 + 0.5 * max(vF, vK * uPinR));
-        float core = smoothstep(0.32, 0.12, r);
-        vec3 col = mix(uLine, uHead, max(vF, vK));
-        gl_FragColor = vec4(col, (ring * 0.85 + core) * vA);
-      }`,
-  });
-  // 集落（aK = 0）と橋本市の印（aK = 1）を別の点の集まりにする
-  const nodeGeo = (k: number) => {
-    const p: number[] = [], a: number[] = [], kk: number[] = [];
-    for (let i = 0; i < nodeA.length / 5; i++) {
-      if (nodeA[i * 5 + 4] !== k) continue;
-      p.push(nodeP[i * 3], nodeP[i * 3 + 1], nodeP[i * 3 + 2]); a.push(nodeA[i * 5], nodeA[i * 5 + 1], nodeA[i * 5 + 2], nodeA[i * 5 + 3]); kk.push(k);
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('aP', new THREE.Float32BufferAttribute(a, 4)); geo.setAttribute('aK', new THREE.Float32BufferAttribute(kk, 1));
-    return geo;
-  };
-  const nodes = new THREE.Points(nodeGeo(0), nodeMat); nodes.frustumCulled = false; nodes.renderOrder = 4; scene.add(nodes);
-  // 橋本市の印は、大きくした輪が手前の斜面に欠けないように、地形の奥行きを無視して描く（どちらの構図も）
-  const pinMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, vertexShader: nodeMat.vertexShader, fragmentShader: nodeMat.fragmentShader });
-  const pin = new THREE.Points(nodeGeo(1), pinMat); pin.frustumCulled = false; pin.renderOrder = 5; scene.add(pin);
-  // top は遠くから見下ろすので、集落の印も奥行きを無視して描く
-  if (top) nodeMat.depthTest = false;
-
-  /* 空: 天頂の淡い青 → 地平線の温かい白 */
+  /* 空: 天頂の淡い灰白 → 地平線の淡い金・杏色。太陽の円盤とにじみ。地平線より下は遠くの地形と同じ色（top は昼の空） */
   const skyMat = new THREE.ShaderMaterial({
     uniforms: U, depthWrite: false, depthTest: false, side: THREE.BackSide,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uSkyTop, uSkyHor, uFog; varying vec3 vDir;
+    fragmentShader: COMMON + `uniform vec3 uSkyTop, uSunCore, uSunRim; uniform float uSunR; varying vec3 vDir;
       void main(){ vec3 d = normalize(vDir); float e = d.y;
-        vec3 col = mix(uSkyHor, uSkyTop, pow(smoothstep(-0.02, 0.5, e), 0.8));
-        col = mix(col, uFog, smoothstep(0.04, -0.05, e));
+        vec3 hz = hazeC(d);
+        float up = pow(smoothstep(-0.01, mix(0.5, 0.26, uSunOn), e), 0.85);
+        vec3 col = mix(hz, mix(uFog, uSkyTop, uSunOn), up);
+        if (uSunOn > 0.5) {
+          float a = sunA(d), r = a / uSunR;
+          // 空は、にじみを足す前の地平線の色から作る（にじみは下で 1 回だけ足す。2 回足すと、太陽のまわりが平らに明るくなる）
+          col = mix(mix(horizonC(d), uSkyTop, up), hz, smoothstep(0.04, -0.05, e));
+          // にじみ: 円盤の縁で最も強く、外へ向かって弱まる（半径の 2 倍あたりまで、まわりの空より明るい）。広く薄い光も足す
+          float glow = 0.6 * exp(-max(r - 1.0, 0.0) / 0.75) + 0.13 * exp(-r / 4.0);
+          col = mix(col, uHalo, clamp(glow, 0.0, 1.0) * smoothstep(-0.04, 0.02, e));
+          // 円盤: 輪郭を柔らかくぼかす。中心から外へ、明るさが一方向に下がる（中心 → 縁 → にじみ → 空）
+          float disc = 1.0 - smoothstep(0.84, 1.03, r);
+          col = mix(col, mix(uSunCore, uSunRim, smoothstep(0.3, 1.0, r)), disc);
+        }
+        col = mix(col, hz, smoothstep(0.04, -0.05, e));
         gl_FragColor = vec4(col, 1.0); }`,
   });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), skyMat);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24), skyMat);
   sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
 
   /* カメラ: スクロールの進み具合 p（0〜1）で谷を進む */
-  const K = low
-    ? { z0: 30, z1: -8, h0: 11.5, h1: 9.5, ox: -2.4, la: 32, lh: 2.6, lx: 0.4, fov: 54 }
-    : { z0: 30, z1: -10, h0: 9.2, h1: 7.8, ox: -7.2, la: 34, lh: 3.1, lx: 1.2, fov: 38 };
+  const K = low ? K_LOW : K_PC;
   const look = new THREE.Vector3();
-  let time = 0, tIntro = 0, started = false, settled = false, calm = false, prog = 0.3, px = 0, py = 0, pOn = 0;
-  let shift = 0;
-  const INTRO = 2.8;
-  /** 「視差効果を減らす」のときに固定する、構図の良い位置 */
-  const STILL_P = 0.42;
-  /* top: 橋本市の上から見下ろす構図（固定）。地形は印から外へ立ち上がる */
+  let tIntro = 0, started = false, settled = false, calm = false, prog = 0.3, px = 0, py = 0, pOn = 0;
+  let shift = 0, sunAz = 0, lookAz = 0, refAz = 0;
+  /* top: 橋本市の上から見下ろす構図（固定）。地形は橋本市の位置から外へ立ち上がる */
   const T = low ? TOP_LOW : TOP_PC;
-  const flow = activity(FLOW_HOLD);
-  if (top) { (U.uOrigin.value as THREE.Vector2).set(PIN_X, PIN_Z); U.uFogD.value = TOP_FOG; }
+  if (top) { (U.uOrigin.value as THREE.Vector2).set(HUB_X, HUB_Z); U.uFogD.value = TOP_FOG; }
   else (U.uOrigin.value as THREE.Vector2).set(riverX(-4), -4);
   function placeTop() {
-    look.set(PIN_X + T.ax + px * 0.9, T.ly, PIN_Z + T.az - py * 0.6);
+    look.set(HUB_X + T.ax + px * 0.9, T.ly, HUB_Z + T.az - py * 0.6);
     camera.position.set(look.x, look.y + Math.sin(T.pitch) * T.d, look.z + Math.cos(T.pitch) * T.d);
     camera.lookAt(look);
     sky.position.copy(camera.position);
@@ -317,15 +240,35 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
   }
   function place(p: number) {
     const e = smooth(p);
-    // カメラは光の筋が流れている間だけ、ゆっくり前後に揺れる（「視差効果を減らす」の端末では揺らさない）
-    const z = lerp(K.z0, K.z1, e) + (calm ? 0 : Math.sin(flow.lt * 0.05) * 0.5);
+    const z = lerp(K.z0, K.z1, e);
     const cx = riverX(z) + K.ox + px * 0.8;
     camera.position.set(cx, lerp(K.h0, K.h1, e) + H(cx, z) * 0.4 + py * 0.4, z);
     const lz = z - K.la;
     look.set(riverX(lz) + K.lx + px * 1.6, K.lh + py * 0.8, lz);
     camera.lookAt(look);
+    lookAz = Math.atan2(look.x - camera.position.x, camera.position.z - look.z);
     sky.position.copy(camera.position);
     (U.uCam.value as THREE.Vector3).copy(camera.position);
+  }
+  /** 太陽の方角を決める。基準の構図（STILL_P）で、画面の横 SUN_X の位置に来るようにする（文章の段を避け、幅に合わせる） */
+  const ray = new THREE.Vector3();
+  function aimSun(w: number) {
+    place(STILL_P);
+    camera.updateMatrixWorld();
+    // 960〜1199px は大きな文の右端が画面の 58〜52% にあるので、太陽を少し右へずらす（1200px 以上は SUN_X_PC）
+    const x = w >= 960 ? SUN_X_PC + clamp((1200 - w) / 240, 0, 1) * 0.05 : SUN_X_NARROW;
+    ray.set(x * 2 - 1, 0, 0.5).unproject(camera).sub(camera.position);
+    sunAz = Math.atan2(ray.x, -ray.z);
+    refAz = lookAz;
+  }
+  /** 太陽の向き。高さは読み込みで SUN_T 秒かけて少し昇り、止まる。
+      横の向きは、カメラが谷に沿って向きを変えた分の SUN_FOLLOW_* だけ一緒に動かす */
+  let follow = SUN_FOLLOW_NARROW;
+  function setSun() {
+    const k = settled ? 1 : easeOut(tIntro / SUN_T);
+    const el = lerp(SUN_EL0, SUN_EL1, k) * DEG;
+    const az = sunAz + (lookAz - refAz) * follow;
+    (U.uSun.value as THREE.Vector3).set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
   }
   const s: SceneHandle = {
     scene, camera, shadowDirty: false,
@@ -338,27 +281,28 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
       if (shift !== 0.5) camera.setViewOffset(fullW, h, 0, 0, w, h); else camera.clearViewOffset();
       camera.updateProjectionMatrix();
       (U.uRes.value as THREE.Vector2).set(dw || w, dh || h); U.uPR.value = (dw || w) / w;
+      if (sunset) { follow = !low && w >= 960 ? SUN_FOLLOW_PC : SUN_FOLLOW_NARROW; aimSun(w); setSun(); }
     },
     start() { started = true; },
-    isSettled: () => settled || tIntro >= INTRO,
-    settle() { settled = true; tIntro = INTRO; if (time < 7.4) time = 7.4; },
+    isSettled: () => settled || tIntro >= (sunset ? SUN_T : INTRO),
+    settle() { settled = true; tIntro = Math.max(INTRO, sunset ? SUN_T : 0); },
     update(dt, input) {
-      if (started) { tIntro += dt; time += dt; }
+      if (started) tIntro += dt;
       calm = input.calm;
       const ti = settled ? 1 : clamp(tIntro / INTRO, 0, 1);
-      // 登場: 地形が手前から奥へ 2.8 秒で立ち上がる。光の筋はその後半から流れ始める
+      // 登場: 地形が手前から奥へ 2.8 秒で立ち上がる
       U.uReveal.value = settled || ti >= 1 ? 400 : 2 + easeOut(ti) * (top ? TOP_REVEAL : 150);
       U.uScan.value = 1 - smooth((ti - 0.7) / 0.3);
-      U.uTime.value = time;
-      // 光の筋は FLOW_HOLD 秒流れてから止まり、カーソルが乗ったときだけ流れる
-      // （「視差効果を減らす」の端末では、カーソルが乗っても流さない。止まったあとに光るのは橋本市の印だけ）
-      const act = flow.step(tIntro, dt, input);
-      U.uFlow.value = smooth((ti - 0.35) / 0.5) * act;
+      const sunDone = !sunset || settled || tIntro >= SUN_T;
       const hover = input.inside && !calm;
-      px = damp(px, hover ? input.nx : 0, 2.5, dt || 1);
-      py = damp(py, hover ? -input.ny : 0, 2.5, dt || 1);
-      pOn = damp(pOn, hover ? 1 : 0, 3, dt || 1);
-      if (!hover && pOn < 0.003) { pOn = 0; if (Math.abs(px) < 1e-3) px = 0; if (Math.abs(py) < 1e-3) py = 0; }
+      const tx = hover ? input.nx : 0, ty = hover ? -input.ny : 0, tOn = hover ? 1 : 0;
+      px = damp(px, tx, 2.5, dt || 1);
+      py = damp(py, ty, 2.5, dt || 1);
+      pOn = damp(pOn, tOn, 3, dt || 1);
+      // カーソルの位置まで寄り終えたら（離れたときは元に戻り終えたら）、目標の値にそろえる。
+      // カーソルを止めている間は描き直さない（ステージは、カーソルが動いたときだけ描き直す）
+      if (Math.abs(px - tx) < 1e-3 && Math.abs(py - ty) < 1e-3 && Math.abs(pOn - tOn) < 3e-3) { px = tx; py = ty; pOn = tOn; }
+      const ptrStill = px === tx && py === ty && pOn === tOn;
       (U.uMouse.value as THREE.Vector2).set((input.nx + 1) / 2, 1 - (input.ny + 1) / 2); U.uMouseOn.value = pOn;
       let still = true;
       if (top) placeTop();
@@ -369,24 +313,55 @@ export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
         if (Math.abs(prog - target) < 2e-4) prog = target;
         still = prog === target;
         place(prog);
+        setSun();
       }
-      // 光の筋だけが流れている（カメラが止まっている）ときは 30fps に落とし、光の筋も止まったら描き直さない。
-      // スクロールでカメラが動くときは、ステージが進み具合の変化を見て描き直す
-      s.idle = ti >= 1 && still && pOn === 0 && px === 0 && py === 0;
-      s.frozen = s.idle && act === 0;
+      // 登場と太陽が済み、カメラもカーソルへの寄りも止まったら描き直さない（カーソルが乗ったままでも）。
+      // スクロールでカメラが動くとき・カーソルが動いたときは、ステージが変化を見て描き直す
+      s.idle = ti >= 1 && still && ptrStill;
+      s.frozen = s.idle && sunDone;
     },
   };
   return s;
 }
 
-/* top の構図と線（/identity）。d: 注視点からの距離、pitch: 見下ろす角度（rad）、ax / az: 注視点を印からずらす量、ly: 注視点の高さ */
+/* トップの地形のカメラ。z0 / z1: 進み具合 0 / 1 の位置、h0 / h1: 高さ、ox: 川からの横のずれ、la: 注視点までの距離、lh: 注視点の高さ、lx: 注視点の横のずれ */
+// PC の lx は -3（注視点を川の左へ）: 谷の奥が、大きな文の後ろではなく太陽の下に来る
+const K_PC = { z0: 30, z1: -10, h0: 9.2, h1: 7.8, ox: -7.2, la: 34, lh: 6.4, lx: -3, fov: 38 };
+const K_LOW = { z0: 30, z1: -8, h0: 11.5, h1: 9.5, ox: -2.4, la: 32, lh: 6.0, lx: 0.4, fov: 54 };
+const INTRO = 2.8;           // 地形が立ち上がる秒数
+/** 「視差効果を減らす」のときに固定する、構図の良い位置 */
+const STILL_P = 0.42;
+/* 夕陽（トップの地形だけ） */
+const SKY_TOP = '#EDEFF2';   // 天頂（淡い灰白）
+const SKY_HOR = '#F4EADB';   // 地平線（太陽と反対の方角）
+const SKY_GLOW = '#F4DDBB';  // 地平線（太陽の方角。杏色）
+/* 太陽の明るさは 中心 SUN_CORE → 縁 SUN_RIM → にじみ SUN_HALO → 空 の順に下がる（縁を空より濃くしない。金の輪に見えるため） */
+const SUN_HALO = '#FEF0D6';  // 太陽のにじみ（空。縁のすぐ外で 7 割ほど混ぜる）
+const SUN_HAZE = '#FAE5C3';  // 太陽の方角の、遠くの地形の霞（にじみより淡くする。明るくすると、稜線の上に 2 つ目の円が見えるため）
+const SUN_CORE = '#FFFAF0';  // 太陽の中心
+const SUN_RIM = '#FFF2DA';   // 太陽の縁（中心より少し暗く、すぐ外のにじみより明るい）
+const LINE_FAR = '#B88A5E';  // 奥の稜線の線の色（手前は紺 #1B3A62）
+const WATER_SUN = '#ABC4EF'; // 夕陽の構図の川の色（top は #C7D6F3）。暖かい霧が混ざっても青く見えるように、濃いめの青
+const SUN_R = 2.9 * Math.PI / 180;      // 太陽の見かけの半径（PC）
+const SUN_R_LOW = 3.2 * Math.PI / 180;  // 同（スマホ。画角が広いので少し大きく）
+const SUN_X_PC = 0.66;       // 基準の構図で、太陽を置く画面の横の位置（PC 1200px 以上。大きな文の右端 ≈ 51% を避け、谷の奥の上に来る。960px で 0.71）
+const SUN_X_NARROW = 0.6;    // 同（959px 以下）
+const SUN_EL0 = 0.4;         // 太陽の高さ（度）: 読み込みの直後
+const SUN_EL1 = 3.1;         // 同: 昇り終えたところ
+const SUN_T = 4.2;           // 太陽が昇る秒数（画面に出てから 5 秒以内に止まる）
+/** カメラの向きの変化に、太陽の横の向きが付いていく割合。
+    PC（960px 以上）は 0.25（太陽はほぼ空に固定。スクロールでカメラが谷を進むと、谷の奥と一緒に右へ動く。
+    0 にすると、章に入ってすぐの位置で太陽が大きな文に近づくので、少しだけ付いていく）。
+    スマホと 959px 以下は 0.7（画角が狭いので、太陽が画面の外へ出ないように付いていく） */
+const SUN_FOLLOW_PC = 0.25;
+const SUN_FOLLOW_NARROW = 0.7;
+/* top の構図と線（/identity）。d: 注視点からの距離、pitch: 見下ろす角度（rad）、ax / az: 注視点を橋本市の位置からずらす量、ly: 注視点の高さ */
 const TOP_PC = { d: 58, pitch: 0.96, fov: 38, ax: -2, az: -6, ly: 1.5 };
 const TOP_LOW = { d: 58, pitch: 0.96, fov: 40, ax: -2, az: -6, ly: 1.5 };
 const TOP_LZ = 2.0;          // 断面線の間隔（トップは 0.55）
 const TOP_LC = 1.8;          // 等高線の濃さ（トップは 1）
 const TOP_FOG = 1 / 120;     // 霧（トップは 1 / 78）
-const TOP_PIN = 5;           // 橋本市の印の大きさ（トップは PIN_S）
-const TOP_REVEAL = 64;       // 立ち上がる範囲（印からの距離）
-/* どちらの構図にも使う値 */
-const FLOW_HOLD = 3;         // 光の筋が流れる秒数（登場から。このあと約 1 秒で消え、画面に出てから 5 秒以内に止まる）
-const PIN_S = 4;             // トップの 01 章の橋本市の印の大きさ（遠くから見るので、集落の印より大きくする）
+const TOP_REVEAL = 64;       // 立ち上がる範囲（橋本市の位置からの距離）
+/** 橋本市の位置（/identity の構図の中心）。川から北へ少し離れた所 */
+const HUB_Z = -30;
+const HUB_X = 3.6 * Math.sin(HUB_Z * 0.041 + 0.6) + 1.9 * Math.sin(HUB_Z * 0.097 + 2.1) + 0.5 * Math.sin(HUB_Z * 0.23) + 6.2;
