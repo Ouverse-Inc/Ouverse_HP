@@ -1,16 +1,9 @@
 import { useEffect, type RefObject } from 'react';
 
 /* スクロールで文章を表示する（.rv の要素に .is-in を付ける）。
-   隠すのは html.motion:not(.prefers-still) のときだけ（motion.css）。JS が動かない・動きを止めた端末では最初から全部見える。 */
+   隠すのは html.motion のときだけ（motion.css）。JS が動かない端末・「視差効果を減らす」の端末では最初から全部見える。 */
 
 const SELECTOR = '.rv:not(.is-in)';
-
-/** 画面に見えている .rv をすぐに表示済みにする（「動きを再生」を押した瞬間に文章が消えないように） */
-export function revealVisibleNow(root: ParentNode = document) {
-  root.querySelectorAll<HTMLElement>(SELECTOR).forEach((el) => {
-    if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-in');
-  });
-}
 
 /** root の中の .rv を見張る。key が変わったら（ページが変わったら）見直す。
     あとから描かれた .rv（遅れて読み込むページ、条件で出す部品）も MutationObserver で拾う。拾わないと、動きのある端末では透明のまま残る */

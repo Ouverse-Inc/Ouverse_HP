@@ -7,7 +7,7 @@
    ===================================================================== */
 
 /* PageHeader の出現の動き（.rv）を、このページでは効かせない（motion.css の指定より詳細度を 1 つ上げる） */
-html.motion:not(.prefers-still) .legal .rv { opacity: 1; transform: none; transition: none; }
+html.motion .legal .rv { opacity: 1; transform: none; transition: none; }
 
 .legal__print, .legal__print-url { display: none; }
 

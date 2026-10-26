@@ -1,15 +1,16 @@
 /* シーン 5: 地形「明るい昼の谷を、コバルトと金の光が流れる」
    線と点で描いた山並みと川の谷（和歌山県橋本市・紀の川のイメージ）。
-   スクロールに合わせてカメラが谷をゆっくり進む。
+   スクロールに合わせてカメラが谷をゆっくり進む（「視差効果を減らす」の端末では、構図の良い位置に固定する）。
+   光の筋は FLOW_HOLD 秒流れてから止まり、カーソルが乗ったときだけ流れる（どちらの構図も同じ）。止まったあとに光るのは橋本市の印だけ。
    top（/identity のページの頭、SceneKind 'terrainTop'）: 橋本市の上から見下ろす構図で固定する。スクロールでは動かさない。
-   地形は橋本市の印から外へ立ち上がり、光の筋は少し流れてから止まる。止まったあとに光るのは橋本市の印だけ。
-   top を付けないとき（トップの 01 章）の見た目と動きは変わらない（uTop = 0 で同じ式になる）。 */
+   地形は橋本市の印から外へ立ち上がる。
+   橋本市の印は、集落の印と同じ点の輪を金色で描き、集落より大きくする（地図の札は付けない）。 */
 
 import * as THREE from 'three';
 import type { Kit } from '../kit';
 import { activity, clamp, damp, easeOut, lerp, smooth } from '../motion';
 import { makeNoise, mulberry } from '../noise';
-import type { SceneApi, SceneHandle } from '../types';
+import type { SceneHandle } from '../types';
 
 const rgb = (h: string) => {
   const n = parseInt(h.slice(1), 16);
@@ -21,7 +22,7 @@ export interface TerrainOptions {
   top?: boolean;
 }
 
-export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions = {}): SceneHandle {
+export function buildTerrain(kit: Kit, opt: TerrainOptions = {}): SceneHandle {
   const top = !!opt.top;
   const low = kit.low;
   const scene = new THREE.Scene();
@@ -65,8 +66,8 @@ export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions =
     uSunDir: { value: new THREE.Vector3(-0.45, 0.78, 0.42).normalize() }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uMouseOn: { value: 0 }, uFlow: { value: 1 },
     // 断面線の間隔と等高線の濃さ。top は遠くから見下ろすので、断面線の間を広げ、等高線を濃くする（地図に近づける）
     uLz: { value: top ? TOP_LZ : 0.55 }, uLc: { value: top ? TOP_LC : 1 },
-    // 橋本市の印の大きさと輪の濃さ。top は遠くから見るので印を大きくし、輪をいつも濃くする（トップは 1 と 0 で前と同じ）
-    uPinS: { value: top ? TOP_PIN : 1 }, uPinR: { value: top ? 1 : 0 },
+    // 橋本市の印の大きさと輪の濃さ。どちらも輪をいつも濃くし、光の筋が止まったあとも金の輪が見えるようにする。top は遠くから見るので、さらに大きくする
+    uPinS: { value: top ? TOP_PIN : PIN_S }, uPinR: { value: 1 },
   };
   const COMMON = /* glsl */`
     uniform float uTime, uReveal, uScan, uPR, uFogD, uMouseOn, uFlow;
@@ -186,7 +187,6 @@ export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions =
   }
   // 支流（集落へ）。橋本市の印も 1 つの集落として置く
   const PIN_Z = -30, PIN_X = riverX(PIN_Z) + 6.2;
-  const pinPos = new THREE.Vector3(PIN_X, H(PIN_X, PIN_Z) + 0.12, PIN_Z);
   const sites: { x: number; z: number; side: number; d: number; k: number }[] = [];
   const NS = low ? 12 : 20;
   for (let i = 0; i < NS; i++) {
@@ -263,11 +263,21 @@ export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions =
         gl_FragColor = vec4(col, (ring * 0.85 + core) * vA);
       }`,
   });
-  const nodeK: number[] = []; for (let i = 0; i < nodeA.length; i += 5) nodeK.push(nodeA[i + 4]);
-  const nodeA4: number[] = []; for (let i = 0; i < nodeA.length; i += 5) nodeA4.push(nodeA[i], nodeA[i + 1], nodeA[i + 2], nodeA[i + 3]);
-  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(nodeP, 3)); ng.setAttribute('aP', new THREE.Float32BufferAttribute(nodeA4, 4)); ng.setAttribute('aK', new THREE.Float32BufferAttribute(nodeK, 1));
-  const nodes = new THREE.Points(ng, nodeMat); nodes.frustumCulled = false; nodes.renderOrder = 4; scene.add(nodes);
-  // top: 大きくした印が手前の斜面に欠けないように、地形の奥行きを無視して描く
+  // 集落（aK = 0）と橋本市の印（aK = 1）を別の点の集まりにする
+  const nodeGeo = (k: number) => {
+    const p: number[] = [], a: number[] = [], kk: number[] = [];
+    for (let i = 0; i < nodeA.length / 5; i++) {
+      if (nodeA[i * 5 + 4] !== k) continue;
+      p.push(nodeP[i * 3], nodeP[i * 3 + 1], nodeP[i * 3 + 2]); a.push(nodeA[i * 5], nodeA[i * 5 + 1], nodeA[i * 5 + 2], nodeA[i * 5 + 3]); kk.push(k);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('aP', new THREE.Float32BufferAttribute(a, 4)); geo.setAttribute('aK', new THREE.Float32BufferAttribute(kk, 1));
+    return geo;
+  };
+  const nodes = new THREE.Points(nodeGeo(0), nodeMat); nodes.frustumCulled = false; nodes.renderOrder = 4; scene.add(nodes);
+  // 橋本市の印は、大きくした輪が手前の斜面に欠けないように、地形の奥行きを無視して描く（どちらの構図も）
+  const pinMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, vertexShader: nodeMat.vertexShader, fragmentShader: nodeMat.fragmentShader });
+  const pin = new THREE.Points(nodeGeo(1), pinMat); pin.frustumCulled = false; pin.renderOrder = 5; scene.add(pin);
+  // top は遠くから見下ろすので、集落の印も奥行きを無視して描く
   if (top) nodeMat.depthTest = false;
 
   /* 空: 天頂の淡い青 → 地平線の温かい白 */
@@ -287,15 +297,15 @@ export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions =
   const K = low
     ? { z0: 30, z1: -8, h0: 11.5, h1: 9.5, ox: -2.4, la: 32, lh: 2.6, lx: 0.4, fov: 54 }
     : { z0: 30, z1: -10, h0: 9.2, h1: 7.8, ox: -7.2, la: 34, lh: 3.1, lx: 1.2, fov: 38 };
-  const look = new THREE.Vector3(), tmpV = new THREE.Vector3();
-  let time = 0, tIntro = 0, started = false, settled = false, still = false, prog = 0.3, px = 0, py = 0, pOn = 0;
-  let cssW = 1, cssH = 1, shift = 0;
+  const look = new THREE.Vector3();
+  let time = 0, tIntro = 0, started = false, settled = false, calm = false, prog = 0.3, px = 0, py = 0, pOn = 0;
+  let shift = 0;
   const INTRO = 2.8;
   /** 「視差効果を減らす」のときに固定する、構図の良い位置 */
   const STILL_P = 0.42;
   /* top: 橋本市の上から見下ろす構図（固定）。地形は印から外へ立ち上がる */
   const T = low ? TOP_LOW : TOP_PC;
-  let flow = activity(TOP_HOLD);
+  const flow = activity(FLOW_HOLD);
   if (top) { (U.uOrigin.value as THREE.Vector2).set(PIN_X, PIN_Z); U.uFogD.value = TOP_FOG; }
   else (U.uOrigin.value as THREE.Vector2).set(riverX(-4), -4);
   function placeTop() {
@@ -307,7 +317,8 @@ export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions =
   }
   function place(p: number) {
     const e = smooth(p);
-    const z = lerp(K.z0, K.z1, e) + (still ? 0 : Math.sin(time * 0.05) * 0.5);
+    // カメラは光の筋が流れている間だけ、ゆっくり前後に揺れる（「視差効果を減らす」の端末では揺らさない）
+    const z = lerp(K.z0, K.z1, e) + (calm ? 0 : Math.sin(flow.lt * 0.05) * 0.5);
     const cx = riverX(z) + K.ox + px * 0.8;
     camera.position.set(cx, lerp(K.h0, K.h1, e) + H(cx, z) * 0.4 + py * 0.4, z);
     const lz = z - K.la;
@@ -319,7 +330,6 @@ export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions =
   const s: SceneHandle = {
     scene, camera, shadowDirty: false,
     resize(w, h, dw, dh) {
-      cssW = w; cssH = h;
       // PC の段組み（960px 以上）では、谷の中心を画面の右寄り（横長 64%、縦長 62%）に置く（左に文章があるため）
       shift = !top && w >= 960 ? (w / h > 1.15 ? 0.64 : 0.62) : 0.5;
       const fullW = w * shift * 2;
@@ -332,59 +342,40 @@ export function buildTerrain(kit: Kit, api: SceneApi = {}, opt: TerrainOptions =
     start() { started = true; },
     isSettled: () => settled || tIntro >= INTRO,
     settle() { settled = true; tIntro = INTRO; if (time < 7.4) time = 7.4; },
-    setStill(on) { still = on; },
     update(dt, input) {
-      if (started) { tIntro += dt; if (!still) time += dt; }
+      if (started) { tIntro += dt; time += dt; }
+      calm = input.calm;
       const ti = settled ? 1 : clamp(tIntro / INTRO, 0, 1);
       // 登場: 地形が手前から奥へ 2.8 秒で立ち上がる。光の筋はその後半から流れ始める
       U.uReveal.value = settled || ti >= 1 ? 400 : 2 + easeOut(ti) * (top ? TOP_REVEAL : 150);
       U.uScan.value = 1 - smooth((ti - 0.7) / 0.3);
       U.uTime.value = time;
-      U.uFlow.value = smooth((ti - 0.35) / 0.5);
-      if (top) { updateTop(dt, input, ti); return; }
-      // 「視差効果を減らす」のときは、スクロールでカメラを動かさない（構図の良い位置に固定）
-      const fixed = still || input.calm;
-      const target = fixed ? STILL_P : clamp(input.progress, 0, 1);
-      prog = fixed ? target : damp(prog, target, 3, dt || 1);
-      const pin = input.inside && !still && !input.calm;
-      px = damp(px, pin ? input.nx : 0, 2.5, dt || 1);
-      py = damp(py, pin ? -input.ny : 0, 2.5, dt || 1);
-      pOn = damp(pOn, pin ? 1 : 0, 3, dt || 1);
+      // 光の筋は FLOW_HOLD 秒流れてから止まり、カーソルが乗ったときだけ流れる
+      // （「視差効果を減らす」の端末では、カーソルが乗っても流さない。止まったあとに光るのは橋本市の印だけ）
+      const act = flow.step(tIntro, dt, input);
+      U.uFlow.value = smooth((ti - 0.35) / 0.5) * act;
+      const hover = input.inside && !calm;
+      px = damp(px, hover ? input.nx : 0, 2.5, dt || 1);
+      py = damp(py, hover ? -input.ny : 0, 2.5, dt || 1);
+      pOn = damp(pOn, hover ? 1 : 0, 3, dt || 1);
+      if (!hover && pOn < 0.003) { pOn = 0; if (Math.abs(px) < 1e-3) px = 0; if (Math.abs(py) < 1e-3) py = 0; }
       (U.uMouse.value as THREE.Vector2).set((input.nx + 1) / 2, 1 - (input.ny + 1) / 2); U.uMouseOn.value = pOn;
-      place(prog);
-      if (api.onPin) {
-        camera.updateMatrixWorld();
-        tmpV.copy(pinPos).project(camera);
-        const vis = tmpV.z < 1 && tmpV.x > -0.95 && tmpV.x < 0.95 && tmpV.y > -0.8 && tmpV.y < 0.75 && U.uReveal.value > 60;
-        api.onPin((tmpV.x + 1) / 2 * cssW, (1 - tmpV.y) / 2 * cssH, vis);
+      let still = true;
+      if (top) placeTop();
+      else {
+        // 「視差効果を減らす」のときは、スクロールでカメラを動かさない（構図の良い位置に固定）
+        const target = calm ? STILL_P : clamp(input.progress, 0, 1);
+        prog = calm ? target : damp(prog, target, 3, dt || 1);
+        if (Math.abs(prog - target) < 2e-4) prog = target;
+        still = prog === target;
+        place(prog);
       }
-      // 光の筋だけが流れている（カメラが止まっている）ときは 30fps に落とす
-      s.idle = ti >= 1 && Math.abs(prog - target) < 1e-3 && pOn < 0.01 && Math.abs(px) < 1e-3;
+      // 光の筋だけが流れている（カメラが止まっている）ときは 30fps に落とし、光の筋も止まったら描き直さない。
+      // スクロールでカメラが動くときは、ステージが進み具合の変化を見て描き直す
+      s.idle = ti >= 1 && still && pOn === 0 && px === 0 && py === 0;
+      s.frozen = s.idle && act === 0;
     },
   };
-  /* top: スクロールでは動かさない。光の筋は TOP_HOLD 秒流れてから止まり、カーソルが乗ったときだけ流れる。
-     「視差効果を減らす」の完成形では光の筋を流さない（光るのは橋本市の印だけ） */
-  function updateTop(dt: number, input: Parameters<SceneHandle['update']>[1], ti: number) {
-    const act = flow.step(tIntro, dt, input);
-    U.uFlow.value = still ? 0 : smooth((ti - 0.35) / 0.5) * act;
-    const hover = input.inside && !still && !input.calm;
-    px = damp(px, hover ? input.nx : 0, 2.5, dt || 1);
-    py = damp(py, hover ? -input.ny : 0, 2.5, dt || 1);
-    pOn = damp(pOn, hover ? 1 : 0, 3, dt || 1);
-    if (!hover && pOn < 0.003) { pOn = 0; if (Math.abs(px) < 1e-3) px = 0; if (Math.abs(py) < 1e-3) py = 0; }
-    (U.uMouse.value as THREE.Vector2).set((input.nx + 1) / 2, 1 - (input.ny + 1) / 2); U.uMouseOn.value = pOn;
-    placeTop();
-    if (api.onPin) {
-      camera.updateMatrixWorld();
-      tmpV.copy(pinPos).project(camera);
-      const vis = tmpV.z < 1 && Math.abs(tmpV.x) < 0.92 && Math.abs(tmpV.y) < 0.92 && U.uReveal.value > 12;
-      api.onPin((tmpV.x + 1) / 2 * cssW, (1 - tmpV.y) / 2 * cssH, vis);
-    }
-    s.idle = ti >= 1 && pOn === 0 && px === 0 && py === 0;
-    s.frozen = s.idle && (act === 0 || still);
-  }
-  // 「3Dの動きを再生」: 橋本市の印から地形を立ち上げ直す
-  if (top) s.replay = () => { settled = false; tIntro = 0; flow = activity(TOP_HOLD); };
   return s;
 }
 
@@ -394,6 +385,8 @@ const TOP_LOW = { d: 58, pitch: 0.96, fov: 40, ax: -2, az: -6, ly: 1.5 };
 const TOP_LZ = 2.0;          // 断面線の間隔（トップは 0.55）
 const TOP_LC = 1.8;          // 等高線の濃さ（トップは 1）
 const TOP_FOG = 1 / 120;     // 霧（トップは 1 / 78）
-const TOP_HOLD = 7;          // 光の筋が流れる秒数
-const TOP_PIN = 5;           // 橋本市の印の大きさ（トップは 1）
+const TOP_PIN = 5;           // 橋本市の印の大きさ（トップは PIN_S）
 const TOP_REVEAL = 64;       // 立ち上がる範囲（印からの距離）
+/* どちらの構図にも使う値 */
+const FLOW_HOLD = 3;         // 光の筋が流れる秒数（登場から。このあと約 1 秒で消え、画面に出てから 5 秒以内に止まる）
+const PIN_S = 4;             // トップの 01 章の橋本市の印の大きさ（遠くから見るので、集落の印より大きくする）

@@ -14,15 +14,16 @@ const FALLBACK_MS = 5000;
  * ページで 1 つの 3D ステージ（WebGL の文脈は 1 つ）を作り、中の <StageView> に配る。
  * - WebGL を確かめてから three.js を dynamic import で読む（最初の JS に three.js を含めない）。
  * - unmount（ページを離れる・StrictMode の 2 回目・HMR）で dispose() し、WebGL の文脈を残さない。
- * - 「動きを再生／止める」の状態を setReducedMotion / setScrollLinked に渡す。
+ * - 3D の場面の中の動き（組み上げなど）は、どの端末でも付ける。OS の「視差効果を減らす」がオンの端末では、
+ *   スクロール・マウスに連動する動きだけを付けない（setScrollLinked）。
  *
  * html に付けるクラス: .gl（3D が動いている）/ .no-gl（使えない・始まらない → 静止画）/ .gl-lost（途中で文脈が失われた）
  */
 export function StageProvider({ children }: { children: ReactNode }) {
-  const { motion, prefersStill } = useMotion();
+  const { prefersStill } = useMotion();
   const [stage, setStage] = useState<Stage | null>(null);
   // 作る時点の値（作ったあとは下の effect で渡す）
-  const initial = useRef({ motion, prefersStill });
+  const initialStill = useRef(prefersStill);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -39,10 +40,9 @@ export function StageProvider({ children }: { children: ReactNode }) {
         const low = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
         const s = createStage({
           dprCap: low ? 1.5 : 1.75,
-          reducedMotion: !initial.current.motion,
           low,
-          // OS の「視差効果を減らす」がオンの人は、動きを再生しても、スクロール連動とマウス連動の動きは付けない
-          scrollLinked: !initial.current.prefersStill,
+          // OS の「視差効果を減らす」がオンの人には、スクロール連動とマウス連動の動きを付けない（場面の中の動きは付ける）
+          scrollLinked: !initialStill.current,
           // 画素の細かいスマホ（dpr 3）では、ヒーローだけ本物のガラス
           heroTransmission: low && (window.devicePixelRatio || 1) >= 3,
           onContextLost: () => root.classList.add('gl-lost'),
@@ -69,7 +69,6 @@ export function StageProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(() => { stage?.setReducedMotion(!motion); }, [stage, motion]);
   useEffect(() => { stage?.setScrollLinked(!prefersStill); }, [stage, prefersStill]);
 
   return <StageContext.Provider value={stage}>{children}</StageContext.Provider>;

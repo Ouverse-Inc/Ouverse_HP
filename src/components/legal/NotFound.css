@@ -22,7 +22,7 @@
 .nf__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; margin-top: 32px; }
 
 /* 動きのある端末だけ: 点線の輪が一度だけ回って現れる（1.6 秒で止まる） */
-html.motion:not(.prefers-still) .nf__ring { animation: nf-ring 1.6s var(--ease-out) .55s both; }
+html.motion .nf__ring { animation: nf-ring 1.6s var(--ease-out) .55s both; }
 @keyframes nf-ring {
   from { opacity: 0; transform: scale(.8) rotate(-70deg); }
   to { opacity: 1; transform: none; }

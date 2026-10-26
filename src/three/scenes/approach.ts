@@ -31,8 +31,8 @@ export function buildChat(kit: Kit): SceneHandle {
   const b3 = add(root, g.rbox(0.62, 0.36, 0.12, 0.1), m.glass, [0.78, 1.42, -0.5], [0, -0.3, 0]);
   const shadowTick = everyNth();
   let t = 0, started = false;
-  // 金の点は 2 回跳ねたら止まる（約 3.2 秒）。カーソルが乗ると再び跳ねる
-  const motion = activity(3.4);
+  // 金の点は数回跳ねたら止まる（約 3 秒。画面に出てから 5 秒以内）。カーソルが乗ると再び跳ねる
+  const motion = activity(3);
   function layout() {
     const a = easeOutBack((t - 0.1) / 0.6, 1.5), b = easeOutBack((t - 0.45) / 0.6, 1.5), c = easeOutBack((t - 0.7) / 0.6, 1.5);
     b1.scale.setScalar(Math.max(0.001, a)); b2.scale.setScalar(Math.max(0.001, b)); b3.scale.setScalar(Math.max(0.001, c));
@@ -128,15 +128,16 @@ export function buildWeb(kit: Kit): SceneHandle {
   const cursor = add(root, g.cone(0.07, 0.2, 0.015), m.navy, [0.5, 0.8, 0.3]);
   const shadowTick = everyNth();
   let t = 0, started = false;
-  // カーソルは金のボタンへ 1 回動いて止まる。カーソルが乗ると再び動く
-  const motion = activity(4.2);
+  // カーソルは金のボタンへ 1 回動いて止まる（画面に出てから 5 秒以内）。カーソルが乗ると再び動く
+  const motion = activity(3);
   function layout() {
     win.scale.setScalar(Math.max(0.001, easeOutBack(t / 0.6, 1.3)));
     const lt = motion.lt;
     win.position.y = 1.0 + Math.sin(lt * 1.2) * 0.03;
     blocks.forEach((b) => { const p = clamp((t - b.d) / 0.5, 0, 1); b.o.visible = p > 0; b.o.position.set(b.base[0], b.base[1], b.base[2] + (1 - easeOut(p)) * 0.6); b.o.scale.setScalar(Math.max(0.001, easeOutBack(p, 1.5))); });
+    // 止まるとき（lt が約 3.45）に、横の位置が金のボタンの上（sin が 0）に戻る速さ
     const ct = Math.max(0, lt - 1.4);
-    cursor.position.set(0.68 + Math.sin(ct * 0.9) * 0.18, 0.96 + Math.cos(ct * 1.3) * 0.08, 0.32);
+    cursor.position.set(0.68 + Math.sin(ct * 1.53) * 0.18, 0.96 + Math.cos(ct * 2.2) * 0.08, 0.32);
     cursor.rotation.set(0.5, 0, 0.55);
     cursor.visible = t > 1.3;
   }

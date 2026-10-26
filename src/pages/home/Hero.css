@@ -29,28 +29,6 @@
   mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 calc(94% - var(--py, 0px)), transparent calc(100% - var(--py, 0px)));
 }
 
-/* 組み上がりの進み具合と「動きを再生」。右端を本文の段の右端にそろえる（立体の枠は画面の右 2% まで広がっているため） */
-.hero__meta { position: absolute; z-index: 4; right: max(var(--gutter), calc((100vw - var(--container)) / 2 - 2vw)); bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 18px; }
-.assembly { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; color: var(--ink-3); letter-spacing: .1em; }
-.assembly__bar { position: relative; width: 64px; height: 2px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
-.assembly__bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 1)); background: var(--ink); transition: transform var(--t-base) var(--ease-out); }
-.is-complete .assembly__bar i { background: var(--gold); }
-.assembly .mono { color: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
-.motion-note { display: none; flex-basis: 100%; font-size: 12.5px; color: var(--ink-3); letter-spacing: .04em; line-height: 1.6; text-align: center; }
-
-/* 「視差効果を減らす」がオンの端末: 立体のすぐ下の中央に、大きめの文字付きのボタンと説明を出す。
-   「3Dの動きを再生」を押しても、ボタンは同じ場所・同じ形のまま（文字が「動きを止める」に変わる）。
-   説明は再生中だけ隠す（visibility なので場所は残り、下の文章がずれない）。/ai-future・/identity と同じふるまい */
-.prefers-still .hero__meta { left: 0; right: 0; justify-content: center; }
-.prefers-still .hero__meta .motion-btn { min-height: 44px; padding: 0 20px 0 13px; font-size: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--line-2), 0 12px 28px -16px rgba(19, 52, 85, .55); }
-.prefers-still .hero__meta .motion-btn__ic { width: 20px; height: 20px; }
-.prefers-still .hero__meta .motion-btn__ic::before { left: 7.5px; top: 6px; border-width: 4px 0 4px 6.5px; }
-.prefers-still.motion .hero__meta .motion-btn__ic::before { left: 6px; top: 6px; width: 8px; height: 8px; border-width: 0; background: linear-gradient(90deg, #fff 0 3px, transparent 3px 5px, #fff 5px 8px); }
-.prefers-still .motion-note { display: block; }
-.prefers-still.motion .motion-note { visibility: hidden; }
-/* 3D が無いときは、進み具合と説明も出さない */
-html:not(.gl) .assembly, html:not(.gl) .motion-note, html.gl-lost .assembly, html.gl-lost .motion-note { visibility: hidden; }
-
 @media (min-width: 960px) {
   .hero__copy { width: 50%; max-width: 640px; }
   .hero__index { max-width: 100%; }
@@ -58,7 +36,6 @@ html:not(.gl) .assembly, html:not(.gl) .motion-note, html.gl-lost .assembly, htm
 /* 大きな画面: 立体を本文の段の近くに寄せる（画面の右端に離れすぎないように） */
 @media (min-width: 1600px) {
   .hero__stage { left: calc(50% - 40px); right: calc(50% - var(--container) / 2 - 140px); }
-  .hero__meta { right: 140px; }
 }
 @media (min-width: 960px) and (max-width: 1180px) {
   .hero__actions { gap: 12px 10px; }
@@ -75,21 +52,6 @@ html:not(.gl) .assembly, html:not(.gl) .motion-note, html.gl-lost .assembly, htm
   .hero { flex-direction: column; align-items: stretch; min-height: 0; background: radial-gradient(80% 36% at 50% 26%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 72%); }
   .hero__stage { order: -1; position: relative; inset: auto; height: clamp(300px, 84vw, 470px); margin: 34px 0 10px; }
   .hero__in { padding-block: 6px 72px; }
-  /* 進み具合は隠し、「動きを止める」は立体の右下に重ねた 44px の丸いボタンにする（文字は読み上げ用に残す） */
-  .assembly { display: none; }
-  .hero__meta { left: auto; right: max(10px, calc(var(--gutter) - 10px)); bottom: 6px; }
-  .hero__meta .motion-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .86); box-shadow: inset 0 0 0 1px var(--line-2), 0 10px 22px -14px rgba(19, 52, 85, .5); }
-  .hero__meta .motion-btn__ic { width: 20px; height: 20px; }
-  .hero__meta .motion-btn__ic::before { left: 7.5px; top: 6px; border-width: 4px 0 4px 6.5px; }
-  .motion .hero__meta .motion-btn__ic::before { left: 6px; top: 6px; width: 8px; height: 8px; background: linear-gradient(90deg, #fff 0 3px, transparent 3px 5px, #fff 5px 8px); }
-  .hero__meta .motion-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* 「視差効果を減らす」の端末: 立体の下の中央に、文字付きのボタンと説明（再生しても同じ場所・同じ形。余白も変えない） */
-  .prefers-still .hero__stage { margin-bottom: 100px; }
-  .no-webgl.prefers-still .hero__stage { margin-bottom: 10px; } /* WebGL が無い端末ではボタンを出さないので、余白も取らない */
-  .prefers-still .hero__meta { left: 0; right: 0; bottom: -92px; flex-direction: column; gap: 8px; }
-  .prefers-still .hero__meta .motion-btn { width: auto; padding: 0 20px 0 13px; border-radius: var(--r-pill); }
-  .prefers-still .hero__meta .motion-btn__label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  .prefers-still .motion-note { flex-basis: auto; padding-inline: var(--gutter); }
 }
 @media (max-width: 599px) {
   .hero__actions { flex-direction: column; align-items: stretch; }
@@ -97,6 +59,4 @@ html:not(.gl) .assembly, html:not(.gl) .motion-note, html.gl-lost .assembly, htm
   .hero__index { grid-template-columns: 1fr; border-top: 0; margin-top: 30px; }
   .hero__index a, .hero__index a + a { flex-direction: row; align-items: baseline; gap: 14px; padding: 12px 0; border-left: 0; border-top: 1px solid var(--line); }
   .hero__index a:last-child { border-bottom: 1px solid var(--line); }
-  .hero__meta { gap: 10px; }
-  .assembly__bar { width: 40px; }
 }

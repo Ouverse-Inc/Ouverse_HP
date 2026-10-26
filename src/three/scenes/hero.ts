@@ -2,8 +2,8 @@
 
 import * as THREE from 'three';
 import { addReveal, add, baseScene, blob, dial, parallax, rig, type Kit } from '../kit';
-import { PI, activity, clamp, damp, dropMotion, easeOut, smooth } from '../motion';
-import type { SceneApi, SceneHandle } from '../types';
+import { PI, clamp, damp, dropMotion, easeOut, smooth } from '../motion';
+import type { SceneHandle } from '../types';
 
 type Vec3 = [number, number, number];
 
@@ -22,7 +22,7 @@ interface Part {
   H: number;
 }
 
-export function buildHero(kit: Kit, api: SceneApi = {}): SceneHandle {
+export function buildHero(kit: Kit): SceneHandle {
   const { m, g } = kit;
   const gm = kit.heroGlass || m; // dpr 3 のスマホではヒーローだけ本物のガラス
   const { scene } = baseScene(kit, { extent: 2.6, mapSize: kit.shadowHero, floor: false, light: [2.4, 7.4, 3.9], key: 2.5, env: 0.8 });
@@ -64,8 +64,9 @@ export function buildHero(kit: Kit, api: SceneApi = {}): SceneHandle {
   order.forEach((p, i) => { p.delay = 0.2 + i * 0.15 + (p.isAI ? 0.32 : 0); p.H = p.isAI ? 3.0 : 2.6 + p.level * 0.22; });
   const total = order.length, fall = 0.46;
   const doneAt = Y.delay + fall + 0.5;
-  // 完成後のカメラの往復（±0.42 rad・20 秒）は 1 往復だけ。その後はカーソルが乗ったときだけ動く
-  const motion = activity(doneAt + 20);
+  // 金の球が乗るころに 1 回だけ、視点を 0.12 rad 回して戻す（2.2 秒。画面に出てから 5 秒以内に止まる）。
+  // その後はカーソルが乗ったときだけ動く（calm のときは回さない）
+  const swayFrom = doneAt - 0.6, swayDur = 2.2, swayEnd = swayFrom + swayDur;
 
   // 金の球が乗った瞬間に広がる輪
   const ringMat = new THREE.MeshBasicMaterial({ color: '#E9AE2C', transparent: true, opacity: 0, depthWrite: false });
@@ -75,7 +76,7 @@ export function buildHero(kit: Kit, api: SceneApi = {}): SceneHandle {
   const ray = new THREE.Raycaster();
   const meshes = parts.map((p) => p.mesh);
   const tmp = new THREE.Vector2();
-  let t = 0, started = false, landedCount = -1, spin = 0, explode = 0, exTarget = 0, still = false, shadowDrawn = false;
+  let t = 0, started = false, landedCount = -1, explode = 0, exTarget = 0, shadowDrawn = false;
   let hovered: Part | null = null;
 
   function layout() {
@@ -96,7 +97,7 @@ export function buildHero(kit: Kit, api: SceneApi = {}): SceneHandle {
       p.grp.position.z = p.rest.z * (1 + spread);
     }
     if (landed !== landedCount) {
-      landedCount = landed; api.onParts?.(landed, total);
+      landedCount = landed;
       base.light(landed, landed === total);
     }
     const rt = t - (Y.delay + fall);
@@ -109,27 +110,23 @@ export function buildHero(kit: Kit, api: SceneApi = {}): SceneHandle {
     resize(w, h) { cam.st.pad = w < 600 ? 0.9 : 1.04; cam.resize(w, h); },
     start() { started = true; },
     isSettled: () => t >= doneAt,
-    // 完成した形（広がる輪が消えたあと）。カメラは正面の構図に戻す
-    settle() { if (t < doneAt + 0.8) t = doneAt + 0.8; started = true; if (still) { spin = 0; explode = 0; motion.lt = 0; } layout(); s.shadowDirty = true; },
-    setStill(on) { still = on; if (on) { spin = 0; explode = 0; motion.lt = 0; } },
-    // 「動きを再生」を押したとき: はじめから組み上げ直す
-    replay() { t = 0; started = true; spin = 0; motion.lt = 0; motion.act = 1; motion.hold = doneAt + 20; landedCount = -1; parts.forEach((p) => { p.grp.visible = false; }); s.shadowDirty = true; },
+    // 完成した形（広がる輪が消え、視点が正面に戻ったあと）
+    settle() { if (t < swayEnd) t = swayEnd; started = true; layout(); s.shadowDirty = true; },
     update(dt, input) {
       if (started) t += dt;
-      motion.step(t, dt, input);
       // スクロールで章の外へ出ていく間に、部品が段ごとに離れる（分解図）
-      exTarget = still ? 0 : smooth(input.scrollOut * 2.0);
-      explode = still ? 0 : damp(explode, exTarget, 6, dt || 1);
-      if (!still && t > doneAt - 0.4) spin = Math.min(1, spin + dt * 0.5);
-      // calm（「視差効果を減らす」の人が再生したとき）は、カメラを回さない
-      const sway = input.calm ? 0 : Math.sin((motion.lt / 20) * PI * 2) * 0.42 * smooth(spin);
+      // （calm のときは scrollOut が 0 なので離れない）
+      exTarget = smooth(input.scrollOut * 2.0);
+      explode = damp(explode, exTarget, 6, dt || 1);
+      // calm（「視差効果を減らす」の端末）は、カメラを回さない
+      const sway = input.calm ? 0 : Math.sin(PI * smooth((t - swayFrom) / swayDur)) * 0.12;
       cam.st.oAz = sway + explode * 0.32;
       cam.st.oEl = explode * 0.1;
       cam.st.ty = explode * 0.95;   // 広がった分だけ注視点を上げ、距離を引いて枠に収める
       cam.st.zoom = 1 + explode * 0.34;
       for (const p of parts) p.hop += dt;
       // 完成後、カーソルが乗った部品が小さく跳ねる
-      if (input.inside && !input.calm && t > doneAt && !still) {
+      if (input.inside && !input.calm && t > doneAt) {
         tmp.set(input.nx, -input.ny);
         ray.setFromCamera(tmp, cam.camera);
         const hit = ray.intersectObjects(meshes, false)[0];
@@ -144,8 +141,10 @@ export function buildHero(kit: Kit, api: SceneApi = {}): SceneHandle {
       s.shadowDirty = moving || !shadowDrawn;
       if (s.shadowDirty) shadowDrawn = true;
       s.idle = !moving && !input.inside;
-      s.frozen = !moving && motion.act === 0 && spin >= 1 && !input.inside && Math.abs(cam.st.pAz) < 1e-3 && Math.abs(cam.st.pEl) < 1e-3;
-      if (still) cam.place(); else parallax(cam, input, dt || 1, 0.18, 0.05);
+      // 視点を回している間（calm でないとき、swayEnd まで）は止めない
+      const swaying = !input.calm && t < swayEnd;
+      s.frozen = s.idle && !swaying && Math.abs(cam.st.pAz) < 1e-3 && Math.abs(cam.st.pEl) < 1e-3;
+      parallax(cam, input, dt || 1, 0.18, 0.05);
     },
   };
   return s;

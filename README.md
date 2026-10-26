@@ -73,13 +73,13 @@ npx vite preview --port 4173    # build/ を手元で配信して確かめる
 ## ファイルの構成
 
 ```
-index.html                 … <head>。動きの設定と WebGL の有無を、描画の前に html のクラスに入れる
+index.html                 … <head>。「視差効果を減らす」の設定と WebGL の有無を、描画の前に html のクラスに入れる
 src/
   main.tsx                 … 入口。CSS の読み込み順（tokens.css → base.css → 各部品）
   App.tsx                  … ルート
   styles/tokens.css        … CSS 変数（色・文字・余白・角丸・影・動き）
   styles/base.css          … リセット、本文の組版、補助クラス（.wrap .sec .h2 .lead .wb .nw .pc .q .long-text .mono .glass .sr-only）
-  motion/                  … 動きの状態（MotionProvider）、スクロールで文章を出す仕組み（useReveal、.rv）
+  motion/                  … 「視差効果を減らす」の状態（MotionProvider）、スクロールで文章を出す仕組み（useReveal、.rv）
   components/
     layout/                … Layout、SiteHeader、SiteFooter、nav.ts（行き先の一覧）
     ui/                    … 小さな共通部品（下の表）
@@ -111,7 +111,6 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 | `Button` / `ArrowLink` | ボタン（`to` はサイト内、`href` は外部で新しいタブ） / 文字と丸い矢印のリンク |
 | `FigureFrame` | 図の枠（四隅のトンボ、「FIG. 01 説明」） |
 | `Tags` / `Chip` | 白い小さなタグの列 / 紺のチップ |
-| `MotionToggle` / `MotionControl` | 「動きを再生／止める」。3D の無いページでは隠れる / 下層ページの頭の 3D の下に置く「3Dの動きを再生」と説明（「視差効果を減らす」の端末だけに出る） |
 | `Logo` / `Icon` | 文字色で塗るロゴ / 線のアイコン（`arrow`、`external`） |
 | `Contact` | お問い合わせの面。`id="contact"` を持つので 1 ページに 1 つ |
 
@@ -124,17 +123,19 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 - three.js は、WebGL が使えることを確かめてから dynamic import（必要になったときに別ファイルを読む方法）で読みます。ビルドでは `stage-*.js` に分かれ、最初の JS には入りません。
 - 3D を使うページは `<StageProvider>` で包み、`<StageView scene="…" />` を置きます。WebGL の描画の窓口はページに 1 つです。主役の 3D に `primary` を付けます（1 ページに 1 つ）。
 - トップページだけは、`main.tsx` で React の描画と並行して `stage-*.js` を読み始めます（条件は `pathname === '/'`）。
-- 「視差効果を減らす」（OS の設定 `prefers-reduced-motion: reduce`）がオンのとき: 3D は完成形を 1 枚描いて止め、文字の出現の動きも付けません。「3Dの動きを再生」を押すと、その人だけ動きます（`sessionStorage` の `ouverse:motion`。同じタブの中で続く）。
+- 3D の場面の中の動き（部品の組み上げ、金の球、サービス・取り組みのモデル、地形の光の筋）は、どの端末でも付けます。動きを止める・再生するボタンはありません（依頼主の指示、2026-10-26）。
+- 「視差効果を減らす」（OS の設定 `prefers-reduced-motion: reduce`）がオンのときに付けないもの: スクロール・マウスに連動する動き（ヒーローの視差と分解図、地形のカメラ、視点の回転）、マウスを乗せたときに位置が動く演出、ページ内のなめらかなスクロール、文字の出現の動き（文字は最初から見える）。
+- 動きは登場が済んだら止まります。自動で動くもの（組み上げ、そのあとの視点の回転、浮遊、地形の光の筋、/identity の循環の図）は、画面に出てから 5 秒以内に目に見える動きを終えます（止めるボタンが無いので、WCAG 2.2.2 に当たらないようにするため）。カーソルが乗ったときだけ、また動きます。
 - WebGL が使えない・5 秒たっても始まらない・途中で失われたとき: `public/stills/*.webp` の静止画を出します。
-- `index.html` の小さなスクリプトと `src/motion/motionPrefs.ts` は同じ規則を持ちます。変えるときは両方を直します。
+- `index.html` の小さなスクリプトと `src/motion/MotionProvider.tsx` は同じ規則（`html.motion` / `html.prefers-still`）を持ちます。変えるときは両方を直します。
 - 主スレッドを長く止めないように、3D の立ち上げは別々のタスクに分けています（レンダラーを作る → 共通の環境光を焼く → 金の環境光を焼く → シーンを足す）。各シーンは、シェーダーの準備（`compileAsync`）が済んでから描きます。
 - 画面に出ていない領域（先読みの余白に入っただけの領域も）は描きません。ページを移ると、ステージを `dispose()` して WebGL の文脈を手放します（three.js が全体で共有する DFG LUT も解放し、前のレンダラーがメモリに残らないようにしている）。
 
 シーンを足すとき:
 
-1. `src/three/scenes/` に `buildXxx(kit, api)` を書く。
+1. `src/three/scenes/` に `buildXxx(kit)` を書く。
 2. `src/three/types.ts` の `SceneKind` に名前を足し、`src/three/scenes/index.ts` の `BUILDERS` に登録する。
-3. 静止画を `public/stills/<名前>.webp` に書き出す。Playwright で「視差効果を減らす」の画面を実際の GPU で開き、完成形の canvas を `toDataURL('image/webp')` で読む。手順は `design-proposals/_research/implementation-notes.md` の 8.5。アプリの中に書き出し用の仕組みは入れない。
+3. 静止画を `public/stills/<名前>.webp` に書き出す。Playwright で「視差効果を減らす」の画面（カメラが正面で止まる）を実際の GPU で開き、組み上げが済んでから canvas を `toDataURL('image/webp')` で読む。手順は `design-proposals/_research/implementation-notes.md` の 8.5。アプリの中に書き出し用の仕組みは入れない。
 
 ---
 

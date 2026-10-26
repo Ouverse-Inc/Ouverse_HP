@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { Contact } from '../components/sections/Contact';
@@ -6,7 +6,6 @@ import { StageProvider } from '../components/stage/StageProvider';
 import { StageView } from '../components/stage/StageView';
 import { Icon } from '../components/ui/Icon';
 import { Logo } from '../components/ui/Logo';
-import { MotionControl } from '../components/ui/MotionToggle';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SectionHead } from '../components/ui/SectionHead';
 import '../components/ui/FigureFrame.css';
@@ -37,40 +36,8 @@ export default function IdentityPage() {
   );
 }
 
-/**
- * ページの頭の 3D: 紀の川の谷を橋本市の上から見下ろす（スクロールでは動かさない）。
- * 地図の札（和歌山県橋本市）は 3D から印の位置を受け取る。枠の幅と札の幅は大きさが変わったときだけ測る。
- */
+/** ページの頭の 3D: 紀の川の谷を橋本市の上から見下ろす（スクロールでは動かさない） */
 function HeadMap() {
-  const pinRef = useRef<HTMLDivElement>(null);
-  const size = useRef({ w: 0, tag: 0 });
-  const written = useRef<{ x?: string; y?: string; on?: boolean; flip?: boolean }>({});
-
-  useEffect(() => {
-    const el = pinRef.current, host = el?.parentElement, tag = el?.querySelector<HTMLElement>('.idn-pin__tag');
-    if (!el || !host || !tag) return;
-    const measure = () => { size.current = { w: host.clientWidth, tag: tag.offsetWidth }; };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(host); ro.observe(tag);
-    return () => ro.disconnect();
-  }, []);
-
-  const onPin = useCallback((x: number, y: number, visible: boolean) => {
-    const el = pinRef.current;
-    if (!el) return;
-    const { w, tag } = size.current;
-    // 右に入りきらないときは、札を線の左側に出す。どちらにも入らないときは出さない
-    const flip = x - 10 + tag > w - 12;
-    const on = visible && w > 0 && (flip ? x + 10 - tag >= 12 : true);
-    const c = written.current;
-    const xs = x.toFixed(1), ys = y.toFixed(1);
-    if (xs !== c.x) { c.x = xs; el.style.setProperty('--x', `${xs}px`); }
-    if (ys !== c.y) { c.y = ys; el.style.setProperty('--y', `${ys}px`); }
-    if (flip !== c.flip) { c.flip = flip; el.classList.toggle('is-flip', flip); }
-    if (on !== c.on) { c.on = on; el.classList.toggle('is-on', on); }
-  }, []);
-
   return (
     <div className="idn-head">
       <StageView
@@ -79,17 +46,8 @@ function HeadMap() {
         className="fig crop idn-map"
         still="/stills/terrain-top.webp"
         label="線と等高線で描いた山並みと川の谷を、上から見下ろした図。谷に沿って青い線が通り、和歌山県橋本市の位置に金色の印がある（地形はイメージ）"
-        onPin={onPin}
-      >
-        <div className="idn-pin" ref={pinRef} aria-hidden="true">
-          <span className="idn-pin__halo" />
-          <span className="idn-pin__line" />
-          <span className="idn-pin__tag"><b>和歌山県橋本市</b><span className="mono">34.32°N  135.60°E</span></span>
-        </div>
-      </StageView>
+      />
       <p className="idn-cap" aria-hidden="true"><span className="mono">FIG. 01</span>紀の川の谷（地形はイメージです）</p>
-      {/* 「視差効果を減らす」の端末だけに出す（止まっている理由と、その人だけ再生する入口） */}
-      <MotionControl />
     </div>
   );
 }
@@ -131,11 +89,11 @@ function Mvv() {
 
 /** 円周上の 3 つの点（角度は度。-90 が真上、時計回り） */
 const CYCLE = [
-  { a: -90, label: '企業が育ち', delay: '8s' },
-  { a: 30, label: '人が育ち', delay: '2s' },
-  { a: 150, label: '街が元気になる', delay: '5s' },
+  { a: -90, label: '企業が育ち', delay: '4s' },
+  { a: 30, label: '人が育ち', delay: '1s' },
+  { a: 150, label: '街が元気になる', delay: '2.5s' },
 ];
-/** 金の点が止まる位置（企業が育ち と 1 つ目の矢じりの間）。9 秒で 1 周するので、点に届く時刻は上の delay */
+/** 金の点が止まる位置（企業が育ち と 1 つ目の矢じりの間）。4.5 秒で 1 周する（1 秒に 80 度）ので、点に届く時刻は上の delay */
 const DOT_A = -50;
 const R = 30; // 円の半径（図の幅に対する %）
 const pos = (a: number, r = R) => ({ x: 50 + r * Math.cos((a * Math.PI) / 180), y: 50 + r * Math.sin((a * Math.PI) / 180) });

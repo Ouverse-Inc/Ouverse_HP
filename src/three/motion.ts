@@ -39,8 +39,9 @@ export interface Activity {
 }
 
 /**
- * 登場のあとに続く動き（回る・浮かぶ・流れる）は、hold 秒を過ぎたらゆっくり止める。
+ * 登場のあとに続く動き（回る・浮かぶ・流れる）は、hold 秒を過ぎたらゆっくり止める（約 1 秒でほぼ止まり、約 1.8 秒で 0 になる）。
  * カーソルが乗っている間だけ再開する（本文の横で動き続けないように）。
+ * 止めるボタンは無いので、目に見える動きが画面に出てから 5 秒以内に終わるように hold を決める（WCAG 2.2.2。hold は 3 秒前後にする）。
  */
 export function activity(hold: number): Activity {
   let was = false;
@@ -50,8 +51,9 @@ export function activity(hold: number): Activity {
       const hover = input.inside && !input.calm;
       a.entered = hover && !was; was = hover;
       const want = t < a.hold || hover ? 1 : 0;
-      a.act = damp(a.act, want, want ? 4 : 1.4, dt);
-      if (!want && a.act < 0.003) a.act = 0;
+      a.act = damp(a.act, want, want ? 4 : 2.2, dt);
+      // 0.02 を下回ったら 0 にする（ここから先の動きは目に見えないので、早く止めて描き直しを減らす）
+      if (!want && a.act < 0.02) a.act = 0;
       a.lt += dt * a.act;
       return a.act;
     },

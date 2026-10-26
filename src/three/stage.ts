@@ -16,14 +16,13 @@ import * as THREE from 'three';
 import { createKit, getReveal } from './kit';
 import { clamp } from './motion';
 import { BUILDERS } from './scenes';
-import type { SceneApi, SceneHandle, SceneKind, Stage, StageInput, StageOptions, StageView, ViewOptions } from './types';
+import type { SceneHandle, SceneKind, Stage, StageInput, StageOptions, StageView, ViewOptions } from './types';
 
 interface View extends StageView {
   host: HTMLElement;
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D | null;
   s: SceneHandle | null;
-  api: SceneApi;
   cap?: number;
   track: HTMLElement;
   prewarm: boolean;
@@ -55,7 +54,7 @@ interface View extends StageView {
   removed?: boolean;
 }
 
-export function createStage({ dprCap = 1.75, reducedMotion = false, low = false, scrollLinked = true, heroTransmission = false, onContextLost }: StageOptions = {}): Stage | null {
+export function createStage({ dprCap = 1.75, low = false, scrollLinked = true, heroTransmission = false, onContextLost }: StageOptions = {}): Stage | null {
   const glCanvas = document.createElement('canvas'); // 画面には出さない
   glCanvas.width = glCanvas.height = 2;
   let renderer: THREE.WebGLRenderer;
@@ -89,7 +88,7 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
   const views: View[] = [];
   const pointer = { x: -1, y: -1, active: false };
   let raf = 0, last = 0, quality = 1, slow = 0, running = false, disposed = false;
-  let still = reducedMotion, linked = scrollLinked, glW = 2, glH = 2;
+  let linked = scrollLinked, glW = 2, glH = 2;
   let rectsDirty = true;
   const minQuality = soft ? 0.8 : 0.65;
 
@@ -118,7 +117,7 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
     gateHolder = v; buildGate = false;
     clearTimeout(gateTimer);
     // 組み上げが始まらないとき（ページの途中から開いたなど）でも、いつかは開く
-    gateTimer = window.setTimeout(openBuildGate, still ? 900 : 8000);
+    gateTimer = window.setTimeout(openBuildGate, 8000);
   }
   function checkGate(v: View) {
     if (buildGate || v !== gateHolder || !v.s) return;
@@ -132,9 +131,8 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
   /* ---- シーンを作る（遅延） ---- */
   function build(v: View) {
     if (v.s || v.removed) return v.s;
-    const s = BUILDERS[v.kind](kit, v.api);
+    const s = BUILDERS[v.kind](kit);
     v.s = s;
-    s.setStill?.(still);
     size(v);
     // シェーダーの準備（KHR_parallel_shader_compile があれば主スレッドを止めずに進む）。済むまでは描かない
     v.compiled = false;
@@ -144,7 +142,7 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
       const go = () => {
         if (v.ready || v.removed) return;
         v.ready = true;
-        if (v.visible && !v.started && !still) { v.started = true; s.start(); }
+        if (v.visible && !v.started) { v.started = true; s.start(); }
         wake();
       };
       prog.then(() => { warm(v); go(); });
@@ -155,9 +153,8 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
   }
   // 全部の部品を出した状態で 1 回だけ描いておく（画面には写さない）。ガラスの裏の描画用の画像と影の準備が、
   // 最初に部品が現れた瞬間に走って動きが止まるのを防ぐ
-  // 止めているとき（still）は要らない（完成した形を drawWhenReady で 1 回描くので、同じ準備がそこで済む）
   function warm(v: View) {
-    if (!v.s || v.live || !v.w || v.removed || disposed || still) return;
+    if (!v.s || v.live || !v.w || v.removed || disposed) return;
     const hidden: THREE.Object3D[] = [];
     v.s.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
     renderer.shadowMap.needsUpdate = true;
@@ -198,7 +195,6 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
     const s = v.s;
     if (!s) return;
     if (v.visible && v.pendingSize) size(v);
-    if (v.visible && still) { v.started = true; v.ready = true; s.start(); s.settle(); drawWhenReady(v); return; }
     if (v.visible && !v.started && v.ready !== false) { v.started = true; s.start(); }
     // 画面外に出たら止める。登場の途中なら完成した形にしておく
     if (!v.visible && was && !s.isSettled()) { s.settle(); drawWhenReady(v); }
@@ -270,16 +266,18 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
   function input(v: View): StageInput {
     const r = v.rect || v.canvas.getBoundingClientRect();
     const sr = v.trackRect || r;
-    const inside = pointer.active && pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom;
+    // 「視差効果を減らす」の端末（calm）ではカーソルに反応する動きを付けないので、領域の中にあっても false にする
+    // （止まった領域を、カーソルが乗っている間も描き直さないように）
+    const inside = linked && pointer.active && pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom;
     const vh = window.innerHeight || 1;
     return {
       inside,
       calm: !linked,
       nx: inside ? ((pointer.x - r.left) / r.width) * 2 - 1 : 0,
       ny: inside ? ((pointer.y - r.top) / r.height) * 2 - 1 : 0,
-      // スクロールに連動する値（「視差効果を減らす」の人が動きを再生したときは 0 のまま）
+      // スクロールに連動する値（「視差効果を減らす」の端末では 0 のまま。止まった領域をスクロールのたびに描き直さないように）
       scrollOut: linked ? clamp(-sr.top / (vh * 0.9), 0, 1) : 0,
-      progress: clamp((vh - sr.top) / (sr.height + vh), 0, 1),
+      progress: linked ? clamp((vh - sr.top) / (sr.height + vh), 0, 1) : 0,
     };
   }
   function draw(v: View) {
@@ -314,7 +312,7 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
 
   function tick(now: number) {
     raf = 0;
-    if (document.hidden || still || disposed) { last = 0; return; }
+    if (document.hidden || disposed) { last = 0; return; }
     // 画面に出ている立体がどれもゆっくり動くだけなら 30fps に落とす（画面外の領域は描かないので数えない）
     if (last && now - last < 1000 / 32 && views.every((v) => !v.visible || !v.s || !onScreen(v) || v.s.idle || v.s.frozen)) { raf = requestAnimationFrame(tick); return; }
     const dt = last ? Math.min(0.4, (now - last) / 1000) : 1 / 60;
@@ -343,7 +341,7 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
     }
     if (any) raf = requestAnimationFrame(tick); else last = 0; // 全部止まっていればループも止める（スクロール・マウスで再開）
   }
-  function wake() { if (running && !raf && !still && !document.hidden && !disposed) raf = requestAnimationFrame(tick); }
+  function wake() { if (running && !raf && !document.hidden && !disposed) raf = requestAnimationFrame(tick); }
 
   // 速いスクロールで通り過ぎた領域は、完成した形を 1 回だけ描いておく
   let skipRaf = 0, maxY = 0;
@@ -396,13 +394,13 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
 
   const stage: Stage = {
     prepared,
-    // host: 領域の要素（中に canvas がある）。api: シーンから知らせる値。opt.track: 進み具合を測る要素（既定は canvas）
-    add(host, kind: SceneKind, api = {}, opt: ViewOptions = {}) {
+    // host: 領域の要素（中に canvas がある）。opt.track: 進み具合を測る要素（既定は canvas）
+    add(host, kind: SceneKind, opt: ViewOptions = {}) {
       if (disposed) return null;
       const canvas = host.querySelector('canvas');
       if (!canvas || !BUILDERS[kind]) return null;
       const v: View = {
-        host, kind, canvas, ctx: canvas.getContext('2d'), s: null, api, cap: opt.cap, track: opt.track || canvas,
+        host, kind, canvas, ctx: canvas.getContext('2d'), s: null, cap: opt.cap, track: opt.track || canvas,
         prewarm: !!opt.prewarm, visible: false, started: false, live: false, w: 0, h: 0,
       };
       views.push(v);
@@ -424,24 +422,7 @@ export function createStage({ dprCap = 1.75, reducedMotion = false, low = false,
     },
     start() { running = true; wake(); },
     stop() { running = false; cancelAnimationFrame(raf); raf = 0; },
-    // 「視差効果を減らす」/「動きを再生」の切り替え
-    setReducedMotion(on) {
-      if (on === still || disposed) return;
-      still = on;
-      views.forEach((v) => v.s?.setStill?.(still));
-      if (still) {
-        cancelAnimationFrame(raf); raf = 0;
-        views.forEach((v) => {
-          if (!v.s) return;
-          if (v.visible || v.started) { v.started = true; v.ready = true; v.s.settle(); }
-          if (v.visible) drawWhenReady(v);
-        });
-      } else {
-        views.forEach((v) => { if (v.visible && v.s?.replay) v.s.replay(); });
-        last = 0; wake();
-      }
-    },
-    // スクロールに連動する動き（ヒーローの分解図・地形のカメラ）を使うか
+    // スクロール・マウスに連動する動き（ヒーローの分解図・地形のカメラ・視点の回転）を使うか（OS の「視差効果を減らす」を途中で変えたとき）
     setScrollLinked(on) { linked = on; rectsDirty = true; wake(); },
     // GPU の資源とイベントをすべて解放する。StrictMode で 2 回作られても、WebGL の文脈が残らないようにする
     dispose() {

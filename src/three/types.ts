@@ -7,25 +7,17 @@ export type SceneKind = 'hero' | 'data' | 'flow' | 'path' | 'terrain' | 'chat' |
 
 /** 各領域に毎フレーム渡す値 */
 export interface StageInput {
-  /** カーソルが領域の中にある */
+  /** カーソルが領域の中にある（calm のときは、いつも false） */
   inside: boolean;
-  /** 「視差効果を減らす」の人が動きを再生したとき。場面の中の動きだけにし、視点の回転などは止める */
+  /** OS の「視差効果を減らす」がオン。場面の中の動き（組み上げなど）は付け、視点の回転・スクロールとマウスに連動する動きは付けない */
   calm: boolean;
   /** カーソルの位置（-1〜1） */
   nx: number;
   ny: number;
   /** 章が画面の上へ抜けた割合（0〜1）。calm のときは 0 */
   scrollOut: number;
-  /** 章の通過の割合（0〜1） */
+  /** 章の通過の割合（0〜1）。calm のときは 0 */
   progress: number;
-}
-
-/** シーンから React 側へ知らせる値 */
-export interface SceneApi {
-  /** ヒーロー: 乗った部品の数 */
-  onParts?(landed: number, total: number): void;
-  /** 地形: 橋本市の印の位置（領域の左上からの px）と、画面に出してよいか */
-  onPin?(x: number, y: number, visible: boolean): void;
 }
 
 /** どのシーンも返す形 */
@@ -45,10 +37,6 @@ export interface SceneHandle {
   frozen?: boolean;
   /** 影を描き直す */
   shadowDirty?: boolean;
-  /** 「視差効果を減らす」: カメラを正面に戻し、揺れ・分解図を止める */
-  setStill?(on: boolean): void;
-  /** 「動きを再生」を押したとき、はじめから組み直す */
-  replay?(): void;
 }
 
 export interface ViewOptions {
@@ -66,11 +54,10 @@ export interface ViewOptions {
 
 export interface StageOptions {
   dprCap?: number;
-  /** 「視差効果を減らす」（または利用者が止めた）。ループを回さず、完成形を 1 枚だけ描く */
-  reducedMotion?: boolean;
   /** スマホ・タッチ端末（軽いガラス、細かさを下げる） */
   low?: boolean;
-  /** スクロールに連動する動き（ヒーローの分解図、地形のカメラ）を使う */
+  /** スクロール・マウスに連動する動き（ヒーローの分解図、地形のカメラ、視点の回転）を使う。
+      false（「視差効果を減らす」）のときは input.calm になる */
   scrollLinked?: boolean;
   /** dpr 3 のスマホで、ヒーローだけ本物のガラスにする */
   heroTransmission?: boolean;
@@ -85,11 +72,10 @@ export interface StageView {
 export interface Stage {
   /** 共通の材料の準備（金の環境光）が済んだ。シーンを足すのはこの後にする（createStage と別のタスクにするため） */
   prepared: Promise<void>;
-  add(host: HTMLElement, kind: SceneKind, api?: SceneApi, opt?: ViewOptions): StageView | null;
+  add(host: HTMLElement, kind: SceneKind, opt?: ViewOptions): StageView | null;
   remove(view: StageView): void;
   start(): void;
   stop(): void;
-  setReducedMotion(on: boolean): void;
   setScrollLinked(on: boolean): void;
   dispose(): void;
 }

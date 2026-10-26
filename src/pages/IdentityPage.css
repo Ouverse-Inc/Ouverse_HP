@@ -21,27 +21,6 @@
 .idn-cap { display: flex; gap: 12px; align-items: baseline; margin-top: 12px; font-size: var(--fs-note); color: var(--ink-3); letter-spacing: .08em; line-height: 1.4; }
 .idn-cap .mono { font-size: 11px; color: var(--ink); letter-spacing: .12em; }
 
-/* 地図の札（橋本市）。位置は 3D から受け取る（--x, --y）。見えないときは visibility: hidden */
-.idn-pin { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; transform: translate3d(var(--x, -999px), var(--y, -999px), 0); opacity: 0; visibility: hidden; transition: opacity .5s var(--ease-out), visibility 0s linear .5s; }
-.idn-pin.is-on { opacity: 1; visibility: visible; transition: opacity .5s var(--ease-out), visibility 0s; }
-.idn-pin__line { position: absolute; left: -.5px; bottom: 7px; width: 1px; height: 40px; background: var(--ink); }
-.idn-pin__halo { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(233, 174, 44, .6), 0 0 0 6px rgba(233, 174, 44, .16); }
-.idn-pin__halo::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1px rgba(233, 174, 44, .7); opacity: 0; }
-.idn-pin__tag { position: absolute; left: -10px; bottom: 47px; display: grid; gap: 2px; padding: 8px 13px; border-radius: 14px; white-space: nowrap; background: rgba(255, 255, 255, .94); box-shadow: var(--sh-glass); }
-.idn-pin__tag b { font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: .08em; line-height: 1.4; }
-.idn-pin__tag .mono { font-size: 10.5px; color: var(--ink-3); letter-spacing: .06em; line-height: 1.4; white-space: pre; }
-.idn-pin.is-flip .idn-pin__tag { left: auto; right: -10px; }
-html:not(.gl) .idn-pin, html.gl-lost .idn-pin { visibility: hidden; }
-/* 印の輪が 3 回だけ広がる（動きのある端末だけ） */
-html.motion:not(.prefers-still) .idn-pin.is-on .idn-pin__halo::after { animation: idn-halo 2.4s var(--ease-out) .2s 3; }
-@keyframes idn-halo {
-  0% { transform: scale(.4); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: scale(2.6); opacity: 0; }
-}
-
-/* 「3Dの動きを再生」は <MotionControl />（MotionToggle.css の .motion-ctl。/ai-future と同じ組み方） */
-
 /* ---- 01 私たちの考え（MVV）: 英語の小さなラベル → 日本語の大きな文 → 本文 ---- */
 .mvv { border-top: 1px solid var(--line-2); }
 .mvv__row { display: grid; gap: 18px; padding-block: clamp(36px, 4.6vw, 64px); border-bottom: 1px solid var(--line); }
@@ -49,8 +28,8 @@ html.motion:not(.prefers-still) .idn-pin.is-on .idn-pin__halo::after { animation
 .mvv__key::after { content: ""; width: 28px; height: 1px; background: var(--line-2); }
 .mvv__title { font-size: var(--fs-statement); line-height: 1.62; letter-spacing: .04em; }
 .mvv__title em { font-style: normal; background: linear-gradient(transparent 62%, var(--gold-soft) 62% 92%, transparent 92%); }
-html.motion:not(.prefers-still) .mvv__title em { background-size: 0% 100%; background-repeat: no-repeat; transition: background-size 1.1s var(--ease-out) .45s; }
-html.motion:not(.prefers-still) .mvv__row.is-in .mvv__title em { background-size: 100% 100%; }
+html.motion .mvv__title em { background-size: 0% 100%; background-repeat: no-repeat; transition: background-size 1.1s var(--ease-out) .45s; }
+html.motion .mvv__row.is-in .mvv__title em { background-size: 100% 100%; }
 .mvv__text { max-width: 34em; }
 
 /* バリュー: 日本語（太字・大）＋英語（等幅・小）。AI の行だけ金の点 */
@@ -103,13 +82,13 @@ html.motion:not(.prefers-still) .mvv__row.is-in .mvv__title em { background-size
 .cycle__core::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); }
 .cycle__logo { position: relative; height: 38px; color: var(--ink); }
 
-/* 動き: 金の点が円を 2 周して止まる。点が通ると、その場所の輪が金に光る（動きのある端末で、図が画面に入ったときだけ） */
-html.motion:not(.prefers-still) .cycle.is-in .cycle__spin { animation: idn-orbit 9s linear .2s 2; }
-html.motion:not(.prefers-still) .cycle.is-in .cycle__pt { animation: idn-ping 9s linear 2; animation-delay: calc(var(--ping) + .2s); }
+/* 動き: 金の点が円を 1 周（4.5 秒）して止まる。点が通ると、その場所の輪が金に光る（動きのある端末で、図が画面に入ったときだけ）。
+   止めるボタンは無いので、画面に入ってから 5 秒以内に終える（WCAG 2.2.2） */
+html.motion .cycle.is-in .cycle__spin { animation: idn-orbit 4.5s linear .2s 1; }
+html.motion .cycle.is-in .cycle__pt { animation: idn-ping .7s linear 1; animation-delay: calc(var(--ping) + .2s); }
 @keyframes idn-orbit { to { transform: rotate(360deg); } }
 @keyframes idn-ping {
   0% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 7px rgba(233, 174, 44, .24); }
-  14% { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 0 rgba(233, 174, 44, 0); }
   100% { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 0 rgba(233, 174, 44, 0); }
 }
 

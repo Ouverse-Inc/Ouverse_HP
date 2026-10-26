@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom';
 import { Phrases } from '../legal/JpText';
 import { Logo } from '../ui/Logo';
-import { MotionToggle } from '../ui/MotionToggle';
 import { CONTACT_FORM_URL, CONTACT_PATH, READS, SECTIONS } from './nav';
 import './SiteFooter.css';
 
 const [about, service, approach, company] = SECTIONS;
 
-/** フッター（暗い面はここだけ）。リンク、/privacy、/security、「動きを止める／再生」、コピーライト */
+/** フッター（暗い面はここだけ）。リンク、/privacy、/security、コピーライト */
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -48,8 +47,6 @@ export function SiteFooter() {
           <ul className="ftr__legal">
             <li><Link to="/privacy">プライバシーポリシー</Link></li>
             <li><Link to="/security">セキュリティポリシー</Link></li>
-            {/* 下まで読んだ人がページの上に戻らなくても動きを止められるように（WCAG 2.2.2） */}
-            <li><MotionToggle /></li>
           </ul>
           <p>© 2025 株式会社オウバース. All rights reserved.</p>
         </div>

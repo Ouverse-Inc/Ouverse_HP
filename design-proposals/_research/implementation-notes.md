@@ -25,9 +25,9 @@ src/
   App.tsx                     … ルート。新しいデザインのページは <Route element={<Layout />}> の中に置く
   styles/tokens.css           … CSS 変数（色・文字・余白・角丸・影・動き）
   styles/base.css             … リセット、本文の組版、補助クラス（.wb .nw .pc .q .long-text .mono .glass .sec .h2 .lead）
-  motion/                     … 動きの状態（MotionProvider）、文字の出現（useReveal、motion.css）
+  motion/                     … 「視差効果を減らす」の状態（MotionProvider）、文字の出現（useReveal、motion.css）
   components/layout/          … Layout、SiteHeader、SiteFooter、nav.ts（行き先の一覧）
-  components/ui/              … Logo、Button / ArrowLink、SectionLabel / DotTitle、SectionHead、PageHeader、FigureFrame、Tags / Chip、MotionToggle、Icon
+  components/ui/              … Logo、Button / ArrowLink、SectionLabel / DotTitle、SectionHead、PageHeader、FigureFrame、Tags / Chip、Icon
   components/sections/        … Contact（お問い合わせの面。トップと下層で共通）
   components/stage/           … StageProvider、StageView、loadStage、webgl（3D を React から使う部品）
   three/                      … three.js 側（stage.ts、kit.ts、scenes/）。React からは型だけ import する
@@ -94,7 +94,6 @@ export default function IdentityPage() {
 | `PageHeader` | `components/ui/PageHeader.tsx` | 下層ページの頭（5 章） |
 | `FigureFrame` | `components/ui/FigureFrame.tsx` | 図版の枠（四隅のトンボ、点の地、下に「FIG. 01 説明」）。中身は `StageView`。キャプションは枠の下 28px にはみ出すので、下に余白を取る |
 | `Tags` / `Chip` | `components/ui/Tags.tsx` | 白い小さなタグの列 / 紺のチップ |
-| `MotionToggle` | `components/ui/MotionToggle.tsx` | 「動きを再生／止める」。フッターには Layout が置く。3D の無いページでは自動で隠れる |
 | `Logo` | `components/ui/Logo.tsx` | 文字色で塗るロゴ。`label` を渡すと画像として読み上げる |
 | `Icon` | `components/ui/Icon.tsx` | `arrow` / `external` の線のアイコン |
 | `Contact` | `components/sections/Contact.tsx` | お問い合わせの面。`no` で章の番号を変える。`id="contact"` を持つので、1 ページに 1 つ |
@@ -181,51 +180,50 @@ export default function IdentityPage() {
 |---|---|
 | `scene` | シーンの名前（`src/three/types.ts` の `SceneKind`） |
 | `label` | 読み上げ用の説明。図の中身をそのまま書く |
-| `labelOn` | 説明を付ける場所。中にボタンを置くときは `'canvas'` |
 | `still` | WebGL が無いときの静止画（`/stills/xxx.webp`） |
 | `className` / `style` | 領域の位置と大きさは使う側の CSS で決める（`.stage` の詳細度は 0） |
 | `primary` | ページの主役。最初に作り、組み上がるまでほかのシーンを作らない。1 ページに 1 つ |
 | `track` | 進み具合（スクロール）を測る要素の ref。既定は canvas |
 | `cap` | devicePixelRatio の上限（地形は 1.25） |
-| `onParts` / `onPin` | シーンから受け取る値（ヒーローの部品の数、地形の印の位置） |
-| `children` | 領域の上に重ねる要素（キャプション、札など）。`aria-hidden` にする |
+| `children` | 領域の上に重ねる要素（キャプションなど）。`aria-hidden` にする。領域には `role="img"` と `label` が付くので、ボタンなどの操作部品は入れない |
 
 ### 8.3 新しいシーンを足す
 
-1. `src/three/scenes/` に `buildXxx(kit, api): SceneHandle` を書く。形と材料は `kit.m`（porcelain / navy / cobalt / metal / gold / glass / glassBlue / frost / tick）と `kit.g` を使う。共通の部品は `baseScene`、`rig`、`add`、`dial`、`blob`、`parallax`、`addReveal`（`kit.ts`）、動きは `dropMotion`、`activity`、`damp`（`motion.ts`）。
+1. `src/three/scenes/` に `buildXxx(kit): SceneHandle` を書く。形と材料は `kit.m`（porcelain / navy / cobalt / metal / gold / glass / glassBlue / frost / tick）と `kit.g` を使う。共通の部品は `baseScene`、`rig`、`add`、`dial`、`blob`、`parallax`、`addReveal`（`kit.ts`）、動きは `dropMotion`、`activity`、`damp`（`motion.ts`）。
 2. `src/three/types.ts` の `SceneKind` に名前を足し、`src/three/scenes/index.ts` の `BUILDERS` に登録する。
 3. `SceneHandle` の約束を守る。
    - `start()`（登場を始める）、`settle()`（登場を飛ばして完成形にする）、`isSettled()`、`update(dt, input)`、`resize(w, h)`。
    - ループする動き（回る・浮かぶ・流れる）は `activity(hold)` で hold 秒のあとに止める。カーソルが乗ったときだけ動かす。
+   - 自動で動くもの（登場、そのあとの回転・浮遊・光の筋）は、画面に出てから 5 秒以内に目に見える動きを終える（WCAG 2.2.2。止めるボタンが無いため）。`activity` は hold のあと約 1 秒でほぼ止まり、約 1.8 秒で 0 になるので、hold は 3 秒前後にする。
    - 止まったら `frozen = true`、ゆっくり動くだけなら `idle = true` にする。ステージはこれを見て描画とループを止める。
-   - `input.calm` のとき（「視差効果を減らす」の人が再生したとき）は、マウス・スクロールに連動する動きを付けない。
-   - `setStill(on)` があれば、正面の構図に戻す。`replay()` があれば、「動きを再生」で組み直す。
+   - 組み上げなどの場面の中の動きは、どの端末でも付ける。
+   - `input.calm` のとき（OS の「視差効果を減らす」がオン）は、マウス・スクロールに連動する動きと、視点の回転・揺れを付けない。視点が動かないなら、組み上がった時点で `frozen = true` にしてよい。
 4. 静止画を `public/stills/<名前>.webp` に書き出す（8.5）。
 
 DESIGN.md の案: `/ai-future` はヒーローの縮小版（積み上がった部品に金の球）、`/identity` は地形を真上から見た構図で固定し、橋本市の印だけを光らせる。地形のシーン（`terrain.ts`）は今はトップ用の 1 つだけなので、構図を変えるときは別の `SceneKind` を足す。
 
 ### 8.4 「視差効果を減らす」と WebGL が無いとき
 
-- 「視差効果を減らす」（OS の設定。依頼主の Mac はオン）: 描画のループを回さず、領域が画面に入ったときに完成形を 1 枚だけ描く。ステージの中で処理するので、シーン側は `settle()` と `setStill()` を正しく書くだけでよい。
-- 「3Dの動きを再生」（`MotionToggle`）を押すと、その人だけ動く。状態は `sessionStorage`（`ouverse:motion`）に入り、同じタブでは再読み込みしても続く。
+- 3D の場面の中の動き（組み上げ、金の球、サービス・取り組みのモデル、地形の光の筋）は、「視差効果を減らす」の端末でも付ける。動きを止める・再生するボタンは無い（依頼主の指示、2026-10-26。前は「視差効果を減らす」の端末では完成形を 1 枚だけ描き、「3Dの動きを再生」を押した人だけ動かしていた）。
+- 「視差効果を減らす」（OS の設定。依頼主の Mac はオン）の端末では、ステージを `scrollLinked: false` で作る。シーンには `input.calm = true`、`scrollOut = 0` が渡り、スクロール・マウスに連動する動き（ヒーローの視差と分解図、地形のカメラ、視点の回転・揺れ）は付かない。途中で OS の設定を変えたときは `setScrollLinked()` で切り替える。
+- 動きは登場が済んだら止まる（`activity(hold)`、`frozen`）。地形の光の筋も、トップと /identity のどちらも 3 秒流れてから止まる。自動で動くものは、どれも画面に出てから 5 秒以内に目に見える動きを終える（止めるボタンが無いので、WCAG 2.2.2 の「5 秒を超えて動くものは止められること」に当たらないようにする）。カーソルが乗ったときだけ、また動く（「視差効果を減らす」の端末では動かない）。
 - WebGL が無い・5 秒たっても 3D が始まらない・途中で文脈が失われた: `html.no-gl` / `html.gl-lost` が付き、各領域に `still` の画像が出る。画像はこのときだけ読み込む。
 - html に付くクラスの一覧:
 
 | クラス | 意味 | 付ける場所 |
 |---|---|---|
 | `js` | JS が動く | index.html の `<head>` |
-| `motion` / `still` | 動かす / 止める | `<head>` と MotionProvider |
-| `prefers-still` | OS の「視差効果を減らす」がオン | 同上 |
-| `replay` | ボタンで再生し直した（文字の動きを付け直さない） | MotionProvider |
+| `motion` | OS の「視差効果を減らす」がオフ（文字の出現の動きを付ける） | `<head>` と MotionProvider |
+| `prefers-still` | OS の「視差効果を減らす」がオン（文字の動き・マウスを乗せたときの位置の動き・なめらかなスクロールを付けない） | 同上 |
 | `no-webgl` | WebGL が使えない（three.js を読まない） | `<head>` |
 | `gl` / `no-gl` / `gl-lost` | 3D が動いている / 静止画にした / 途中で失われた | StageProvider |
 | `menu-open` | スマホのメニューが開いている | SiteHeader |
 
-- `<head>` の小さなスクリプトと `src/motion/motionPrefs.ts` は同じ規則を持つ。変えるときは両方を直す。
+- `<head>` の小さなスクリプトと `src/motion/MotionProvider.tsx` は同じ規則を持つ。変えるときは両方を直す。
 
 ### 8.5 静止画の書き出し
 
-アプリの中に書き出し用の仕組みは入れていない（試作の `window.__stage.exportStill` は持ち込んでいない）。Playwright で「視差効果を減らす」の画面を開き、完成形が描かれた 2D canvas を `toDataURL` で読む。2026-10-16 に、この方法で書き出したヒーローの画像が `public/stills/hero.webp` と同じ大きさ（1221×1277）・同じ見た目になることを確かめた。
+アプリの中に書き出し用の仕組みは入れていない（試作の `window.__stage.exportStill` は持ち込んでいない）。Playwright で「視差効果を減らす」の画面（カメラが正面で止まる）を開き、組み上げが済んでから 2D canvas を `toDataURL` で読む。2026-10-16 に、この方法で書き出したヒーローの画像が `public/stills/hero.webp` と同じ大きさ（1221×1277）・同じ見た目になることを確かめた。2026-10-26 から「視差効果を減らす」でも組み上げが動くので、動きが止まるまで待つ（どの 3D も画面に出てから約 5 秒で描き直しが止まる。余裕を見て 8 秒待つ）。組み上がった画面は、前の完成形と画素単位で同じだった（ヒーロー 390px、/ai-future 1440px で確認）。地形の光の筋は止まったあとは消えるので、止まってから書き出すと金の光は写らない（光が写った絵にしたいときは、登場から 2.5〜3 秒の間に書き出す）。
 
 ```js
 // /tmp などに置いて実行する（Playwright は ~/.npm/_npx/*/node_modules/playwright。読み込み方は design-proposals/_tools/frames.mjs）
@@ -234,7 +232,7 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, d
 const page = await ctx.newPage();
 await page.goto('http://localhost:3000/identity');
 await page.evaluate(() => document.querySelector('.page-head__stage canvas').scrollIntoView({ block: 'center' }));
-await page.waitForTimeout(2500);
+await page.waitForTimeout(8000); // 組み上げと光の筋が止まるまで待つ
 const url = await page.evaluate(() => document.querySelector('.page-head__stage canvas').toDataURL('image/webp', 0.9));
 writeFileSync('public/stills/xxx.webp', Buffer.from(url.split(',')[1], 'base64'));
 ```
@@ -246,8 +244,8 @@ writeFileSync('public/stills/xxx.webp', Buffer.from(url.split(',')[1], 'base64')
 
 ## 9. 動きと文字の出現
 
-- `useMotion()`（`src/motion/MotionProvider.tsx`）で `{ motion, prefersStill, toggle }` を読む。アプリ全体で 1 つの状態。
-- `.rv` を付けたブロックは、画面に入ると下から 22px 上がって出る。隠すのは `html.motion:not(.prefers-still)` のときだけ。`--d`（例 `style={{ '--d': '.1s' }}`）で遅らせる。
+- `useMotion()`（`src/motion/MotionProvider.tsx`）で `{ prefersStill }`（OS の「視差効果を減らす」がオン）を読む。アプリ全体で 1 つの状態。
+- `.rv` を付けたブロックは、画面に入ると下から 22px 上がって出る。隠すのは `html.motion` のときだけ（「視差効果を減らす」の端末では最初から見える）。`--d`（例 `style={{ '--d': '.1s' }}`）で遅らせる。
 - `.rv` は Layout の `useReveal` が見張る。2026-10-16 から、あとから描かれた `.rv`（`React.lazy` で遅れて読むページ、条件で出す部品）も拾う。前は最初の描画にあった要素だけを見ていたので、遅れて出た要素は動きのある端末で透明のまま残るおそれがあった。
 - 規約のページ（`/privacy`、`/security`）には `.rv` を付けない（DESIGN.md「文字の出現の動きも付けない」）。
 
@@ -257,7 +255,7 @@ writeFileSync('public/stills/xxx.webp', Buffer.from(url.split(',')[1], 'base64')
 
 - 章へのリンクは `/#about` の形で書く（`nav.ts`）。下層ページからも動く。
 - `ScrollToTop`（`src/components/ScrollToTop.tsx`）が処理する。
-  - 同じページの中: なめらかに動かし（`html.still` では瞬時）、移動先にフォーカスを移す。
+  - 同じページの中: なめらかに動かし（`html.prefers-still` では瞬時）、移動先にフォーカスを移す。
   - 別のページから・最初の読み込み: 要素ができるまで最大 60 フレーム待ってから移動し、3 秒間は位置を合わせ直す。
   - 古い id（`/#works` → `approach`、`/#contact-form` → `contact`）を読み替える。
 - 固定ヘッダーの下に隠れないよう、`html` に `scroll-padding-top: calc(var(--header-h) + 8px)` がある。章ごとに `scroll-margin` を書かない。
@@ -278,7 +276,9 @@ writeFileSync('public/stills/xxx.webp', Buffer.from(url.split(',')[1], 'base64')
 - 390〜1920px で横スクロールを出さない。絶対配置の要素は親に `overflow: clip` を付ける。
 - 本文は 16px 以上、行間 1.7〜2.0。見出しには palt。1〜2 文字だけ次の行に落ちる改行を残さない。
 - 試作の確認用の仕組み（`force-motion.js`、`?motion=on`、`window.__stage`、`exportStill`、`import.meta.hot`、`isTall`）を持ち込まない。今の `src/` と `build/` には無いことを確かめた。
-- 依頼主に動きを見てもらうときは、「3Dの動きを再生」を押してもらう（React 版には `?motion=on` は無い）。
+- 動きを止める・再生するボタン（ヒーロー・フッター・下層ページの頭）と、その説明「この端末の設定に合わせて、動きを止めています」、ヒーローの進み具合（「組み上げ」「完成」「12 / 12」と棒）は付けない（依頼主の指示、2026-10-26）。
+- 地図の札「和歌山県橋本市 34.32°N 135.60°E」（文字の箱と、札につながる線）は付けない。トップの地形と /identity の地図の両方（依頼主の指示、2026-10-26）。橋本市の位置は、3D の中の金の印（点と輪）だけで示す。印は集落の印より大きく描き、輪をいつも金にする（`terrain.ts` の `PIN_S`、`TOP_PIN`。前のトップの地形では、目に見える金の点は札の線の部品だった）。
+- 依頼主の Mac は「視差効果を減らす」がオンだが、3D の組み上げなどはそのまま見える（2026-10-26 から。React 版には `?motion=on` は無い）。
 
 ---
 
@@ -308,6 +308,8 @@ writeFileSync('public/stills/xxx.webp', Buffer.from(url.split(',')[1], 'base64')
 | 「視差効果を減らす」 | 完成形「完成 12 / 12」、静止中の描画 0 回。ボタン 171×44px・14px。押すと 00 から組み上げ、5 秒後に 12 / 12。h1 と副文は消えない。視差なし。再読み込みで続く。フッターのボタンで止まる |
 | WebGL なし | `html.no-gl.no-webgl`、three.js のリクエスト 0 本、静止画 9 枚、動きのボタン・進み具合・札は隠れる。エラー 0 |
 | スマホのメニュー | 開くと最初のリンクにフォーカス、Esc で閉じてボタンにフォーカスが戻る。リンクを押すと閉じて移動する |
+
+- 2026-10-26 に、動きのボタン・進み具合・地図の札を外し、「視差効果を減らす」の端末でも 3D の組み上げを動かすようにした（8.4）。上の表の「視差効果を減らす」と「WebGL なし」の行にあるボタン・進み具合・札の結果は、その前の作りのもの。同じ日に、自動で動くものを画面に出てから 5 秒以内に止まるようにした（ヒーローのカメラの往復 20 秒は、2.2 秒で 1 回だけ回して戻す動きにした）。「メインスレッドの占有」の行の「組み上げ後」も、その前の作りのもの。
 
 - 読み込み時の最も長い処理は、環境光（PMREM: 金属やガラスに映る周りの光を前もって焼いた画像）を作るときのシェーダーの準備（M3 で約 90ms）。three.js の `PMREMGenerator` は準備を待つ作りで、非同期にする公開の方法が無い。Windows（ANGLE の Direct3D）ではシェーダーの準備が遅いことがあるので、実機で測ることを勧める。
 

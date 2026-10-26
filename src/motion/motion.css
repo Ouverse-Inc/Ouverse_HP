@@ -1,32 +1,30 @@
 /* =====================================================================
    文字の動き（出現・せり上がり）
-   - .motion のときだけ。JS が無い・動きを止めた・「視差効果を減らす」の端末では最初から全部見える。
-   - .prefers-still（OS の「視差効果を減らす」）の人が「3Dの動きを再生」を押したときは、3D だけ動かし、文字は動かさない。
-   - .replay（ボタンで動きを再生し直した）のときは、画面にある見出しや文章を隠し直さない。
+   - html.motion のときだけ（JS が動き、OS の「視差効果を減らす」がオフ）。
+     JS が無い端末・「視差効果を減らす」の端末（html.prefers-still）では最初から全部見える。
+   - 3D の場面の中の動き（組み上げなど）は、どちらの端末でも付ける（src/three/）。
    ===================================================================== */
 
 /* 各ブロックの出現（下から 22px） */
-html.motion:not(.prefers-still) .rv {
+html.motion .rv {
   opacity: 0;
   transform: translate3d(0, 22px, 0);
   transition: opacity var(--t-base) var(--ease-out), transform var(--t-slow) var(--ease-out);
   transition-delay: var(--d, 0s);
 }
-html.motion:not(.prefers-still) .rv.is-in { opacity: 1; transform: none; }
+html.motion .rv.is-in { opacity: 1; transform: none; }
 
 /* ヒーローの見出し: 1 行ずつせり上がる。副文・ボタン・サービスの目次はふわっと出る */
-html.motion:not(.replay):not(.prefers-still) .hero__title .ln > span { transform: translate3d(0, 108%, 0); animation: rise 1.1s var(--ease-out) forwards; animation-delay: var(--d, 0s); }
-html.motion:not(.replay):not(.prefers-still) .hero [data-intro] { opacity: 0; transform: translate3d(0, 16px, 0); animation: fadeUp .9s var(--ease-out) forwards; animation-delay: var(--d, .3s); }
+html.motion .hero__title .ln > span { transform: translate3d(0, 108%, 0); animation: rise 1.1s var(--ease-out) forwards; animation-delay: var(--d, 0s); }
+html.motion .hero [data-intro] { opacity: 0; transform: translate3d(0, 16px, 0); animation: fadeUp .9s var(--ease-out) forwards; animation-delay: var(--d, .3s); }
 @keyframes rise { to { transform: none; } }
 @keyframes fadeUp { to { opacity: 1; transform: none; } }
 
-/* 動きを止めているとき・「視差効果を減らす」の端末では、ページ内の移動も瞬時に
-   （「視差効果を減らす」の人が「3Dの動きを再生」を押しても、なめらかなスクロールにはしない。動かすのは 3D だけ） */
-html.still *, html.still *::before, html.still *::after,
+/* 「視差効果を減らす」の端末では、ページ内の移動も瞬時に */
 html.prefers-still *, html.prefers-still *::before, html.prefers-still *::after { scroll-behavior: auto !important; }
 
 /* 「視差効果を減らす」の端末では、ボタンやリンクにマウスを乗せたときも位置を動かさない（浮く・光の帯・矢印の移動）。
-   色と影の変化だけ残す。3D の再生を押した後も同じ */
+   色と影の変化だけ残す */
 html.prefers-still :is(.btn, .btn__ic, .arrow-link__ic, .reads__ic, .af-next__ic, .idn-next__ic, .idn-next__link) { transition-property: background-color, color, box-shadow; }
 html.prefers-still .btn--ink::after, html.prefers-still .menu-btn i { transition: none; }
 html.prefers-still .btn:hover,

@@ -6,7 +6,6 @@ import { StageProvider } from '../components/stage/StageProvider';
 import { StageView } from '../components/stage/StageView';
 import { Icon } from '../components/ui/Icon';
 import { Button } from '../components/ui/LinkButton';
-import { MotionControl } from '../components/ui/MotionToggle';
 import { PageHeader } from '../components/ui/PageHeader';
 import { DotTitle } from '../components/ui/SectionLabel';
 import '../components/ui/FigureFrame.css';
@@ -48,17 +47,13 @@ export default function AIFuturePage() {
             title={<><span className="wb">地域産業の未来と</span><br className="pc" /><span className="wb">AIという選択肢</span></>}
             lead={<><span className="wb q">「座して待つか、武器を取るか」</span><br /><span className="wb">岐路に立つ</span><span className="wb">地方企業の皆様へ</span></>}
             aside={
-              <>
-                <StageView
-                  scene="future"
-                  primary
-                  className="page-head__stage af-head__stage"
-                  still="/stills/future.webp"
-                  label="磁器の台座の上に、紺の板、ガラスの立方体と青い円柱、すりガラスの板が積み上がり、いちばん上に金色の球が乗った3Dの立体"
-                />
-                {/* 「視差効果を減らす」の端末では止めて出す。ここから、その人だけ動きを再生できる */}
-                <MotionControl />
-              </>
+              <StageView
+                scene="future"
+                primary
+                className="page-head__stage af-head__stage"
+                still="/stills/future.webp"
+                label="磁器の台座の上に、紺の板、ガラスの立方体と青い円柱、すりガラスの板が積み上がり、いちばん上に金色の球が乗った3Dの立体"
+              />
             }
           />
 

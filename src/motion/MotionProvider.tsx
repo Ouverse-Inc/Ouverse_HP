@@ -1,70 +1,45 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { readStoredMotion, reduceQuery, resolveMotion, storeMotion } from './motionPrefs';
-import { revealVisibleNow } from './useReveal';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import './motion.css';
 
 export interface MotionState {
-  /** 動いている（3D のループを回し、文字の出現の動きを付ける） */
-  motion: boolean;
-  /** OS の「視差効果を減らす」がオン。この人が再生しても、スクロール・マウスに連動する動きは付けない */
+  /** OS の「視差効果を減らす」がオン。3D の場面の中の動き（組み上げなど）は付けるが、
+      スクロール・マウスに連動する動きと文字の出現の動きは付けない */
   prefersStill: boolean;
-  /** 「動きを再生／止める」を切り替える */
-  toggle(): void;
 }
 
 const MotionContext = createContext<MotionState | null>(null);
 
-function initial() {
-  const prefersStill = !!reduceQuery()?.matches;
-  return { prefersStill, motion: resolveMotion(prefersStill, readStoredMotion()) };
+const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
+
+function reduceQuery(): MediaQueryList | null {
+  return typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(REDUCE_QUERY) : null;
 }
 
-/** html に動きのクラスを付ける。CSS はこのクラスを見て、文字の動き・ボタンの形・3D の代替表示を決める
-    .motion / .still: 動かすか  .prefers-still: OS の「視差効果を減らす」  .replay: ボタンで再生し直した */
-function applyClasses(motion: boolean, prefersStill: boolean) {
+/** html に動きのクラスを付ける。CSS はこのクラスを見て、文字の動きとマウスを乗せたときの動きを決める
+    .motion: OS の「視差効果を減らす」がオフ  .prefers-still: オン。
+    index.html の <head> の小さなスクリプトも同じ規則で最初のクラスを付けている（最初の描画の前に必要なため）。
+    規則を変えるときは、両方を直す */
+function applyClasses(prefersStill: boolean) {
   const root = document.documentElement;
-  root.classList.toggle('motion', motion);
-  root.classList.toggle('still', !motion);
+  root.classList.toggle('motion', !prefersStill);
   root.classList.toggle('prefers-still', prefersStill);
 }
 
-/** アプリ全体で 1 つ。ヒーローとフッターの「動きを再生／止める」は、この状態を読み書きする */
+/** アプリ全体で 1 つ。OS の「視差効果を減らす」の状態を配る（途中で設定を変えたときも合わせる） */
 export function MotionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(initial);
+  const [prefersStill, setPrefersStill] = useState(() => !!reduceQuery()?.matches);
 
-  const current = useRef(state);
-  useLayoutEffect(() => {
-    current.current = state;
-    applyClasses(state.motion, state.prefersStill);
-  }, [state]);
+  useLayoutEffect(() => { applyClasses(prefersStill); }, [prefersStill]);
 
-  // OS の設定を途中で変えたときも合わせる
   useEffect(() => {
     const mq = reduceQuery();
     if (!mq) return;
-    const onChange = () => {
-      const prefersStill = mq.matches;
-      setState({ prefersStill, motion: resolveMotion(prefersStill, readStoredMotion()) });
-    };
+    const onChange = () => setPrefersStill(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const toggle = useCallback(() => {
-    const cur = current.current;
-    const motion = !cur.motion;
-    if (motion) {
-      // 動きを再生しても、画面に見えている文章は隠さない（.replay: ヒーローの見出しも動かし直さない）
-      document.documentElement.classList.add('replay');
-      revealVisibleNow();
-    }
-    // クラスはこの場で付け替える（文章を表示済みにしたのと同じフレームで切り替えるため）
-    applyClasses(motion, cur.prefersStill);
-    storeMotion(motion);
-    setState({ ...cur, motion });
-  }, []);
-
-  const value = useMemo<MotionState>(() => ({ ...state, toggle }), [state, toggle]);
+  const value = useMemo<MotionState>(() => ({ prefersStill }), [prefersStill]);
   return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
 }
 

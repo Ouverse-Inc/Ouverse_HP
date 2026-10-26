@@ -18,12 +18,9 @@ function focusTarget(el: HTMLElement) {
   el.focus({ preventScroll: true });
 }
 
-/** 動きを止めているとき（html.still）と、OS の「視差効果を減らす」がオンの端末（html.prefers-still）は瞬時に移動する。
-    「視差効果を減らす」の人が「3Dの動きを再生」を押しても、動かすのは 3D だけ（motion.css と同じ方針） */
-const scrollBehavior = (): ScrollBehavior => {
-  const c = document.documentElement.classList;
-  return c.contains('still') || c.contains('prefers-still') ? 'auto' : 'smooth';
-};
+/** OS の「視差効果を減らす」がオンの端末（html.prefers-still）は瞬時に移動する（motion.css と同じ方針） */
+const scrollBehavior = (): ScrollBehavior =>
+  document.documentElement.classList.contains('prefers-still') ? 'auto' : 'smooth';
 
 // ページを移動したときのスクロール位置を決める。
 // - 同じページの中の移動（トップで「サービス」を押すなど）: なめらかに動かし、移動先へフォーカスを移す。

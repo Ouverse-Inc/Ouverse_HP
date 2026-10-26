@@ -11,7 +11,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* 横のはみ出しを防ぐ（地図の札などの絶対配置がページの幅を広げないように） */
+  /* 横のはみ出しを防ぐ（絶対配置の要素がページの幅を広げないように） */
   overflow-x: clip;
   /* ページ内リンク・フォーカスの移動で、移動先が固定ヘッダーの下に隠れないように */
   scroll-padding-top: calc(var(--header-h) + 8px);

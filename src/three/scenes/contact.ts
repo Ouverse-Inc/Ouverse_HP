@@ -1,4 +1,4 @@
-/* お問い合わせの横で浮かぶ立体。約 6 秒浮かんで回ってから止まる。カーソルが乗ると再び動く */
+/* お問い合わせの横で浮かぶ立体。約 3 秒浮かんで回ってから、ゆっくり止まる（画面に出てから 5 秒以内）。カーソルが乗ると再び動く */
 
 import * as THREE from 'three';
 import { addReveal, add, baseScene, parallax, rig, type Kit } from '../kit';
@@ -28,7 +28,7 @@ export function buildContact(kit: Kit): SceneHandle {
     base: new THREE.Vector3(...pos), rot: new THREE.Euler(...rot), ph: i * 1.3, d: i * 0.1, sway: !!sway,
   }));
   let t = 0, started = false;
-  const motion = activity(6);
+  const motion = activity(3);
   function layout() {
     const lt = motion.lt;
     items.forEach((it) => {

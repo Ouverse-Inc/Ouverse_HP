@@ -7,20 +7,16 @@
 
     <!-- 最初の描画の前に決めること（React より先に実行する）
          .js           : JS が動く
-         .motion/.still: 動きを再生するか。OS の「視差効果を減らす」がオンなら .still。
-                         ただし、その人が「動きを再生」を押していれば（sessionStorage）.motion
-         .prefers-still: OS の「視差効果を減らす」がオン
+         .motion       : OS の「視差効果を減らす」がオフ。文字の出現の動きを付ける
+         .prefers-still: OS の「視差効果を減らす」がオン。文字の出現の動き、スクロール・マウスに連動する動き、
+                         なめらかなスクロールを付けない（3D の場面の中の動きは、どちらの端末でも付ける）
          .no-webgl     : WebGL が使えない（three.js を読まず、3D の代わりに静止画を出す）
-         同じ規則を src/motion/motionPrefs.ts でも使っている。変えるときは両方を直す -->
+         同じ規則を src/motion/MotionProvider.tsx でも使っている。変えるときは両方を直す -->
     <script>
       (function () {
         var d = document.documentElement; d.classList.add('js');
         var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-        var pref = null;
-        try { pref = sessionStorage.getItem('ouverse:motion'); } catch (e) {}
-        var motion = reduce ? pref === 'on' : pref !== 'off';
-        d.classList.add(motion ? 'motion' : 'still');
-        if (reduce) d.classList.add('prefers-still');
+        d.classList.add(reduce ? 'prefers-still' : 'motion');
         try {
           var c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
           if (!gl) d.classList.add('no-gl', 'no-webgl');

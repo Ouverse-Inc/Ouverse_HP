@@ -56,9 +56,9 @@ export function buildFuture(kit: Kit): SceneHandle {
   order.forEach((p, i) => { p.delay = 0.2 + i * 0.15 + (p.isAI ? 0.32 : 0); p.H = p.isAI ? 2.6 : 2.2 + p.level * 0.2; });
   const total = order.length, fall = 0.46, ticks = base.ticks.length;
   const doneAt = Y.delay + fall + 0.5;
-  // 完成後に 1 回だけ、視点を 0.14 rad 回して戻す（約 3.4 秒）。その後はカーソルが入ったときだけ動く
+  // 完成後に 1 回だけ、視点を 0.14 rad 回して戻す（約 2.6 秒。画面に出てから 5 秒以内に止まる）。その後はカーソルが入ったときだけ動く
   const motion = activity(doneAt + 4);
-  const swayFrom = doneAt - 0.6, swayDur = 3.4;
+  const swayFrom = doneAt - 0.6, swayDur = 2.6;
 
   // 金の球が乗った瞬間（とカーソルが入ったとき）に広がる輪
   const ringMat = new THREE.MeshBasicMaterial({ color: '#E9AE2C', transparent: true, opacity: 0, depthWrite: false });
@@ -66,7 +66,7 @@ export function buildFuture(kit: Kit): SceneHandle {
   ring.rotation.x = PI / 2; ring.position.copy(Y.rest); root.add(ring);
 
   // ringAt: カーソルが入ってからの秒（輪をもう一度広げる）。9 は「広げない」
-  let t = 0, started = false, still = false, lit = -1, hop = 9, ringAt = 9, shadowDrawn = false;
+  let t = 0, started = false, lit = -1, hop = 9, ringAt = 9, shadowDrawn = false;
 
   function layout() {
     let landed = 0;
@@ -96,26 +96,25 @@ export function buildFuture(kit: Kit): SceneHandle {
     resize(w, h) { cam.st.pad = w < 600 ? 0.97 : 1.0; cam.resize(w, h); },
     start() { started = true; },
     isSettled: () => t >= doneAt,
-    // 完成した形（広がる輪が消えたあと）。カメラは正面の構図
-    settle() { if (t < doneAt + 1.2) t = doneAt + 1.2; started = true; hop = 9; ringAt = 9; if (still) motion.lt = 0; layout(); s.shadowDirty = true; },
-    setStill(on) { still = on; if (on) { motion.lt = 0; hop = 9; ringAt = 9; } },
-    // 「動きを再生」を押したとき: はじめから組み上げ直す
-    replay() { t = 0; started = true; motion.lt = 0; motion.act = 1; motion.hold = doneAt + 4; lit = -1; hop = 9; ringAt = 9; parts.forEach((p) => { p.grp.visible = false; }); s.shadowDirty = true; },
+    // 完成した形（広がる輪が消えたあと）
+    settle() { if (t < doneAt + 1.2) t = doneAt + 1.2; started = true; hop = 9; ringAt = 9; layout(); s.shadowDirty = true; },
     update(dt, input) {
       if (started) t += dt;
       motion.step(t, dt, input);
       // 完成後、カーソルが入ると金の球が小さく跳ね、輪がもう一度広がる
-      if (motion.entered && t > doneAt + 0.6 && !still) { hop = 0; ringAt = -0.22; }
+      if (motion.entered && t > doneAt + 0.6) { hop = 0; ringAt = -0.22; }
       hop += dt; ringAt += dt;
-      // calm（「視差効果を減らす」の人が再生したとき）・静止のときは、カメラを回さない
-      cam.st.oAz = still || input.calm ? 0 : Math.sin(PI * clamp((motion.lt - swayFrom) / swayDur, 0, 1)) * 0.14;
+      // calm（「視差効果を減らす」の端末）は、カメラを回さない
+      cam.st.oAz = input.calm ? 0 : Math.sin(PI * clamp((motion.lt - swayFrom) / swayDur, 0, 1)) * 0.14;
       layout();
       const moving = (started && t < doneAt + 1.2) || hop < 0.6 || (ringAt > 0 && ringAt < 1.2);
       s.shadowDirty = moving || !shadowDrawn;
       if (s.shadowDirty) shadowDrawn = true;
       s.idle = !moving && !input.inside;
-      s.frozen = !moving && motion.act === 0 && !input.inside && Math.abs(cam.st.pAz) < 1e-3 && Math.abs(cam.st.pEl) < 1e-3;
-      if (still) cam.place(); else parallax(cam, input, dt || 1, 0.16, 0.05);
+      // 視点を回し終えたら止める（calm のときは回さないので、組み上がったら止める）
+      const swayDone = input.calm || motion.lt >= swayFrom + swayDur;
+      s.frozen = !moving && swayDone && !input.inside && Math.abs(cam.st.pAz) < 1e-3 && Math.abs(cam.st.pEl) < 1e-3;
+      parallax(cam, input, dt || 1, 0.16, 0.05);
     },
   };
   return s;

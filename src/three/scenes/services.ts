@@ -33,7 +33,8 @@ export function buildData(kit: Kit): SceneHandle {
   const shadowTick = everyNth();
   let t = 0, started = false, hop = 9;
   const end = 2.6;
-  const motion = activity(end + 2.5);
+  // 視点の回転は組み上げのあと少しだけ続け、画面に出てから 5 秒以内に止める
+  const motion = activity(end + 0.4);
   function layout() {
     bars.forEach((b) => { const k = Math.max(0.001, easeOutBack((t - b.delay) / 0.7, 1.3)); b.o.scale.y = k; b.o.position.y = top + (b.h * k) / 2; b.o.visible = t > b.delay; });
     dots.forEach((d) => { const p = easeOutBack((t - d.delay) / 0.45, 2); d.o.scale.setScalar(Math.max(0.001, p)); d.o.visible = t > d.delay; });
@@ -60,12 +61,14 @@ export function buildData(kit: Kit): SceneHandle {
       motion.step(t, dt, input);
       if (motion.entered && t > end) hop = 0;
       hop += dt;
-      cam.st.oAz = Math.sin(motion.lt * 0.32) * 0.16;
+      // calm（「視差効果を減らす」の端末）は、視点を回さない
+      cam.st.oAz = input.calm ? 0 : Math.sin(motion.lt * 0.32) * 0.16;
       layout(); parallax(cam, input, dt || 1);
       const moving = t < end + 0.2 || hop < 0.6;
       s.shadowDirty = moving ? shadowTick(1) : false;
       s.idle = !moving && !input.inside;
-      s.frozen = s.idle && motion.act === 0 && Math.abs(cam.st.pAz) < 1e-3;
+      // calm のときは視点が回らないので、組み上がったら止める
+      s.frozen = s.idle && (motion.act === 0 || input.calm) && Math.abs(cam.st.pAz) < 1e-3;
     },
   };
   return s;
@@ -105,7 +108,7 @@ export function buildFlow(kit: Kit): SceneHandle {
   const shadowTick = everyNth();
   let t = 0, started = false, flow = 0;
   const Lb = 3.2, speed = 0.36;
-  const motion = activity(5.2);
+  const motion = activity(3);
   function layout() {
     const intro = smooth(t / 0.9);
     root.scale.setScalar(lerp(0.88, 1, easeOutBack(t / 0.9, 1.2)));
@@ -138,7 +141,7 @@ export function buildFlow(kit: Kit): SceneHandle {
     settle() { if (t < 2.2) t = 2.2; if (flow < 0.62) flow = 0.62; started = true; layout(); },
     update(dt, input) {
       if (started) t += dt;
-      // ベルトは登場から約 5 秒（書類が 1 枚ゲートを通るまで）流れ、ゆっくり止まる。カーソルが乗ると再び流れる
+      // ベルトは登場から約 3 秒（書類が 1 枚ゲートを通るまで）流れ、ゆっくり止まる（画面に出てから 5 秒以内）。カーソルが乗ると再び流れる
       const act = motion.step(t, dt, input);
       flow += dt * speed * smooth(t / 0.9) * act;
       layout(); parallax(cam, input, dt || 1);
@@ -187,7 +190,8 @@ export function buildPath(kit: Kit): SceneHandle {
   let t = 0, started = false, swayAt = 0.4;
   const climbStart = 1.0, hop = 0.48;
   const climbEnd = climbStart + (n - 1) * hop;
-  const motion = activity(climbEnd + 1.6);
+  // 視点の回転は上り終えたあと少しだけ続け、画面に出てから 5 秒以内に止める
+  const motion = activity(climbEnd + 0.1);
   function layout() {
     steps.forEach((st) => { const k = Math.max(0.001, easeOutBack((t - st.delay) / 0.6, 1.4)); st.o.scale.y = k; st.o.position.y = (st.h * k) / 2; st.o.visible = t > st.delay; });
     const ct = t - climbStart;
@@ -224,12 +228,14 @@ export function buildPath(kit: Kit): SceneHandle {
       if (started) t += dt;
       motion.step(t, dt, input);
       if (motion.entered && t > climbEnd + 1) swayAt = t;
-      cam.st.oAz = Math.sin(motion.lt * 0.3) * 0.08;
+      // calm（「視差効果を減らす」の端末）は、視点を回さない
+      cam.st.oAz = input.calm ? 0 : Math.sin(motion.lt * 0.3) * 0.08;
       layout(); parallax(cam, input, dt || 1);
       const moving = t < climbEnd + 0.8 || t - swayAt < 3;
       s.shadowDirty = moving ? shadowTick(t < 1.2 ? 1 : 2) : false;
       s.idle = !moving && !input.inside;
-      s.frozen = s.idle && motion.act === 0 && Math.abs(cam.st.pAz) < 1e-3;
+      // calm のときは視点が回らないので、上り終えたら止める
+      s.frozen = s.idle && (motion.act === 0 || input.calm) && Math.abs(cam.st.pAz) < 1e-3;
     },
   };
   return s;
