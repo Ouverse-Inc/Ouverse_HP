@@ -90,7 +90,7 @@ src/
   seo/pages.js             … ページごとの title・description・canonical・OGP の値（型は pages.d.ts）
   pages/                   … 各ページ（トップの章は pages/home/）
   three/                   … three.js 側（stage.ts、kit.ts、motion.ts、scenes/）
-  assets/                  … ロゴの mask（logo-mask.webp、640×260）、パートナー企業のロゴ 3 つ（トナリスは partner-tonaris.webp）、取り組みの実績の画面（works/）
+  assets/                  … ロゴの mask（logo-mask.webp、640×260）、パートナー企業のロゴ 3 つ（トナリスは partner-tonaris.webp）
 public/                    … そのまま公開するファイル（上の表）
 scripts/
   generate-ogp.mjs         … public/ogp.png を作る（node scripts/generate-ogp.mjs）
@@ -121,14 +121,16 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 | 章 | ファイル | 中身 |
 |---|---|---|
 | 01 私たちについて | `pages/home/About.tsx`、`three/scenes/terrain.ts`（`terrain`） | 線と点で描いた谷の地形。谷の奥（青い川の行き着く先）の、山並みの少し上に太陽（輪郭の柔らかい円盤とにじみ）。空は上が淡い灰白、地平線ほど淡い金〜杏色。線は手前ほど紺、奥ほど暖かい色。太陽は読み込みで 4.2 秒かけて少し昇って止まる。金の印と光の筋は無い |
-| 03 取り組み | `pages/home/Approach.tsx`（中身と事実）、`pages/home/Work.tsx`（まとまりの見出しと実績の面） | 「自社プロダクト」（カオアリ）と「共創プロジェクト」（支援の取り組みのカード3枚。実績の面は今は外している）。実績は公開サイトの PC とスマホの画面を、ブラウザ枠とスマホ枠に入れて見せる |
+| 03 取り組み | `pages/home/Approach.tsx` | 支援の取り組みのカード 3 枚（AIチャットボット、AIセミナー、Web）。上に小さな 3D。実績（カオアリ・牛力屋）は今は載せていない（下の注） |
 | 04 会社概要 | `pages/home/Company.tsx` | パートナー企業 3 社（HACHI、TELLGRIT Marketing、株式会社トナリス）。480px 以上は横に 3 つ、479px 以下は縦に 1 列。トナリスのロゴ（ほぼ正方形）は、横長の 2 社と見た目の大きさ（面積）が近くなる高さにする（`Company.css`、枠の幅に合わせて `cqw` で決める） |
 | /identity の地図 | `three/scenes/terrain.ts`（`terrainTop`） | 真上に近い角度の地図。太陽は無い（空が写らない）。金の印と光の筋は無い |
 
-- 実績の画面（`src/assets/works/*.webp`）は公開サイトのスクリーンショットです。PC は 1440×900、スマホは 390×844 を 2 倍で撮って幅 420px にしたもの。1 枚 21〜60KB。サイトが変わったら撮り直します（Playwright で撮って `sharp` で webp にする。カオアリは料金の一文を外して撮る）。スマホの枠の上の帯（ステータスバー）の色は、`Approach.tsx` の `sp.bar` で画面の上端の色に合わせます。
-- カオアリのドメインは `Approach.tsx` の `KAOARI_HOST` 1 か所にまとめてあります（リンク・ブラウザ枠の URL の欄・図の説明はここから作る）。本番のドメインが `kaoari.*` に変わったら（`~/Desktop/code/HP_automation/docs/DOMAIN.md`）、この定数を直して、`kaoari-pc.webp`・`kaoari-sp.webp` を撮り直します。
-- 共創プロジェクトの実績（牛力屋 EC・HP）は、2026-10-27 の公開では外しています。先方の了承と見せ方（社名を出すか、写真をぼかすか、図にするか）が決まったら戻します。社名と画面を載せた版はタグ `works-gyurikiya-v1`、社名を出さない3案はブランチ `works-alt` にあります。
-- 実績に書く事実は `design-proposals/_research/client-changes.md`（2026-10-27）のとおりです。料金・提供開始・導入社数・成果の数字は書きません。
+- 取り組みの「自社プロダクト」（カオアリ）と「共創プロジェクト」（牛力屋 EC・HP）は、依頼主の指示で外しています（2026-10-27）。戻すときは次を使います。
+  - タグ `works-kaoari-v1`: 自社プロダクト（カオアリ）と共創プロジェクトがある公開版
+  - タグ `works-gyurikiya-v1`: 牛力屋の社名と画面も載せた版
+  - ブランチ `works-alt`: 牛力屋を社名なしで見せる3案（ぼかし・イラスト・3D）
+  - 載せる事実の範囲は `design-proposals/_research/client-changes.md`（2026-10-27）
+
 
 ---
 

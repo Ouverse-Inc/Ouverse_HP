@@ -1,9 +1,5 @@
-/* 03 取り組み（まとまりの見出しと実績の面は Work.css） */
+/* 03 取り組み */
 .approach { background: var(--bg-deep); }
-/* 支援の取り組み（共創プロジェクトの中）: カード 3 枚 */
-.ap-support { margin-top: 0; }
-.work + .ap-support { margin-top: clamp(48px, 5.2vw, 76px); }
-.ap-support__title { margin-bottom: 20px; }
 .cards { display: grid; gap: 20px; }
 .card { display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-card); }
 .card__stage { aspect-ratio: 16 / 10; background: radial-gradient(70% 80% at 50% 40%, #FFFFFF 0%, #F1F4F8 70%, #E9EDF3 100%); }
