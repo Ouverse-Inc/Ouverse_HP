@@ -32,7 +32,7 @@ const CARDS: Card[] = [
   },
 ];
 
-/** 03 取り組み: カード 3 枚。上に小さな 3D、右下に「図はイメージです」 */
+/** 03 取り組み: カード 3 枚。上に小さな 3D */
 export function Approach() {
   return (
     <section className="sec approach" id="approach" aria-labelledby="approach-title">
@@ -45,9 +45,7 @@ export function Approach() {
         <div className="cards">
           {CARDS.map((c, i) => (
             <article className="card rv" key={c.no} style={i ? ({ '--d': `.${i}s` } as CSSProperties) : undefined} aria-labelledby={`ap-${i + 1}-title`}>
-              <StageView scene={c.scene} className="card__stage" still={`/stills/${c.scene}.webp`} label={c.label}>
-                <span className="card__note" aria-hidden="true">図はイメージです</span>
-              </StageView>
+              <StageView scene={c.scene} className="card__stage" still={`/stills/${c.scene}.webp`} label={c.label} />
               <div className="card__body">
                 <p className="card__meta"><span className="mono">{c.no}</span><Chip>{c.chip}</Chip></p>
                 <h3 className="card__title" id={`ap-${i + 1}-title`}>{c.title}</h3>

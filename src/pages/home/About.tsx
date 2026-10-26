@@ -19,10 +19,9 @@ export function About() {
         cap={1.25}
         className="about__stage"
         still="/stills/terrain.webp"
-        label="細い線と点で描いた山並みと川の谷。谷に沿って青と金の光が流れ、和歌山県橋本市の位置に印がある（地形はイメージ）"
+        label="細い線と点で描いた山並みと川の谷。谷に沿って青と金の光が流れ、和歌山県橋本市の位置に印がある"
       >
         <div className="about__veil" aria-hidden="true" />
-        <p className="about__cap" aria-hidden="true">紀の川の谷<br /><span className="mono">地形はイメージです</span></p>
       </StageView>
       <div className="wrap about__content">
         <div className="about__block rv">
@@ -41,7 +40,6 @@ export function About() {
           </div>
           <p className="about__more"><ArrowLink to="/identity">企業理念・ビジョンを見る</ArrowLink></p>
         </div>
-        <p className="about__cap about__cap--flow" aria-hidden="true">紀の川の谷（地形はイメージです）</p>
       </div>
     </section>
   );

@@ -20,10 +20,6 @@ html.motion .statement.is-in em { background-size: 100% 100%; }
 .about__body p { max-width: 34em; }
 .about__more { margin-top: 32px; }
 
-/* 地形の注記。地形の線の上に載るので、淡い地を敷く（線が文字にかかってもコントラストが下がらないように） */
-.about__cap { position: absolute; z-index: 3; right: var(--gutter); bottom: calc(var(--stage-h) * .09); padding: 6px 14px; border-radius: 14px; background: rgba(244, 245, 247, .9); font-size: var(--fs-note); color: var(--ink-3); letter-spacing: .08em; text-align: right; line-height: 1.7; }
-/* 959px 以下: 注記は地形の上に置かず、最後の白い面の下に通常の流れで置く（白い面の上に透けないように） */
-.about__cap--flow { display: none; position: static; margin: 14px 4px 0 auto; width: max-content; padding: 4px 12px; border-radius: var(--r-pill); }
 
 @media (min-width: 960px) {
   .about__block:first-child { max-width: 720px; }
@@ -36,8 +32,6 @@ html.motion .statement.is-in em { background-size: 100% 100%; }
   .about__block .arrow-link__ic { box-shadow: inset 0 0 0 1px var(--line-2); }
   /* 2 枚の白い面の間に、面を重ねない地形だけの帯を作る（スマホでも地形が見えるように） */
   .about__block + .about__block { margin-top: calc(var(--stage-h) * .56); }
-  .about__stage .about__cap { display: none; }
-  .about__cap--flow { display: block; }
 }
 @media (max-width: 599px) {
   .about__block + .about__block { margin-top: calc(var(--stage-h) * .6); }

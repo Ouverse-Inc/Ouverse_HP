@@ -45,9 +45,8 @@ function HeadMap() {
         primary
         className="fig crop idn-map"
         still="/stills/terrain-top.webp"
-        label="線と等高線で描いた山並みと川の谷を、上から見下ろした図。谷に沿って青い線が通り、和歌山県橋本市の位置に金色の印がある（地形はイメージ）"
+        label="線と等高線で描いた山並みと川の谷を、上から見下ろした図。谷に沿って青い線が通り、和歌山県橋本市の位置に金色の印がある"
       />
-      <p className="idn-cap" aria-hidden="true"><span className="mono">FIG. 01</span>紀の川の谷（地形はイメージです）</p>
     </div>
   );
 }
@@ -78,7 +77,7 @@ function Mvv() {
             <ul className="values">
               <li><span className="values__ja">技術力と人間力</span><span className="values__en mono">High-Tech × High-Touch</span></li>
               <li><span className="values__ja">納品後の伴走</span><span className="values__en mono">Beyond the System</span></li>
-              <li className="values__ai"><span className="values__ja">AI高速開発と対話</span><span className="values__en mono">Speed &amp; Quality</span></li>
+              <li className="values__ai"><span className="values__ja">圧倒的な納品スピード</span><span className="values__en mono">Speed &amp; Quality</span></li>
             </ul>
           </li>
         </ol>

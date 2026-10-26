@@ -15,7 +15,7 @@ import './AIFuturePage.css';
    - 頭: ラベル、h1、既存の副題。右に小さな 3D（ヒーローの縮小版。積み上がった部品に金の球が乗る）。その下に章の目次
    - 本文: 3 章。1 段組み（最大 40em、17px、行間 1.95）。章の番号は PC では左の段に大きく置き、章の間は sticky
    - 図: 写真（外部の画像）をやめ、CSS の図にした。FIG. 01 は本文の「営業担当が事務作業に追われ…」をそのまま図にしたもの。
-         FIG. 02 は前からあるチャット画面の見本（画面なので「画面はイメージです」と注記する）
+         FIG. 02 は前からあるチャット画面の見本
    - 最後: サービスへのボタン（前からあるもの）、関連するページ（企業理念・ビジョン、トップページ）、お問い合わせの面
    原稿は前のページの文をそのまま使う。文の間に残っていた半角の空白（改行の名残）だけ外した */
 
@@ -150,7 +150,6 @@ export default function AIFuturePage() {
                   <figcaption className="af-fig__cap" id="af-fig2-cap">
                     <span className="mono">FIG. 02</span>
                     <span>AIへの指示と返事</span>
-                    <span className="af-fig__note">画面はイメージです</span>
                   </figcaption>
                 </figure>
 

@@ -17,9 +17,6 @@
 /* 600〜959px は本文の下に横長の帯として置く（4:3 だと 1 画面ほどの高さになるため）。PC は 5〜6 段の正方形 */
 @media (min-width: 600px) and (max-width: 959px) { .idn-map { aspect-ratio: 16 / 10; } }
 @media (min-width: 960px) { .idn-map { aspect-ratio: 1 / 1; } }
-/* 図の説明（FigureFrame の .fig__cap と同じ見た目。枠の overflow: clip の外に、通常の流れで置く） */
-.idn-cap { display: flex; gap: 12px; align-items: baseline; margin-top: 12px; font-size: var(--fs-note); color: var(--ink-3); letter-spacing: .08em; line-height: 1.4; }
-.idn-cap .mono { font-size: 11px; color: var(--ink); letter-spacing: .12em; }
 
 /* ---- 01 私たちの考え（MVV）: 英語の小さなラベル → 日本語の大きな文 → 本文 ---- */
 .mvv { border-top: 1px solid var(--line-2); }
