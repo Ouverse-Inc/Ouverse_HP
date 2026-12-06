@@ -1,6 +1,7 @@
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { CONTACT_PAGE_PATH } from '../components/layout/nav';
 import { Phrases } from '../components/legal/JpText';
 import { PageHeader } from '../components/ui/PageHeader';
 import '../components/legal/InfoSheet.css';
@@ -20,7 +21,7 @@ export default function TermsPage() {
             <div className="info__notice">
               <p>準備中です。</p>
               <p>
-                <span className="wb">お問い合わせは</span><span className="wb"><Link to="/contact">お問い合わせページ</Link>へ</span><span className="wb">お願いいたします。</span>
+                <span className="wb">お問い合わせは</span><span className="wb"><Link to={CONTACT_PAGE_PATH}>お問い合わせページ</Link>へ</span><span className="wb">お願いいたします。</span>
               </p>
             </div>
           </div>
