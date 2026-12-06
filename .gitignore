@@ -38,6 +38,3 @@ design-proposals/final/*
 
 # Claude Code の手元の設定
 .claude/
-
-# Local Netlify folder
-.netlify

@@ -1,4 +1,3 @@
-import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { CONTACT_PAGE_PATH } from '../components/layout/nav';
@@ -7,13 +6,12 @@ import { PageHeader } from '../components/ui/PageHeader';
 import '../components/legal/InfoSheet.css';
 
 // 利用規約の枠。本文は法務の確認が済むまで載せない（「準備中」とお問い合わせへの案内だけ）。
-// 本文が無いあいだは検索結果に載せない（noindex。sitemap.xml にも入れない）。
+// 本文が無いあいだは検索結果に載せない（pages.js の robots: 'noindex'。sitemap.xml にも入れない）。
 
 export default function TermsPage() {
   return (
     <>
       <SEO path="/terms" />
-      <Helmet><meta name="robots" content="noindex" /></Helmet>
       <div className="info">
         <PageHeader ja="利用規約" title={<Phrases parts={['利用規約']} />} />
         <div className="wrap">

@@ -16,7 +16,7 @@ export const SITE = {
   ogImage: 'https://ouverse.co.jp/ogp.png',
 };
 
-/** パス → そのページの題（「| 株式会社オウバース」は付けない）と説明。トップは SITE の値を使う */
+/** パス → そのページの題（「| 株式会社オウバース」は付けない）と説明、検索に載せないページは robots。トップは SITE の値を使う */
 export const PAGES = {
   '/': {},
   '/ai-future': {
@@ -42,6 +42,8 @@ export const PAGES = {
   '/terms': {
     title: '利用規約',
     description: '株式会社オウバースの利用規約（準備中）。',
+    // 本文が無いあいだは検索結果に載せない。JS を動かさないクローラーにも効くよう、ビルドで書き出す HTML にも入れる
+    robots: 'noindex',
   },
 };
 
@@ -58,5 +60,6 @@ export function pageMeta(path) {
     ogType: 'website',
     ogImage: SITE.ogImage,
     url,
+    robots: page.robots ?? null,
   };
 }

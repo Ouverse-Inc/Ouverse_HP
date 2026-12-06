@@ -11,7 +11,7 @@ export declare const SITE: {
 
 export type PagePath = '/' | '/ai-future' | '/identity' | '/privacy' | '/security' | '/contact' | '/terms';
 
-export declare const PAGES: Record<PagePath, { title?: string; description?: string }>;
+export declare const PAGES: Record<PagePath, { title?: string; description?: string; robots?: string }>;
 
 export interface PageMeta {
   title: string;
@@ -23,6 +23,8 @@ export interface PageMeta {
   ogImage: string;
   /** canonical と og:url */
   url: string;
+  /** robots の meta の値（"noindex" など）。無いページは null で、meta を出さない */
+  robots: string | null;
 }
 
 export declare function pageMeta(path: PagePath): PageMeta;

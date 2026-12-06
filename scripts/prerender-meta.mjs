@@ -38,6 +38,8 @@ for (const path of Object.keys(PAGES)) {
   html = setMeta(html, 'name', 'twitter:description', m.description);
   // canonical は index.html に無いので足す（data-rh: JS が動いたら SEO.tsx の値に置き換わり、2 つ並ばない）
   html = html.replace(/(<meta data-rh="true" name="description"[^>]*>)/, `$1\n    <link data-rh="true" rel="canonical" href="${esc(m.url)}" />`);
+  // robots は検索に載せないページ（pages.js の robots）だけに足す（data-rh: JS が動いたら SEO.tsx の値に置き換わる）
+  if (m.robots) html = html.replace(/(<link data-rh="true" rel="canonical"[^>]*>)/, `$1\n    <meta data-rh="true" name="robots" content="${esc(m.robots)}" />`);
   const out = path === '/' ? `${BUILD}index.html` : `${BUILD}${path.slice(1)}.html`;
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, html);
