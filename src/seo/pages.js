@@ -16,7 +16,7 @@ export const SITE = {
   ogImage: 'https://ouverse.co.jp/ogp.png',
 };
 
-/** パス → そのページの題（「| 株式会社オウバース」は付けない）と説明。トップは SITE の値を使う */
+/** パス → そのページの題（「| 株式会社オウバース」は付けない）と説明、検索に載せないページは robots。トップは SITE の値を使う */
 export const PAGES = {
   '/': {},
   '/ai-future': {
@@ -35,6 +35,16 @@ export const PAGES = {
     title: '情報セキュリティ基本方針',
     description: '株式会社オウバースの情報セキュリティ基本方針。お客様の大切な情報資産を守るための取り組みについて説明しています。',
   },
+  '/contact': {
+    title: 'お問い合わせ',
+    description: '株式会社オウバースへのお問い合わせ。ご相談やお見積もりなど、メールでお気軽にお問い合わせください。',
+  },
+  '/terms': {
+    title: '利用規約',
+    description: '株式会社オウバースの利用規約（準備中）。',
+    // 本文が無いあいだは検索結果に載せない。JS を動かさないクローラーにも効くよう、ビルドで書き出す HTML にも入れる
+    robots: 'noindex',
+  },
 };
 
 /** <head> に入れる値。title はタブの題（「題 | 株式会社オウバース」）、ogTitle は SNS のカードの題（題だけ） */
@@ -50,5 +60,6 @@ export function pageMeta(path) {
     ogType: 'website',
     ogImage: SITE.ogImage,
     url,
+    robots: page.robots ?? null,
   };
 }
