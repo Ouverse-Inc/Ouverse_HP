@@ -14,6 +14,7 @@ export default function SEO({ path }: { path: PagePath }) {
       <title>{m.title}</title>
       <meta name="description" content={m.description} />
       <meta name="keywords" content={m.keywords} />
+      {m.robots && <meta name="robots" content={m.robots} />}
 
       {/* Canonical URL */}
       <link rel="canonical" href={m.url} />

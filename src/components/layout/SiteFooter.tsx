@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { Phrases } from '../legal/JpText';
 import { Logo } from '../ui/Logo';
-import { CONTACT_FORM_URL, CONTACT_PATH, READS, SECTIONS } from './nav';
+import { CONTACT_FORM_URL, CONTACT_PAGE_PATH, READS, SECTIONS } from './nav';
 import './SiteFooter.css';
 
 const [about, service, approach, company] = SECTIONS;
 
-/** フッター（暗い面はここだけ）。リンク、/privacy、/security、コピーライト */
+/** フッター（暗い面はここだけ）。リンク、/privacy、/security、/terms、コピーライト */
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -37,7 +37,7 @@ export function SiteFooter() {
             <div className="ftr__col">
               <h2>お問い合わせ</h2>
               <ul>
-                <li><Link to={CONTACT_PATH}>お問い合わせ</Link></li>
+                <li><Link to={CONTACT_PAGE_PATH}>お問い合わせ</Link></li>
                 <li><a href={CONTACT_FORM_URL} target="_blank" rel="noopener">フォームを開く<span className="sr-only">（新しいタブで開きます）</span></a></li>
               </ul>
             </div>
@@ -47,6 +47,7 @@ export function SiteFooter() {
           <ul className="ftr__legal">
             <li><Link to="/privacy">プライバシーポリシー</Link></li>
             <li><Link to="/security">セキュリティポリシー</Link></li>
+            <li><Link to="/terms">利用規約</Link></li>
           </ul>
           <p>© 2025 株式会社オウバース. All rights reserved.</p>
         </div>

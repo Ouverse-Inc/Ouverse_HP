@@ -62,6 +62,8 @@ npx vite preview --port 4173    # build/ を手元で配信して確かめる
 | `/identity` | `src/pages/IdentityPage.tsx` | 企業理念・ビジョン | `terrainTop`、`contact` |
 | `/privacy` | `src/pages/PrivacyPolicyPage.tsx` | プライバシーポリシー | なし |
 | `/security` | `src/pages/SecurityPolicyPage.tsx` | 情報セキュリティ基本方針 | なし |
+| `/contact` | `src/pages/ContactPage.tsx` | 問い合わせ（会社名・所在地は都道府県まで・メール）。フォームは置かない。外部サービスの審査の Support URL（`#` なし）にも使う | なし |
+| `/terms` | `src/pages/TermsPage.tsx` | 利用規約の枠（「準備中」とお問い合わせへの案内だけ。本文は法務の確認が済むまで載せない）。`noindex`、sitemap に入れない | なし |
 | 上記以外 | `src/pages/NotFoundPage.tsx` | 404（`noindex`） | なし（静止画を `<img>` で出す） |
 
 - ページごとの title・description・canonical・OGP の値は `src/seo/pages.js` に 1 か所でまとめています。JS が動いたあとは `src/components/SEO.tsx`（`<SEO path="/ai-future" />`）が、ビルドのあとは `scripts/prerender-meta.mjs` が、同じ値を使います。ページを足したら、`pages.js`・`App.tsx`・`public/_redirects`・`public/sitemap.xml` に足します。

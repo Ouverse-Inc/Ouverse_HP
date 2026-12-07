@@ -19,5 +19,11 @@ export const READS = [
 /** お問い合わせの章（トップページ） */
 export const CONTACT_PATH = '/#contact';
 
+/** 問い合わせのページ（ハッシュの無い URL） */
+export const CONTACT_PAGE_PATH = '/contact';
+
+/** 問い合わせのメールアドレス（/contact に載せる） */
+export const CONTACT_EMAIL = 'ueda.yuki@ouverse.co.jp';
+
 /** お問い合わせフォーム（Google フォーム。新しいタブで開く） */
 export const CONTACT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSd3erCzkZg-d_FV6pXtqb8GDgDkOXLpLDdgyhUsOMhF84tvQA/viewform';

@@ -5,5 +5,7 @@
 /identity/    /identity    301
 /privacy/     /privacy     301
 /security/    /security    301
+/contact/     /contact     301
+/terms/       /terms       301
 # それ以外の存在しないパスは、index.html（React の 404 のページを出す）を HTTP 404 で返す
 /*            /index.html  404

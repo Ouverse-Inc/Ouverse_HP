@@ -7,6 +7,8 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import AIFuturePage from './pages/AIFuturePage';
 import IdentityPage from './pages/IdentityPage';
 import SecurityPolicyPage from './pages/SecurityPolicyPage';
+import ContactPage from './pages/ContactPage';
+import TermsPage from './pages/TermsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import ScrollToTop from './components/ScrollToTop';
 
@@ -24,6 +26,8 @@ export default function App() {
               <Route path="/identity" element={<IdentityPage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/security" element={<SecurityPolicyPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/terms" element={<TermsPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
