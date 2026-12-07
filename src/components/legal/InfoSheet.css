@@ -1,5 +1,5 @@
 /* =====================================================================
-   短い下層ページ（/contact、/terms）の本文の白い面
+   短い下層ページ（/contact）の本文の白い面
    - 3D は置かない。面は規約のページ（Legal.css）と同じ白い面・角丸・影。
    - 項目名と値の表（dl）は、600px 以上で横に並べ、599px 以下は縦に積む。
    ===================================================================== */
@@ -18,10 +18,6 @@
 .info-list dd { font-size: var(--fs-body); line-height: 1.8; color: var(--ink); }
 .info__mail { color: var(--cobalt); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; transition: color var(--t-fast); }
 .info__mail:hover { color: var(--cobalt-700); }
-
-/* 準備中の知らせ */
-.info__notice { display: grid; gap: 12px; padding-block: clamp(28px, 3vw, 40px); color: var(--ink-2); }
-.info__notice a { color: var(--cobalt); text-decoration: underline; text-underline-offset: .2em; }
 
 @media (min-width: 600px) {
   .info-list > div { grid-template-columns: 8rem minmax(0, 1fr); gap: 24px; align-items: baseline; }

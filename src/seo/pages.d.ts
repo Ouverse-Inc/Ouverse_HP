@@ -9,7 +9,7 @@ export declare const SITE: {
   ogImage: string;
 };
 
-export type PagePath = '/' | '/ai-future' | '/identity' | '/privacy' | '/security' | '/contact' | '/terms';
+export type PagePath = '/' | '/ai-future' | '/identity' | '/privacy' | '/security' | '/contact' | '/terms' | '/sns-privacy';
 
 export declare const PAGES: Record<PagePath, { title?: string; description?: string; robots?: string }>;
 

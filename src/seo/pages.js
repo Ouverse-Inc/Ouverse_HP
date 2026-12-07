@@ -41,9 +41,11 @@ export const PAGES = {
   },
   '/terms': {
     title: '利用規約',
-    description: '株式会社オウバースの利用規約（準備中）。',
-    // 本文が無いあいだは検索結果に載せない。JS を動かさないクローラーにも効くよう、ビルドで書き出す HTML にも入れる
-    robots: 'noindex',
+    description: '株式会社オウバースが提供する SNS 運用サービスの利用規約。',
+  },
+  '/sns-privacy': {
+    title: 'SNS 運用サービスのプライバシーポリシー',
+    description: '株式会社オウバースが提供する SNS 運用サービスで扱う情報（利用者・運用先・Instagram・Canva の情報）の取り扱いについて定めています。',
   },
 };
 

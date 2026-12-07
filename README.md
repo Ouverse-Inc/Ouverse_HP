@@ -63,7 +63,8 @@ npx vite preview --port 4173    # build/ を手元で配信して確かめる
 | `/privacy` | `src/pages/PrivacyPolicyPage.tsx` | プライバシーポリシー | なし |
 | `/security` | `src/pages/SecurityPolicyPage.tsx` | 情報セキュリティ基本方針 | なし |
 | `/contact` | `src/pages/ContactPage.tsx` | 問い合わせ（会社名・所在地は都道府県まで・メール）。フォームは置かない。外部サービスの審査の Support URL（`#` なし）にも使う | なし |
-| `/terms` | `src/pages/TermsPage.tsx` | 利用規約の枠（「準備中」とお問い合わせへの案内だけ。本文は法務の確認が済むまで載せない）。`noindex`、sitemap に入れない | なし |
+| `/terms` | `src/pages/TermsPage.tsx` | SNS 運用サービスの利用規約（Canva・Meta の審査の Terms URL）。本文は sns-efficient-system の `docs/meta-review/terms-of-service-draft.md` | なし |
+| `/sns-privacy` | `src/pages/SnsPrivacyPolicyPage.tsx` | SNS 運用サービスのプライバシーポリシー（審査の Privacy URL）。会社の `/privacy` とは別の文書で、`/privacy` の末尾からリンクする。本文は同じリポジトリの `docs/meta-review/privacy-policy-draft.md` | なし |
 | 上記以外 | `src/pages/NotFoundPage.tsx` | 404（`noindex`） | なし（静止画を `<img>` で出す） |
 
 - ページごとの title・description・canonical・OGP の値は `src/seo/pages.js` に 1 か所でまとめています。JS が動いたあとは `src/components/SEO.tsx`（`<SEO path="/ai-future" />`）が、ビルドのあとは `scripts/prerender-meta.mjs` が、同じ値を使います。ページを足したら、`pages.js`・`App.tsx`・`public/_redirects`・`public/sitemap.xml` に足します。
@@ -87,7 +88,7 @@ src/
     ui/                    … 小さな共通部品（下の表）
     sections/Contact.tsx   … お問い合わせの面（トップと下層で共通）
     stage/                 … 3D を React から使う部品（StageProvider、StageView、loadStage、webgl）
-    legal/                 … 規約ページと 404 の部品・CSS
+    legal/                 … 規約ページと 404 の部品・CSS（LegalParts.tsx は節の中の小見出し・表・入れ子の列挙）
     SEO.tsx、ScrollToTop.tsx
   seo/pages.js             … ページごとの title・description・canonical・OGP の値（型は pages.d.ts）
   pages/                   … 各ページ（トップの章は pages/home/）
