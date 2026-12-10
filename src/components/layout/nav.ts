@@ -22,7 +22,7 @@ export const CONTACT_PATH = '/#contact';
 /** 問い合わせのページ（ハッシュの無い URL） */
 export const CONTACT_PAGE_PATH = '/contact';
 
-/** SNS 運用サービスのプライバシーポリシー（会社の /privacy とは別。Canva・Meta の審査の Privacy URL） */
+/** Ouverse SNS Studio のプライバシーポリシー（会社の /privacy とは別。外部サービスの審査の Privacy URL） */
 export const SNS_PRIVACY_PATH = '/sns-privacy';
 
 /** 問い合わせのメールアドレス（/contact に載せる） */

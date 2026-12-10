@@ -63,8 +63,8 @@ npx vite preview --port 4173    # build/ を手元で配信して確かめる
 | `/privacy` | `src/pages/PrivacyPolicyPage.tsx` | プライバシーポリシー | なし |
 | `/security` | `src/pages/SecurityPolicyPage.tsx` | 情報セキュリティ基本方針 | なし |
 | `/contact` | `src/pages/ContactPage.tsx` | 問い合わせ（会社名・所在地は都道府県まで・メール）。フォームは置かない。外部サービスの審査の Support URL（`#` なし）にも使う | なし |
-| `/terms` | `src/pages/TermsPage.tsx` | SNS 運用サービスの利用規約（Canva・Meta の審査の Terms URL）。本文は sns-efficient-system の `docs/meta-review/terms-of-service-draft.md` | なし |
-| `/sns-privacy` | `src/pages/SnsPrivacyPolicyPage.tsx` | SNS 運用サービスのプライバシーポリシー（審査の Privacy URL）。会社の `/privacy` とは別の文書で、`/privacy` の末尾からリンクする。本文は同じリポジトリの `docs/meta-review/privacy-policy-draft.md` | なし |
+| `/terms` | `src/pages/TermsPage.tsx` | Ouverse SNS Studio の利用規約（外部サービスの審査の Terms URL）。会社の名前・住所・制定日は `src/legal/sns-values.js` に書く | なし |
+| `/sns-privacy` | `src/pages/SnsPrivacyPolicyPage.tsx` | Ouverse SNS Studio のプライバシーポリシー（審査の Privacy URL）。会社の `/privacy` とは別の文書で、`/privacy` の末尾からリンクする。値は `/terms` と同じファイル | なし |
 | 上記以外 | `src/pages/NotFoundPage.tsx` | 404（`noindex`） | なし（静止画を `<img>` で出す） |
 
 - ページごとの title・description・canonical・OGP の値は `src/seo/pages.js` に 1 か所でまとめています。JS が動いたあとは `src/components/SEO.tsx`（`<SEO path="/ai-future" />`）が、ビルドのあとは `scripts/prerender-meta.mjs` が、同じ値を使います。ページを足したら、`pages.js`・`App.tsx`・`public/_redirects`・`public/sitemap.xml` に足します。
@@ -88,8 +88,9 @@ src/
     ui/                    … 小さな共通部品（下の表）
     sections/Contact.tsx   … お問い合わせの面（トップと下層で共通）
     stage/                 … 3D を React から使う部品（StageProvider、StageView、loadStage、webgl）
-    legal/                 … 規約ページと 404 の部品・CSS（LegalParts.tsx は節の中の小見出し・表・入れ子の列挙）
+    legal/                 … 規約ページと 404 の部品・CSS（LegalParts.tsx は節の中の小見出し・表・入れ子の列挙、SnsLegalParts.tsx は /terms と /sns-privacy の問い合わせ先と制定日）
     SEO.tsx、ScrollToTop.tsx
+  legal/sns-values.js      … /terms と /sns-privacy に入れる値（会社の名前・住所・責任者・制定日）。null が残っているあいだは本番のビルドが止まる
   seo/pages.js             … ページごとの title・description・canonical・OGP の値（型は pages.d.ts）
   pages/                   … 各ページ（トップの章は pages/home/）
   three/                   … three.js 側（stage.ts、kit.ts、motion.ts、scenes/）
@@ -97,6 +98,7 @@ src/
 public/                    … そのまま公開するファイル（上の表）
 scripts/
   generate-ogp.mjs         … public/ogp.png を作る（node scripts/generate-ogp.mjs）
+  check-sns-legal.mjs      … ビルドの前に、sns-values.js の埋まっていない値を確かめる。残っていれば Netlify の本番のビルドを止める（npm run build が呼ぶ）
   prerender-meta.mjs       … ビルドのあと、ページごとの HTML（title・OGP 入り）を build/ に書き出す（npm run build が呼ぶ）
   make-logo-mask.mjs       … src/assets/logo-mask.webp を元の画像から作る（node scripts/make-logo-mask.mjs）
   assets/                  … OGP の元のロゴ、ファビコンの元画像、ロゴの mask の元画像（logo-mask-master.webp、3232×1312）。どれも公開しない

@@ -40,12 +40,12 @@ export const PAGES = {
     description: '株式会社オウバースへのお問い合わせ。ご相談やお見積もりなど、メールでお気軽にお問い合わせください。',
   },
   '/terms': {
-    title: '利用規約',
-    description: '株式会社オウバースが提供する SNS 運用サービスの利用規約。',
+    title: 'Ouverse SNS Studio 利用規約',
+    description: 'SNS 運用の道具「Ouverse SNS Studio」を使うときの条件を定めています。',
   },
   '/sns-privacy': {
-    title: 'SNS 運用サービスのプライバシーポリシー',
-    description: '株式会社オウバースが提供する SNS 運用サービスで扱う情報（利用者・運用先・Instagram・Canva の情報）の取り扱いについて定めています。',
+    title: 'Ouverse SNS Studio プライバシーポリシー',
+    description: 'SNS 運用の道具「Ouverse SNS Studio」で扱う情報（利用者・運用先・Instagram・Canva の情報）の取り扱いについて定めています。',
   },
 };
 
