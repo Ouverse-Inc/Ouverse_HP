@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { SNS_PRIVACY_PATH } from '../components/layout/nav';
 import { LegalDocument, LegalFormLink, type LegalArticle } from '../components/legal/LegalDocument';
 
 // 条文・前文・見出しは元の原稿のまま。
@@ -64,7 +66,15 @@ export default function PrivacyPolicyPage() {
         title={['プライバシー', 'ポリシー']}
         preamble={PREAMBLE}
         articles={ARTICLES}
-        closing={<p className="legal__enacted"><time dateTime="2025-12-15">2025年12月15日</time>制定</p>}
+        closing={
+          <>
+            <p className="legal__enacted"><time dateTime="2025-12-15">2025年12月15日</time>制定</p>
+            {/* 本ポリシーの外の案内（条文は変えない）。Ouverse SNS Studio で扱う情報は別の文書で定めている */}
+            <p className="legal__related">
+              <span className="wb">「Ouverse SNS Studio」で</span><span className="wb">扱う情報については、</span><Link className="legal-link" to={SNS_PRIVACY_PATH}><span className="wb">Ouverse SNS Studio の</span><span className="wb">プライバシーポリシー</span></Link><span className="wb">をご覧ください。</span>
+            </p>
+          </>
+        }
         url="https://ouverse.co.jp/privacy"
       />
     </>

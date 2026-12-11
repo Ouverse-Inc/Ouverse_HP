@@ -9,6 +9,7 @@ import IdentityPage from './pages/IdentityPage';
 import SecurityPolicyPage from './pages/SecurityPolicyPage';
 import ContactPage from './pages/ContactPage';
 import TermsPage from './pages/TermsPage';
+import SnsPrivacyPolicyPage from './pages/SnsPrivacyPolicyPage';
 import NotFoundPage from './pages/NotFoundPage';
 import ScrollToTop from './components/ScrollToTop';
 
@@ -28,6 +29,7 @@ export default function App() {
               <Route path="/security" element={<SecurityPolicyPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/terms" element={<TermsPage />} />
+              <Route path="/sns-privacy" element={<SnsPrivacyPolicyPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

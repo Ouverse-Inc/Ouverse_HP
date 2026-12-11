@@ -64,7 +64,7 @@ function ListItem({ text, terms }: { text: string; terms?: boolean }) {
 }
 
 /**
- * 規約のページ（/privacy、/security）の本文。
+ * 規約のページ（/privacy、/security、/terms、/sns-privacy）の本文。
  * - 頭: PageHeader（コバルトの点＋ラベル、h1、前文）。3D は置かない。
  * - PC（960px 以上）: 左の 1〜2 段に条の目次を固定し、3〜6 段に白い面の本文を置く。
  *   目次の印は台座の目盛りと同じ考え方で、読み進めた条まで青く点き、最後まで読むと最後の 1 つが金になる。
