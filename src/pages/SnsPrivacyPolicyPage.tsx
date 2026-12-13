@@ -2,7 +2,7 @@ import SEO from '../components/SEO';
 import { JpText, Phrases } from '../components/legal/JpText';
 import { LegalDocument, type LegalArticle } from '../components/legal/LegalDocument';
 import { Code, Items, Mail, P, Sub, Table } from '../components/legal/LegalParts';
-import { SnsContact, SnsEnacted } from '../components/legal/SnsLegalParts';
+import { SnsContact, SnsEnacted, type SnsRevision } from '../components/legal/SnsLegalParts';
 import { SNS_PRIVACY_PATH } from '../components/layout/nav';
 import { SITE } from '../seo/pages.js';
 
@@ -11,6 +11,14 @@ import { SITE } from '../seo/pages.js';
 // 見出しは折り返しの単位（文節）ごとに分けてあるだけで、つなげると原稿の見出しから番号を除いた文字列になる（番号は LegalDocument が出す）。
 
 const PREAMBLE = '株式会社オウバース(以下「当社」)は、当社が提供する SNS 運用の道具「Ouverse SNS Studio」(以下「本サービス」)で扱う情報を、このプライバシーポリシーに従って扱います。';
+
+// 9 節の約束（変えた日と内容を載せる）のための改定の記録。新しい改定は末尾に足す。日付は公開する日にする。
+const REVISIONS: SnsRevision[] = [
+  {
+    date: '2026-12-13',
+    note: ['4 節・5 節の', 'バックアップの', '置き場を、', 'Cloudflare の R2 から ', 'GitHub に変え、', '暗号化して ', '90 日置く', 'ことに', 'しました'],
+  },
+];
 
 const ARTICLES: LegalArticle[] = [
   {
@@ -221,7 +229,7 @@ export default function SnsPrivacyPolicyPage() {
         title={['プライバシー', 'ポリシー']}
         preamble={PREAMBLE}
         articles={ARTICLES}
-        closing={<SnsEnacted />}
+        closing={<SnsEnacted revisions={REVISIONS} />}
         url={SITE.url + SNS_PRIVACY_PATH}
       />
     </>

@@ -93,6 +93,9 @@ html.motion .legal .rv { opacity: 1; transform: none; transition: none; }
 
 /* 制定日 */
 .legal__enacted { padding: 26px 0 34px; border-top: 1px solid var(--line-2); text-align: right; color: var(--ink-3); letter-spacing: .06em; }
+/* 改定日と改定の内容（/sns-privacy）。制定日と同じく右にそろえる */
+.legal__revision { margin-top: .9em; }
+.legal__revision-note { margin-top: .2em; font-size: var(--fs-sm); line-height: 1.8; letter-spacing: .04em; }
 /* 制定日の後の、ほかの文書への案内（/privacy から /sns-privacy へ） */
 .legal__related { padding: 0 0 34px; color: var(--ink-2); line-height: 1.9; }
 

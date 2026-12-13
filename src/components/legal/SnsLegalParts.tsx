@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { SNS_LEGAL, SNS_LEGAL_VALUES } from '../../legal/sns-values.js';
 import { Mail } from './LegalParts';
 
@@ -15,10 +16,34 @@ export function SnsContact({ privacy }: { privacy?: boolean }) {
   );
 }
 
-/** 制定日。公開する日が決まっていなければ印を出す */
-export function SnsEnacted() {
-  const date = SNS_LEGAL_VALUES.effectiveDate;
-  if (!date) return <p className="legal__enacted">制定日: {SNS_LEGAL.effectiveDate}</p>;
+/** 改定の 1 件。note は文節ごとに分けた改定の内容（つなげると 1 文）。英字の前後の空白は、文節の末尾に付ける */
+export type SnsRevision = { date: string; note: readonly string[] };
+
+/** '2026-12-11' を <time>2026年12月11日</time> にする */
+function JpDate({ date }: { date: string }) {
   const [y, m, d] = date.split('-').map(Number);
-  return <p className="legal__enacted">制定日: <time dateTime={date}>{`${y}年${m}月${d}日`}</time></p>;
+  return <time dateTime={date}>{`${y}年${m}月${d}日`}</time>;
+}
+
+/** 制定日。公開する日が決まっていなければ印を出す。revisions を渡すと、改定日と改定の内容を続けて出す（/sns-privacy の 9 節） */
+export function SnsEnacted({ revisions }: { revisions?: readonly SnsRevision[] }) {
+  const date = SNS_LEGAL_VALUES.effectiveDate;
+  const enacted = <>制定日: {date ? <JpDate date={date} /> : SNS_LEGAL.effectiveDate}</>;
+  if (!revisions?.length) return <p className="legal__enacted">{enacted}</p>;
+  return (
+    <div className="legal__enacted">
+      <p>{enacted}</p>
+      {revisions.map((r) => (
+        <div key={r.date} className="legal__revision">
+          <p>改定日: <JpDate date={r.date} /></p>
+          <p className="legal__revision-note">
+            {/* 文節は折り返しの単位（.wb）。inline-block の中の末尾の空白は消えるので、外に出す */}
+            {r.note.map((p, i) => (
+              <Fragment key={i}><span className="wb">{p.trimEnd()}</span>{p.endsWith(' ') && ' '}</Fragment>
+            ))}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
 }
