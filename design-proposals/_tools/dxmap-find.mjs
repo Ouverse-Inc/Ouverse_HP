@@ -205,6 +205,19 @@ async function focusRun() {
     await page.goForward(); await wait(page, 1200);
     ok(`進むと、次の業務の画面${w}`, await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === second && await page.getAttribute('main', 'data-view') === 'find', second);
     ok(`打った言葉は、履歴にも書かない${w}`, !/配車/.test(await page.evaluate(() => JSON.stringify(history.state))));
+    // 読み直して控えが消えた後に、別の言葉で探してから戻る・進む。いまの一覧を、前の画面に付けない
+    const search = async (text) => { await key('Control+k', 400); await page.keyboard.type(text); await wait(page, 400); await page.keyboard.press('ArrowDown'); await key('Enter', 1200); }, onlyScreen = async (h2) => await page.getAttribute('main', 'data-view') === 'screen' && !(await hits(page)).length && await page.locator('.dxm-seek input').inputValue() === '' && await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === h2;
+    await page.goBack(); await wait(page, 1200);
+    const older = await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent);
+    await page.goForward(); await wait(page, 600); await page.reload(); await page.waitForSelector('[data-ready]'); await wait(page, 600);
+    await search('在庫');
+    const both = await page.getAttribute('main', 'data-view') === 'find' && (await hits(page)).length > 1;
+    await page.goBack(); await wait(page, 1400);
+    ok(`読み直した後に別の言葉で探して戻ると、画面だけに戻る${w}`, both && await onlyScreen(older), `${older} ${await page.getAttribute('main', 'data-view')} ${(await hits(page)).length}`);
+    await search('在庫');
+    await page.goForward(); await wait(page, 1400);
+    ok(`進んでも、画面だけになる${w}`, await onlyScreen(second), `${second} ${await page.getAttribute('main', 'data-view')} ${(await hits(page)).length}`);
+    if (!calm) await page.screenshot({ path: join(out, 'back-after-reload.jpg'), type: 'jpeg', quality: 80 });
     ok(`エラーが出ない${w}`, !errors.length, errors.join());
     await page.close();
   }
