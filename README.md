@@ -53,7 +53,7 @@ npx vite preview --port 4173    # build/ を手元で配信して確かめる
 
 ## ページ
 
-ルートは `src/App.tsx` にあります。全ページが `<Route element={<Layout />}>` の中にあり、ヘッダー・フッター・「本文へスキップ」・6 段の縦線は `Layout` が出します。
+ルートは `src/App.tsx` にあります。`/dx-map` のほかは、全ページが `<Route element={<Layout />}>` の中にあり、ヘッダー・フッター・「本文へスキップ」・6 段の縦線は `Layout` が出します。
 
 | パス | ファイル | 中身 | 3D のシーン |
 |---|---|---|---|
@@ -65,6 +65,7 @@ npx vite preview --port 4173    # build/ を手元で配信して確かめる
 | `/contact` | `src/pages/ContactPage.tsx` | 問い合わせ（会社名・所在地は都道府県まで・メール）。フォームは置かない。外部サービスの審査の Support URL（`#` なし）にも使う | なし |
 | `/terms` | `src/pages/TermsPage.tsx` | Ouverse SNS Studio の利用規約（外部サービスの審査の Terms URL）。制定日は `src/legal/sns-values.js` に書く | なし |
 | `/sns-privacy` | `src/pages/SnsPrivacyPolicyPage.tsx` | Ouverse SNS Studio のプライバシーポリシー（審査の Privacy URL）。会社の `/privacy` とは別の文書で、`/privacy` の末尾からリンクする。個人情報の責任者と制定日は `/terms` と同じファイルに書く | なし |
+| `/dx-map` | `src/pages/dxmap/DxMapPage.tsx` | 中小企業DXマップ。業種を選ぶと業務が広がり、業務を押すと画面の例が開く。画面いっぱいに出すので `Layout` は使わない。仮の版の間は `noindex` で、ナビと `sitemap.xml` には載せない | 専用（`src/three/dxmap/`。下の「中小企業DXマップ」） |
 | 上記以外 | `src/pages/NotFoundPage.tsx` | 404（`noindex`） | なし（静止画を `<img>` で出す） |
 
 - ページごとの title・description・canonical・OGP の値は `src/seo/pages.js` に 1 か所でまとめています。JS が動いたあとは `src/components/SEO.tsx`（`<SEO path="/ai-future" />`）が、ビルドのあとは `scripts/prerender-meta.mjs` が、同じ値を使います。ページを足したら、`pages.js`・`App.tsx`・`public/_redirects`・`public/sitemap.xml` に足します。
@@ -92,8 +93,8 @@ src/
     SEO.tsx、ScrollToTop.tsx
   legal/sns-values.js      … /terms と /sns-privacy に入れる値（個人情報の責任者・制定日）。null が残っているあいだは本番のビルドが止まる
   seo/pages.js             … ページごとの title・description・canonical・OGP の値（型は pages.d.ts）
-  pages/                   … 各ページ（トップの章は pages/home/）
-  three/                   … three.js 側（stage.ts、kit.ts、motion.ts、scenes/）
+  pages/                   … 各ページ（トップの章は pages/home/、中小企業DXマップは pages/dxmap/）
+  three/                   … three.js 側（stage.ts、kit.ts、motion.ts、scenes/、中小企業DXマップの dxmap/）
   assets/                  … ロゴの mask（logo-mask.webp、640×260）、パートナー企業のロゴ 3 つ（トナリスは partner-tonaris.webp）
 public/                    … そのまま公開するファイル（上の表）
 scripts/
@@ -160,12 +161,34 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 
 ---
 
+## 中小企業DXマップ（`/dx-map`）
+
+ほかのページとは別に作った、惑星儀の形の 3D のページです。ページの JS・three.js・モデルは、このページを開いたときだけ読みます。
+
+| 変えたいもの | 直す所 |
+|---|---|
+| 色・文字の大きさ | `src/pages/dxmap/theme.css`（3D の材質は `src/three/dxmap/materials.ts`、光は `studio.ts`） |
+| 球の位置と大きさ | `src/three/dxmap/placement.ts` |
+| 動きの時間・波・カメラ | `src/three/dxmap/choreography.ts` |
+| 業種の名前と並び | `src/pages/dxmap/data.ts` |
+| 業種ごとの業務と画面のデータ | `src/pages/dxmap/cases/<業種 id>.json`（業種共通は `common.json`）。型は `cases/types.ts` と `mocks/types.ts` |
+| 簡単な画面のひな形（12 種類） | `src/pages/dxmap/mocks/` |
+| 建設の専用の 6 画面と、費用・期間の目安 | `src/pages/dxmap/built.ts`、`src/pages/dxmap/screens/` |
+| 3D モデル | `design-proposals/_tools/dxmap-models/`（Blender の台本。書き出した GLB は `src/assets/dxmap/`） |
+
+- 最初の表示: 題字・業種の一覧・入口の絵は、ビルドのときに `/dx-map` の HTML に書き込みます（`src/pages/dxmap/shell.tsx` を `scripts/prerender-meta.mjs` が読む）。3D が描けたら、絵の上に重ねて切り替えます。球の位置・モデル・光を変えたら、`dxmap-poster.mjs` で絵を撮り直します。
+- WebGL が使えない・3D の読み込みが 15 秒進まない・途中で失われたとき: 一覧の版（`ListMap.tsx`）に切り替えます。
+- 球の自転は、「自動の動きは 5 秒以内」の例外です。代わりに、右上に動きを止めるボタンを置いています。
+- 画面のデータはすべて架空です。簡単な画面には費用も「開発実績あり」も付けず、参考にした公開事例の公開元と資料の名前だけを出します。取り組んだ会社の名前と効果の数字は書きません。
+
+---
+
 ## 守ること
 
-- 原稿は既存の日本語を使います。実績の数字、お客様の声、受賞歴、取引先、料金、ニュースを新しく書きません。
+- 原稿は既存の日本語を使います。実績の数字、お客様の声、受賞歴、取引先、料金、ニュースを新しく書きません。例外は `/dx-map` の費用と期間の目安で、所有者が決めたものだけを載せます。
 - プライバシーポリシーとセキュリティポリシーの条文は一字も変えません。
 - 代表メッセージ・代表の写真は載せません。外部の画像は読み込みません。会社概要の「代表取締役 岩月 優樹」の行は残します。
-- 新しい npm パッケージは入れません。色・文字の大きさは `tokens.css` の変数を使います。
+- 新しい npm パッケージは入れません。色・文字の大きさは `tokens.css` の変数を使います（`/dx-map` の暗い面だけは `src/pages/dxmap/theme.css`）。
 - 日本語の組版: 本文 16px 以上、行間 1.7〜2.0、見出しに `palt`。1〜2 文字だけ次の行に落ちる改行を残しません（`.wb`、`.nw`）。
 - 390〜1920px で横スクロールを出しません。コントラストは AA 以上。キーボードのフォーカスは見える状態のままにします（`outline: none` を足さない）。
 - `/privacy`、`/security` には 3D と `.rv`（スクロールで文章を出す仕組み）を付けません。
@@ -180,6 +203,9 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 |---|---|---|
 | `frames-metal.mjs` | `node design-proposals/_tools/frames-metal.mjs <url> <出力フォルダ> [desktop\|mobile\|both]` | 実際の GPU で、読み込み直後・マウスを動かしたあと・スクロールごとの画面。標準出力に WebGL の有無、fps、横はみ出し、エラー |
 | `shot.mjs` | `node design-proposals/_tools/shot.mjs <url> <出力フォルダ>` | ページ全体（1440px と 390px）。高いページでは 3D が欠けることがある。そのときは `frames-metal.mjs` で見る |
+| `dxmap-check.mjs` | `node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes]` | `/dx-map` の文字の重なり・切れ・大きさ、押せる高さ、fps、何も無い画面が出ないこと。問題があれば終了コード 1 |
+| `dxmap-mocks/check.mjs` | `node design-proposals/_tools/dxmap-mocks/check.mjs <view.html の URL> <出力フォルダ>` | 簡単な画面のひな形 12 種類（PC とスマホの幅、押す前と後） |
+| `dxmap-poster.mjs` | `node design-proposals/_tools/dxmap-poster.mjs <開発サーバーの /dx-map の URL>` | 3D が描けるまで敷く入口の絵 |
 | `gif-metal.mjs` | `node design-proposals/_tools/gif-metal.mjs <url> <出力gif> [幅] [高さ]` | 動きの GIF |
 
 - 道具は Playwright を `~/.npm/_npx/` から探します。無いときは先に `npx -y playwright@1.51.1 --version` を実行します。
