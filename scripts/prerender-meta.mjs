@@ -26,23 +26,25 @@ function setMeta(html, attr, key, value) {
   return html.replace(re, `$1${esc(value)}$2`);
 }
 
-/** 最初の絵（題字と一覧）を HTML に書き込むページ。JS と 3D を待たずに出す。src のファイルが head・body・chunk を返す */
+/** 最初の絵（題字と一覧）を HTML に書き込むページ。JS と 3D を待たずに出す。src のファイルが head・body・chunk と、端末で読み分ける either を返す */
 const SHELLS = { '/dx-map': 'src/pages/dxmap/shell.tsx' };
 async function addShell(html, entry) {
   const outDir = fileURLToPath(new URL('../node_modules/.cache/shell/', import.meta.url));
   await build({ logLevel: 'error', build: { ssr: entry, outDir, emptyOutDir: true, copyPublicDir: false } });
-  const { head, body, chunk } = await import(pathToFileURL(`${outDir}shell.js`).href);
-  const files = await readdir(`${BUILD}assets`), one = (ext) => {
+  const { head, body, chunk, either } = await import(pathToFileURL(`${outDir}shell.js`).href);
+  const files = await readdir(`${BUILD}assets`), one = (chunk, ext) => {
     const found = files.filter((f) => f.startsWith(`${chunk}-`) && f.endsWith(ext));
     if (found.length !== 1) throw new Error(`${chunk}-*${ext} が 1 つに決まりません: ${found}`);
     return `/assets/${found[0]}`;
-  };
+  }, parts = (chunk) => [`<link rel="stylesheet" crossorigin href="${one(chunk, '.css')}" />`, `<link rel="modulepreload" crossorigin href="${one(chunk, '.js')}" />`];
+  // 使う方だけを読むために、窓を見てから書き込む（media を付けた <link> は、使わない方も読まれる）
+  const pick = `<script>document.write(${either.test}?${[either.yes, either.no].map((e) => JSON.stringify([...e.head, ...parts(e.chunk)].join(''))).join(':')})</script>`;
   // ほかのページの書体は、最初の描画を待たせずに読む（このページでは使わないが、ほかのページへ移ったときに要る）
   const fonts = /<link (href="https:\/\/fonts\.googleapis\.com[^"]*") rel="stylesheet" \/>/;
   if (!fonts.test(html) || !html.includes('<div id="root"></div>')) throw new Error('index.html の形が変わっています');
   return html
     .replace(fonts, `<link $1 rel="stylesheet" media="print" onload="this.media='all'" />`)
-    .replace('</head>', () => `  ${[...head, `<link rel="stylesheet" crossorigin href="${one('.css')}" />`, `<link rel="modulepreload" crossorigin href="${one('.js')}" />`].join('\n    ')}\n  </head>`)
+    .replace('</head>', () => `  ${[...head, ...parts(chunk), pick].join('\n    ')}\n  </head>`)
     .replace('<div id="root"></div>', () => `${body}\n    <div id="root"></div>`);
 }
 

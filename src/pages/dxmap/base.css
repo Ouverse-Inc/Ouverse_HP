@@ -1,0 +1,19 @@
+/* 共通のヘッダー・フッターの外のページなので、base.css の .site のリセットは効かない。要る分だけここに置く */
+html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
+.dxm { background: var(--ink-0); color: var(--white); font-family: var(--jp); font-size: calc(2px + 13.5 * var(--u)); line-height: 1.6; line-break: strict; word-break: auto-phrase; -webkit-font-smoothing: antialiased; }
+:where(.dxm) button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:where(.dxm) a { color: inherit; text-decoration: none; }
+:where(.dxm) :is(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; }
+:where(.dxm) ul { list-style: none; }
+.dxm :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.dxm:focus, .dxm-panel:focus { outline: none; }
+
+.dxm-gold { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 1.4em; border-radius: var(--r-pill); background: var(--gold); color: var(--navy-deep); font-weight: 600; white-space: nowrap; }
+.dxm-gold:hover { background: #ffc65a; }
+.dxm i { font-family: var(--en); font-stretch: 125%; font-style: normal; font-weight: 500; }
+.dxm-round { display: grid; place-items: center; width: var(--b); height: var(--b); border: 1px solid var(--edge); border-radius: 50%; background: rgba(8, 20, 40, .55); color: #dfe9f8; transition: background-color .12s; }
+.dxm-round:hover { background: rgba(150, 182, 236, .22); }
+.dxm-round svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-cta { display: inline-flex; align-items: center; justify-content: center; height: var(--b); padding: 0 calc(var(--u) * 24); border-radius: 99px; background: #fff; color: var(--pill-ink); font: var(--t-btn); letter-spacing: .04em; white-space: nowrap; --wait: 210ms; --time: 180ms; }
+.dxm-cta:hover { background: #dfe9fb; }
+html.prefers-still .dxm *, html.prefers-still .dxm *::after { transition: none !important; animation: none !important; }

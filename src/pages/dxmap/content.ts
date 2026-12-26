@@ -94,6 +94,8 @@ export const loadContent = once(async (index: number): Promise<IndustryContent> 
   return { ...jobs, Panel, stage };
 });
 
+/** お金の流れの役の名前 */
+export const ROLE = { in: '収入の根拠', bill: '請求', unit: '経営で見る単位', pay: '支払', cost: '費用の根拠' };
 /** 業種の全体の話が指す業務の番号 */
 export const jobAt = (jobs: readonly Job[], name: string) => jobs.findIndex((j) => j.name === name);
 export type Style = Overview['styles'][number];

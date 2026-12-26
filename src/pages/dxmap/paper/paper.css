@@ -156,7 +156,7 @@
 .obj[data-stock='desk'] .ttl { padding: calc(var(--u) * 5) calc(var(--u) * 16) calc(var(--u) * 5) calc(var(--u) * 14); margin-left: calc(var(--u) * -6); background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0)), #f0ead2; clip-path: polygon(0 0, 100% 3%, 99.2% 22%, 100% 40%, 99.3% 62%, 100% 80%, 99.4% 100%, .6% 98%, 0 78%, .8% 58%, 0 38%, .7% 18%); }
 .obj[data-stock='desk'] .fic { color: #2f3947; }
 /* スマホ: 金具は字に掛からない大きさに */
-@media (max-width: 900px) {
+:where(.dxm-pocket) {
   .obj .clasp { top: -26px; width: 230px; height: 72px; margin-left: -115px; }
   .obj .pens { width: 230px; height: 25px; bottom: -19px; }
   .obj .say { line-height: 1.25; }

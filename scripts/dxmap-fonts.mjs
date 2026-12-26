@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), PAGE = join(ROOT, 'src/pages/dxmap'), OUT = join(ROOT, 'src/assets/dxmap/fonts');
 /** 入口に出る文のあるファイル */
-const CORE = ['data.ts', 'SkyMap.tsx', 'ConsultLink.tsx', 'find/Field.tsx'];
+const CORE = ['data.ts', 'SkyMap.tsx', 'ConsultLink.tsx', 'find/Field.tsx', 'pocket/Top.tsx', 'pocket/Bar.tsx'];
 const TITLE = '中小企業DXマップ';
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
 /** データを替えたときによく出る記号。いつも入れておく */

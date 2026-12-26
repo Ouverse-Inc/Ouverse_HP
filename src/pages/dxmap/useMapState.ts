@@ -237,6 +237,8 @@ export function useMapState(covered: () => boolean) {
     ...state,
     /** 住所から業種へ直に来た */
     linked: !!link,
+    /** 住所か履歴から、入口でない所へ直に着くところ */
+    arriving,
     pickIndustry: useCallback((index: number) => {
       const { id, name } = INDUSTRIES[index], closed = () => dispatch({ type: 'closed', name });
       if (hasContent(id)) load(index, index, (content) => dispatch({ type: 'enter', content }), closed); else { wanted.current = ''; closed(); }

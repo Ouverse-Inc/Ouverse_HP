@@ -398,7 +398,7 @@
 .res .k-sh.mo { display: flex; }
 .res .k-sh.mo .fs { flex: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--u) * 28); }
 .res .k-sh.mo .fs .row { height: calc(var(--u) * 42); max-height: none; grid-template-columns: calc(var(--u) * 92) minmax(0, 1fr); }
-@media (min-width: 901px) {
+:where(.dxm:not(.dxm-pocket)) {
   .res[data-tel] .k-sh { padding-left: calc(var(--u) * 36); padding-right: calc(var(--u) * 36); }
   .res[data-tel] .k-sh.mo .fs { column-gap: calc(var(--u) * 24); }
   .res[data-tel] .k-sh.mo .fs .row { grid-template-columns: calc(var(--u) * 88) minmax(0, 1fr); }
@@ -488,17 +488,8 @@
 .res .k-mg .lf s { bottom: auto; top: 12%; right: calc(100% + .5em) !important; }
 .res.was-on .k-mg .lf .nw { transform: none; }
 .res .ccap s { color: var(--ink3); text-decoration: line-through; margin-right: .35em; }
-/* ---- 幅 901〜1199px: 中身を少しだけ小さくする ---- */
-@media (min-width: 901px) and (max-width: 1199px) {
-  .res { --u: min(100vw / 1077, 100vh / 893); }
-  .res .k-mg .chg.nt s { display: none; }
-  .res[data-tel] .k-sh.mo .fs { column-gap: calc(var(--u) * 14); }
-  .res[data-tel] .k-sh.mo .fs .row { grid-template-columns: calc(var(--u) * 98) minmax(0, 1fr); }
-  .res .pslot { height: auto; bottom: calc(var(--u) * -9); }
-  .res .pslot > .paper { max-height: 100%; }
-}
-/* ---- 幅 900px 以下: 縦に積む。端末の中に端末は描かず、知らせは画面の上から帯で下りる。書類は下から出る ---- */
-@media (max-width: 900px) {
+/* ---- 手のひらの版: 縦に積む。端末の中に端末は描かず、知らせは画面の上から帯で下りる。書類は下から出る ---- */
+:where(.dxm-pocket) {
   .res table { font-size: 15px; }
   .res th { font-size: 13px; }
   .res, .res[data-tel] { display: block; border-radius: 4px; background: none; overflow: visible; }
@@ -523,7 +514,7 @@
   .res .next { width: 100%; height: auto; min-height: 64px; padding: 10px 14px; justify-content: space-between; text-align: left; white-space: normal; word-break: keep-all; font-size: 16px; line-height: 1.55; }
   .res .next i { width: 28px; height: 28px; }
   /* 知らせの帯 */
-  .res[data-tel] .phone { display: block; position: fixed; z-index: 20; left: 8px; right: 8px; top: 8px; max-width: 624px; margin: 0 auto; padding: 0; border-radius: 18px; background: #0c1c37; box-shadow: 0 0 0 1px rgba(200, 216, 240, .45), 0 18px 44px rgba(2, 6, 14, .6); }
+  .res[data-tel] .phone { display: block; position: fixed; z-index: 20; left: 8px; right: 8px; top: calc(var(--roof, 0px) + 8px); max-width: 624px; margin: 0 auto; padding: 0; border-radius: 18px; background: #0c1c37; box-shadow: 0 0 0 1px rgba(200, 216, 240, .45), 0 18px 44px rgba(2, 6, 14, .6); }
   .res .phone .who { height: 44px; justify-content: flex-start; padding: 0 52px 0 16px; font-size: 14px; }
   .res .phone .who b { font-size: 16px; }
   .res .phone .px { display: grid; place-items: center; position: absolute; right: 4px; top: 0; width: 44px; height: 44px; }
@@ -539,7 +530,7 @@
   .res .msg .fic { margin-top: 6px; font-size: 13px; }
   /* 書類 */
   .res .pslot { position: fixed; z-index: 20; left: 0; right: 0; top: auto; bottom: 0; height: auto; padding: 0; clip-path: none; justify-content: center; }
-  .res .paper, .res .paper[data-form="slip"], .res .paper[data-form="tag"], .res .paper[data-form="seal"] { width: 100%; max-width: 640px; height: auto; max-height: 82vh; margin: 0; overflow-y: auto; box-shadow: 0 0 0 1px rgba(19, 52, 85, .2), 0 -3px 12px -3px rgba(2, 6, 14, .45); }
+  .res .paper, .res .paper[data-form="slip"], .res .paper[data-form="tag"], .res .paper[data-form="seal"] { width: 100%; max-width: 640px; height: auto; max-height: calc(var(--hole, 100svh) * .82); margin: 0; overflow-y: auto; box-shadow: 0 0 0 1px rgba(19, 52, 85, .2), 0 -3px 12px -3px rgba(2, 6, 14, .45); }
   .res .paper .fic, .res .paper .lb { font-size: 13px; }
   .res .paper .tp { height: 48px; padding: 0 16px; }
   .res .paper[data-form="letter"] .bd, .res .paper[data-form="report"] .bd, .res .paper[data-form="draft"] .bd { padding: 0 16px 24px; flex: none; }

@@ -6,6 +6,7 @@ import type { Job, ScreenInfo } from './content';
 import { Duo, type DuoGrip, type Opening } from './paper/Duo';
 import type { Side } from './paper/lever';
 import type { ResultProps } from './result/Result';
+import './panel.css';
 
 interface Props extends Omit<ResultProps, 'info'> {
   job: Job;
@@ -22,12 +23,14 @@ interface Props extends Omit<ResultProps, 'info'> {
   /** 同じ仕組みの画面がある、ほかの業種の数。0 なら出さない */
   kin?: number;
   onKin(): void;
-  /** 無いときは閉じるボタンを出さない（一覧の版は、上の「← 業務の一覧」で戻る） */
+  /** 今の困りごとを、題のすぐ下に出す（手のひらの版） */
+  lead?: boolean;
+  /** 無いときは閉じるボタンを出さない（手のひらの版は、上の帯の「戻る」で戻る） */
   onClose?(): void;
 }
 
-/** 画面の例をはさむガラスの盤。上に題と切り替え、中に明るい紙、下に添える文。3D の版と一覧の版で共通 */
-export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, taken, onTake, kin, onKin, ...result }: Props) {
+/** 画面の例をはさむガラスの盤。上に題と切り替え、中に明るい紙、下に添える文。惑星儀の版と手のひらの版で共通 */
+export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, lead, taken, onTake, kin, onKin, ...result }: Props) {
   const info = job.screens[screen], many = job.screens.length > 1;
   const [side, setSide] = useState<Side>('screen'), [layer, setLayer] = useState<HTMLElement | null>(null), duo = useRef<DuoGrip>(null);
   /** 同じ業務の中で画面を替えたときは、紙か画面かをそのままにする */
@@ -45,6 +48,7 @@ export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, ta
               {job.screens.map((s, i) => <button key={s.id} type="button" aria-pressed={i === screen} onClick={() => onScreen(i)}>{s.title}</button>)}
             </div>
           )}
+          {lead && <p className="dxm-lead"><b>いま</b><span><Phrases parts={info.trouble} /></span></p>}
           <div className="dxm-swap" role="group" aria-label="いまの紙と、これからの画面">
             <button type="button" aria-pressed={side === 'paper'} onClick={() => duo.current?.show('paper')}><small>今</small><span>{many ? '紙' : info.paper}</span></button>
             <button type="button" aria-pressed={side === 'screen'} onClick={() => duo.current?.show('screen')}><small>これから</small><span>画面</span></button>
@@ -53,7 +57,7 @@ export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, ta
         </header>
         <Duo key={`${info.id}.${visit}`} info={info} {...result} opening={kept ?? opening} layer={layer} onSide={setSide} grip={duo} />
         <footer className="dxm-facts" data-cases={!info.offer || undefined}>
-          <section><h3>今の困りごと</h3><p><Phrases parts={info.trouble} /></p></section>
+          {!lead && <section><h3>今の困りごと</h3><p><Phrases parts={info.trouble} /></p></section>}
           <section><h3>こう変わる</h3><p><Phrases parts={info.change} /></p></section>
           <section><h3>使う人</h3><p><Phrases parts={info.users.match(/[^・]+・?/g) ?? []} /></p>
             {!!kin && <button type="button" className="dxm-more dxm-kin" onClick={onKin}>ほかの{kin}業種で見る<Icon d={NEXT} /></button>}

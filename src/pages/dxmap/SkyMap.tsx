@@ -13,12 +13,13 @@ import { useFind } from './find/useFind';
 import { trip } from './go/trip';
 import { JobRail, type RailHandle } from './JobRail';
 import type { Route } from './paper/flight';
-import { COVERED, covered } from './page';
+import { SHELL_ID } from './page';
 import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
 import { prefetchIndustry, type MapHandle, type ScreenView, type View } from './useMapState';
 import type { Opening } from './paper/Duo';
+import './sky-map.css';
 
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
@@ -59,6 +60,7 @@ function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICO
 }
 
 export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable(): void }) {
+  useLayoutEffect(() => { document.getElementById(SHELL_ID)?.remove(); }, []);
   const { prefersStill } = useMotion();
   const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry: enter, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = map;
   /** 開いている画面の例 */
@@ -157,8 +159,8 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   const turnPage = () => { if (open) setPage({ view: open, open: true, route: 'rail' }); };
   /* 盤の中身は細切れに描く（見え始めるのは開いて 160ms 後）。業務を替えるときは、前の中身が消えている間にすぐ入れ替える */
   const late = useDeferredValue(page), shown = late.open && page.open ? page : late;
-  /** 紙は、押した業務の球から飛ぶ。一覧から開いたとき・前の業務から届いたとき・履歴から戻ったとき・盤が幅いっぱいの窓では、画面から見せる */
-  const opening: Opening = shown.view && !list && !shown.view.from && !shown.view.start && !covered()
+  /** 紙は、押した業務の球から飛ぶ。一覧から開いたとき・前の業務から届いたとき・履歴から戻ったときは、画面から見せる */
+  const opening: Opening = shown.view && !list && !shown.view.from && !shown.view.start
     ? { by: 'fly', route: shown.route, ball: () => { const b = engine.current?.jobBall(shown.view!.job), o = stageRef.current!.getBoundingClientRect(); return b ? { x: b.x + o.left, y: b.y + o.top, r: b.r } : null; } }
     : { by: 'screen' };
   /* 押した手ごたえと「この後」の印は、左の並びの球に付ける */
@@ -271,7 +273,7 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   useEffect(() => { latest.current = now; });
   useEffect(() => {
     const prev = before.current, { at, list, address, about, money } = before.current = latest.current;
-    // 一覧の行から画面を開いたときは、続けて ↑↓ で選べるように、行に置いたままにする（盤が一覧を隠す幅では、盤へ移す）
+    // 一覧の行から画面を開いたときは、続けて ↑↓ で選べるように、行に置いたままにする
     if (prev.at === at && prev.list === list && prev.about === about) {
       // お金の流れをやめると、焦点のあった説明が消える
       if (prev.money && !money && at === 'industry' && captions.current.includes(document.activeElement as HTMLButtonElement)) moneyButton.current?.focus({ preventScroll: true });
@@ -279,7 +281,7 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
     }
     // 住所から業種へ直に着いたときは、動かさない（枠を出さない）
     if (linked && at === 'industry' && prev.at === 'sky' && document.activeElement === document.body) return;
-    const alone = at === 'screen' && (!list || covered());
+    const alone = at === 'screen' && !list;
     if (at === 'screen' && !alone && prev.list === list) return;
     const hit = (q: string) => columnRef.current?.querySelector<HTMLElement>(q), panel = (q: string) => panelRef.current?.querySelector<HTMLElement>(q);
     const target = () => {
@@ -303,28 +305,18 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
     return () => cancelAnimationFrame(frame);
   }, [view.at, list?.at, job, industry, about, money, linked, five]);
 
-  // 窓を縮めて盤が一覧を隠したら、一覧に置いてあったフォーカスを盤へ移す
-  useEffect(() => {
-    const narrow = matchMedia(COVERED), onChange = () => {
-      const on = document.activeElement;
-      if (narrow.matches && open && (on === document.body || columnRef.current?.contains(on))) requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>('.dxm-close')?.focus({ preventScroll: true }));
-    };
-    narrow.addEventListener('change', onChange);
-    return () => narrow.removeEventListener('change', onChange);
-  }, [open]);
-
   const finding = list?.at === 'find';
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return;
       if (e.key === 'Escape' && !stopAsk()) back();
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      if (e.key === 'k') { e.preventDefault(); if (!finding || (open && covered())) search(''); fieldRef.current!.focus({ preventScroll: true }); fieldRef.current!.select(); }
+      if (e.key === 'k') { e.preventDefault(); if (!finding) search(''); fieldRef.current!.focus({ preventScroll: true }); fieldRef.current!.select(); }
       if (e.key === 'z' && !(e.target as Element).closest('input, textarea') && trip.canUndo()) { e.preventDefault(); undo(); }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [back, stopAsk, search, undo, finding, open]);
+  }, [back, stopAsk, search, undo, finding]);
 
   useEffect(() => {
     if (!notice) return;
@@ -335,7 +327,7 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   return (
     <main className="dxm dxm-stage" data-view={list?.at ?? view.at} data-open={open ? '' : undefined} data-money={money ? '' : undefined} data-about={about ? '' : undefined} data-ready={ready || undefined} ref={stageRef}>
       <header className="dxm-head" ref={headRef}>
-        {/* 入口と業種の見出しを両方置き、場面に合わせて出し入れする（DxMap.css の .dxm-io） */}
+        {/* 入口と業種の見出しを両方置き、場面に合わせて出し入れする（sky-map.css の .dxm-io） */}
         <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /><span className="dxm-io" data-in="sky">株式会社オウバース</span></Link>
         <Title />
         <p className="dxm-io" data-in="sky find">業種を選ぶと、業務ごとの画面の例が見られます</p>
