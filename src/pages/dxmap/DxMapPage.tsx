@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
 import SEO from '../../components/SEO';
 import { hasWebGL } from '../../components/stage/webgl';
 import { ListMap } from './ListMap';
-import { FONTS, SHELL_ID, WIDE } from './page';
+import { SHELL_ID, WIDE } from './page';
 import { SkyMap } from './SkyMap';
 import './theme.css';
 import './DxMap.css';
@@ -22,7 +21,6 @@ export default function DxMapPage() {
   return (
     <>
       <SEO path="/dx-map" />
-      <Helmet><link rel="stylesheet" href={FONTS} /></Helmet>
       {wide && !no3d ? <SkyMap onUnavailable={() => setNo3d(true)} /> : <ListMap />}
     </>
   );

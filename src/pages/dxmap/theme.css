@@ -1,35 +1,61 @@
-/* DX マップの見た目の値（色・文字・余白）。見た目を変えるときは、ここと src/three/dxmap/ の studio.ts・materials.ts・placement.ts・choreography.ts だけを直す。
-   明るい面（画面の例）の色は tokens.css の変数を使う */
+@import "../../assets/dxmap/fonts/fonts.css";
+/* DX マップの見た目の値（色・文字・余白）。見た目を変えるときは、ここと src/three/dxmap/ の studio.ts・materials.ts・placement.ts・choreography.ts だけを直す */
 .dxm {
-  /* 1440×810 で決めた大きさを、画面に合わせて同じ比で伸び縮みさせる。1px 分の長さ。
-     エンジン（engine.ts）は .dxm の文字の大きさ（15px 分）から、この値を読む */
-  --dx-px: min(100vh / 810, 100vw / 1371);
-  --dx-u: calc(var(--dx-px) * 13);
-  --dx-fs-min: max(12px, var(--dx-px) * 13.5);
-  --dx-fs-body: calc(var(--dx-px) * 15);
-  --dx-fs-label: calc(var(--dx-px) * 17);
-  --dx-fs-label-main: calc(var(--dx-px) * 23);
-  --dx-fs-title: calc(var(--dx-px) * 24);
-  --dx-font: "IBM Plex Sans JP", "Noto Sans JP", "Hiragino Sans", sans-serif;
-  /** 数字と英字。横に広い書体 */
-  --dx-font-wide: Archivo, "IBM Plex Sans JP", sans-serif;
+  /* 1440×810 のときの 1px。幅と高さの小さい方に合わせて、全部を同じ比で伸び縮みさせる */
+  --u: min(100vw / 1440, 100vh / 810);
+  --jp: "OV Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  /** 数字と英字。横に広い書体。font-stretch は 112%（題字の DX だけ 125%） */
+  --en: "OV Archivo", "OV Sans JP", "Helvetica Neue", sans-serif;
 
-  --dx-space: #061021;
-  --dx-text: #eef3fa;
-  --dx-text-2: #b4c4dc;
-  --dx-text-3: #8b9dba;
-  --dx-gold: #f5b433;
-  --dx-gold-text: #f5b433;
-  --dx-on-gold: var(--navy-deep);
-  --dx-edge: rgba(200, 216, 240, .35);
-  --dx-glass: rgba(10, 24, 46, .72);
-  --dx-hover: rgba(147, 184, 240, .16);
+  /* 文字の段。大きさ = a px + b × --u（1280 と 1920 で決めた大きさから出した）。font: var(--t-…) と書く。
+     字間: 名前と一覧 .03em / 見出し .02em / 小見出しと札 .05em / 本文 .02em。名前・見出し・一覧は palt */
+  --t-stage: 600 calc(31.5 * var(--u))/1.2 var(--jp);
+  --t-pane: 600 calc(27 * var(--u))/1.3 var(--jp);
+  --t-cardh: 600 calc(18 * var(--u))/1.35 var(--jp);
+  --t-main: 500 calc(1px + 20.25 * var(--u))/1.3 var(--jp);
+  --t-step: 500 calc(1px + 18 * var(--u))/1.3 var(--jp);
+  --t-name: 500 calc(3px + 13.5 * var(--u))/1.3 var(--jp);
+  --t-body: 500 calc(3px + 13.5 * var(--u))/1.6 var(--jp);
+  --t-sub: 400 calc(2px + 13.5 * var(--u))/1.4 var(--jp);
+  --t-row: 400 calc(4px + 11.25 * var(--u))/1 var(--jp);
+  --t-unit: 500 calc(4px + 11.25 * var(--u))/1 var(--jp);
+  --t-desc: 400 calc(5px + 9 * var(--u))/1.5 var(--jp);
+  --t-td: 400 calc(5px + 9 * var(--u))/1.45 var(--jp);
+  --t-tdn: 500 calc(5px + 9 * var(--u))/1.45 var(--en);
+  --t-group: 500 calc(5px + 9 * var(--u))/1.4 var(--jp);
+  --t-btn: 500 calc(6px + 9 * var(--u))/1 var(--jp);
+  --t-label: 500 calc(4px + 9 * var(--u))/1.4 var(--jp);
+  --t-tag: 500 calc(4px + 9 * var(--u))/1 var(--jp);
+  --t-note: 400 calc(4px + 9 * var(--u))/1.5 var(--jp);
+  --t-num: 500 calc(4px + 9 * var(--u))/1 var(--en);
+  --t-price: 500 calc(2px + 27 * var(--u))/1 var(--en);
 
-  --dx-moved: #a66a00;
-  --dx-moved-soft: #ecc98a;
-  --dx-warn-soft: #fdf1d9;
-  --dx-warn-ink: #7a4d00;
-  --dx-cobalt-soft: #a9bdf2;
-  --dx-spring: cubic-bezier(.3, 1.35, .5, 1);
+  /* 暗い面 */
+  --ink-0: #061021;
+  --white: #eef3fa;
+  --sub: #b4c4dc;
+  --row: #aebfd9;
+  --num: #93a6c6;
+  /** 選べる・選択中 */
+  --gold: #f5b433;
+  --pill-ink: #0d2440;
+  --hair: rgba(180, 200, 232, .2);
+  --edge: rgba(200, 216, 240, .4);
+  --hot: rgba(150, 182, 236, .15);
+  --down: rgba(150, 182, 236, .28);
+  --card: #0c1c37;
+  /** キーボードで選んでいる所の枠 */
+  --focus: 0 0 0 2px var(--ink-0), 0 0 0 4px #fff;
+  --ease: cubic-bezier(.32, 0, .1, 1);
 }
-@media (max-width: 900px) { .dxm { --dx-px: 1.1px; } }
+@media (max-width: 900px) { .dxm { --u: 1px; } }
+
+/* 画面の例（明るい面）が使っている前の値。移し替えたら消す */
+.dxm {
+  --dx-px: var(--u); --dx-u: calc(var(--u) * 13);
+  --dx-fs-min: calc(4px + 9 * var(--u)); --dx-fs-body: calc(2px + 13.5 * var(--u)); --dx-fs-label: calc(3px + 13.5 * var(--u)); --dx-fs-label-main: calc(1px + 20.25 * var(--u)); --dx-fs-title: calc(27 * var(--u));
+  --dx-font: var(--jp); --dx-font-wide: var(--en);
+  --dx-space: var(--ink-0); --dx-text: var(--white); --dx-text-2: var(--sub); --dx-text-3: #8b9dba; --dx-gold: var(--gold); --dx-gold-text: var(--gold); --dx-on-gold: var(--navy-deep);
+  --dx-edge: var(--edge); --dx-glass: rgba(10, 24, 46, .72); --dx-hover: var(--hot);
+  --dx-moved: #a66a00; --dx-moved-soft: #ecc98a; --dx-warn-soft: #fdf1d9; --dx-warn-ink: #7a4d00; --dx-cobalt-soft: #a9bdf2; --dx-spring: cubic-bezier(.3, 1.35, .5, 1);
+}

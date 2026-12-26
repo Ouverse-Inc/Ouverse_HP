@@ -1,0 +1,24 @@
+/* 画面の例: 盤（枠）・左の業務の並び・添える文。3D の版と一覧の版で共通 */
+/* 画面（パネル）。開き具合の --panel（0〜1）は、エンジンがカメラと同じ進みで書く */
+.dxm-panel { position: absolute; inset: 0 0 0 30%; background: var(--bg); color: var(--ink); clip-path: circle(calc(var(--panel, 0) * 150%) at var(--from-x, 20%) var(--from-y, 50%)); visibility: hidden; transition: visibility 0s 1s; }
+[data-view='screen'] > .dxm-panel { visibility: visible; transition: none; }
+.dxm-stage .dxm-screen { height: 100%; padding: calc(var(--dx-u) * 1.4) calc(var(--dx-u) * 2); grid-template-rows: auto minmax(0, 1fr) auto; }
+
+/* ---- 画面の例と添える文（両方の版で共通） ---- */
+.dxm-screen { display: grid; gap: calc(var(--dx-u) * 1.1); color: var(--ink); }
+.dxm-screen__head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.dxm-screen__head h2 { font-size: var(--dx-fs-title); line-height: 1.3; }
+.dxm-tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: var(--dx-tabs, #dfe5ed); }
+.dxm-tabs button { min-height: 44px; padding: 0 1.3em; border-radius: var(--r-pill); font-size: var(--dx-fs-label); font-weight: 600; white-space: nowrap; }
+.dxm-tabs button[aria-pressed='true'] { background: var(--surface); box-shadow: var(--sh-card); }
+.dxm-badge { padding: .35em 1em; border-radius: var(--r-pill); background: var(--cobalt-100); color: var(--cobalt-700); font-size: var(--dx-fs-min); font-weight: 600; white-space: nowrap; }
+.dxm-close { display: grid; place-items: center; width: 48px; height: 48px; margin-left: auto; border-radius: 50%; background: #dfe5ed; font-size: 18px; }
+.dxm-facts { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px 24px; }
+.dxm-facts dl > div { display: grid; grid-template-columns: 9.4em 1fr; }
+.dxm-facts dt { color: var(--ink-3); }
+.dxm-facts dd { font-weight: 500; text-wrap: pretty; }
+.dxm-facts small { margin-left: 1em; color: var(--ink-3); font-size: var(--dx-fs-min); font-weight: 400; }
+.dxm-sources a { display: block; width: fit-content; color: var(--ink-3); font-size: var(--dx-fs-min); font-weight: 400; text-decoration: underline; text-underline-offset: .2em; }
+.dxm-facts__go { display: grid; gap: 8px; }
+.dxm-line { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.4em; border: 1.5px solid var(--ink); border-radius: var(--r-pill); font-weight: 600; white-space: nowrap; }
+.dxm-line:hover { background: var(--surface); }

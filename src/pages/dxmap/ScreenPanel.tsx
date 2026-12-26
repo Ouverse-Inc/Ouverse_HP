@@ -10,6 +10,7 @@ import { CostScreen } from './screens/CostScreen';
 import { DailyScreen } from './screens/DailyScreen';
 import { PayablesScreen } from './screens/PayablesScreen';
 import { ScheduleScreen } from './screens/ScheduleScreen';
+import './panel.css';
 
 const BUILT_VIEWS: Record<BuiltId, ComponentType> = {
   bids: BidsScreen, schedule: ScheduleScreen, daily: DailyScreen, cost: CostScreen, payables: PayablesScreen, billing: BillingScreen,
