@@ -1,0 +1,136 @@
+/* 画面の例（6 つ）。色は tokens.css と ../theme.css の変数を使う。文字の大きさは親（.scr）に対する em */
+.scr { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-radius: 14px; background: var(--surface); box-shadow: var(--sh-card); color: var(--ink); font-size: var(--dx-fs-body); line-height: 1.5; }
+.scr__bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: .7em 1.1em; border-bottom: 1px solid var(--line); }
+.scr__bar b { font-size: 1.08em; }
+.scr__bar button { margin-left: auto; min-height: 44px; padding: 0 1.1em; border-radius: var(--r-sm); background: var(--cobalt); color: #fff; font-weight: 700; white-space: nowrap; }
+.scr__bar button:hover { background: var(--cobalt-700); }
+.scr__bar button:disabled { background: var(--bg-deep); color: var(--ink-3); cursor: default; }
+.scr small { color: var(--ink-3); font-size: var(--dx-fs-min); font-weight: 400; }
+.scr__result { margin: 0; padding: .75em 1.1em; border-top: 1px solid var(--line); background: var(--bg); color: var(--ink-3); font-weight: 500; text-wrap: pretty; transition: background-color .3s, color .3s; }
+.scr__result[data-on] { background: var(--cobalt-100); color: var(--cobalt-700); }
+.scr__result[data-warn] { background: var(--dx-warn-soft); color: var(--dx-warn-ink); }
+
+/* 工程表 */
+.gantt { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.gantt > div { flex: 1; display: grid; grid-template-columns: 8.6em 1fr; align-items: center; min-height: 3em; border-top: 1px solid var(--line); }
+.gantt > .gantt__days { flex: .6; border: 0; background: var(--bg); color: var(--ink-3); }
+.gantt b { padding-left: 1.1em; font-weight: 500; white-space: nowrap; }
+.gantt span { position: relative; height: 100%; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 10%); }
+.gantt__days span { display: grid; grid-template-columns: repeat(10, 1fr); align-items: center; justify-items: center; }
+.gantt i { font-style: normal; }
+.gantt em { position: absolute; top: 20%; height: 60%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: var(--cobalt); color: #fff; font-style: normal; font-weight: 700; white-space: nowrap; transition: left .7s var(--dx-spring), background-color .3s; }
+.gantt em[data-state='done'] { background: var(--ink-3); }
+.gantt em[data-state='moved'] { background: var(--dx-moved); }
+
+/* 凡例（入札・原価） */
+.bids__legend { display: flex; flex-wrap: wrap; gap: .2em 1.6em; margin: 0; color: var(--ink-3); font-size: var(--dx-fs-min); }
+.bids__legend span { white-space: nowrap; }
+.bids__legend [data-kind]::before { content: ""; display: inline-block; width: .9em; height: .9em; margin-right: .45em; border-radius: 3px; vertical-align: -.08em; background: var(--dx-gold); }
+.bids__legend [data-kind='floor']::before { background: var(--dx-warn-soft); box-shadow: inset 0 0 0 1px var(--dx-moved); }
+.bids__legend [data-kind='used']::before { background: var(--cobalt); }
+.bids__legend [data-kind='rest']::before { background: var(--dx-cobalt-soft); }
+.bids__legend [data-kind='budget']::before, .bids__legend [data-kind='mine']::before { width: 3px; background: var(--ink); }
+.bids__legend [data-kind='mine']::before { background: var(--dx-moved); }
+
+/* 入札 */
+.bids { flex: 1; display: flex; flex-direction: column; gap: .7em; min-height: 0; padding: 1em 1.4em; }
+.bids__plot { position: relative; flex: 1; min-height: 8em; overflow: hidden; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.bids__plot > i { position: absolute; font-style: normal; }
+.bids__floor { inset: 0 auto 0 0; background: var(--dx-warn-soft); }
+.bids__band { top: 0; bottom: 0; background: var(--cobalt-100); opacity: 0; transform: scaleX(6); transition: opacity .45s, transform .6s var(--ease-out); }
+.bids__band b { position: absolute; top: .4em; left: 50%; transform: translateX(-50%); color: var(--cobalt-700); font-size: var(--dx-fs-min); white-space: nowrap; }
+[data-narrow] > .bids__band { opacity: 1; transform: none; }
+.bids__dot { width: 1em; height: 1em; margin: -.5em 0 0 -.5em; border-radius: 50%; background: var(--ink-3); transition: opacity .4s, background-color .4s, transform .5s var(--dx-spring); }
+[data-narrow] > .bids__dot { opacity: .14; transform: scale(.7); }
+[data-narrow] > .bids__dot[data-similar] { opacity: 1; background: var(--cobalt); transform: scale(1.25); }
+.bids__mine { top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--dx-moved); transition: left .35s var(--ease-out); }
+.bids__axis { position: relative; height: 1.4em; color: var(--ink-3); font-size: var(--dx-fs-min); }
+.bids__axis span { position: absolute; transform: translateX(-50%); }
+.bids__axis span:first-child { transform: none; }
+.bids__axis span:last-child { transform: translateX(-100%); }
+.bids__own { display: flex; align-items: center; flex-wrap: wrap; gap: .4em .8em; }
+.bids__step { display: flex; align-items: center; }
+.bids__own strong { min-width: 6.2em; text-align: center; font-size: 1.35em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bids__own button { width: 44px; height: 44px; border-radius: 50%; background: var(--cobalt-100); color: var(--cobalt-700); font-size: 1.2em; font-weight: 700; }
+
+/* 原価 */
+.cost { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 1em 1.4em; }
+.cost__row { flex: 1; display: grid; grid-template-columns: 4.4em 1fr 7.6em; align-items: center; gap: 1em; min-height: 3.2em; }
+.cost__row b { font-weight: 500; }
+.cost__bar { position: relative; display: flex; height: 1.9em; border-radius: 8px; background: var(--bg); }
+.cost__bar [data-kind='used'] { border-radius: 8px 0 0 8px; background: var(--cobalt); }
+.cost__bar [data-kind='rest'] { border-radius: 0 8px 8px 0; background: var(--dx-cobalt-soft); }
+.cost__bar [data-kind='budget'] { position: absolute; top: -.35em; bottom: -.35em; width: 3px; background: var(--ink); }
+.cost__bar i { transition: width .7s var(--dx-spring), background-color .3s; }
+[data-over] .cost__bar [data-kind='used'] { background: var(--dx-moved); }
+[data-over] .cost__bar [data-kind='rest'] { background: var(--dx-moved-soft); }
+.cost__num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cost__num small { display: block; }
+.cost__sum { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2em .9em; padding-top: .7em; border-top: 1px solid var(--line-2); }
+.cost__sum strong { font-size: 1.7em; font-variant-numeric: tabular-nums; }
+
+/* 表（請求書・請求） */
+.tbl { flex: 1; width: 100%; min-height: 0; border-collapse: collapse; }
+.tbl th { padding: .5em 1.1em; background: var(--bg); color: var(--ink-3); font-weight: 500; text-align: left; white-space: nowrap; }
+.tbl td { padding: .5em 1.1em; border-top: 1px solid var(--line); white-space: nowrap; transition: background-color .3s, color .3s; }
+.tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl [data-state='ok'] td { color: var(--ink-3); }
+.tbl [data-state='check'] td { background: var(--dx-warn-soft); font-weight: 700; }
+.scr-chip { display: inline-flex; align-items: center; min-height: 1.9em; padding: 0 .8em; border-radius: var(--r-pill); background: var(--bg-deep); color: var(--ink-3); font-weight: 700; }
+.scr-chip[data-tone='ok'] { background: var(--cobalt-100); color: var(--cobalt-700); }
+.scr-chip[data-tone='warn'] { background: var(--dx-moved); color: #fff; }
+button.scr-chip { min-height: 44px; }
+html.motion .scr-chip[data-tone] { animation: scr-chip-in .4s var(--dx-spring); }
+@keyframes scr-chip-in { from { transform: scale(.7); } }
+.letter { margin: 0; padding: .8em 1.1em; border-top: 1px solid var(--line); font-size: var(--dx-fs-min); line-height: 1.7; }
+.letter b { display: block; }
+
+/* 日報 */
+.daily { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.2em; min-height: 0; padding: 1em 1.2em; }
+.daily__photos { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: .8em; min-height: 0; }
+.daily__photos button { position: relative; display: block; min-height: 6em; overflow: hidden; border-radius: 10px; }
+.daily__photos svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.daily__photos span { position: absolute; left: 0; right: 0; bottom: 0; padding: .3em .7em; background: rgba(13, 36, 64, .82); color: #fff; font-size: var(--dx-fs-min); font-weight: 500; text-align: left; }
+.daily__photos button::after { content: "✓"; position: absolute; top: .5em; right: .5em; display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: rgba(255, 255, 255, .85); color: transparent; font-weight: 700; transition: background-color .2s, color .2s; }
+.daily__photos button[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--cobalt); }
+.daily__photos button[aria-pressed='true']::after { background: var(--cobalt); color: #fff; }
+.daily__sheet { position: relative; min-height: 0; overflow: hidden; padding: .4em 1.2em; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.daily__sheet dl > div { display: grid; grid-template-columns: 3em 1fr; gap: 1em; padding: .7em 0; border-bottom: 1px solid var(--line); }
+.daily__sheet dl > div:last-child { border: 0; }
+.daily__sheet dt { color: var(--ink-3); }
+.daily__sheet dd { font-weight: 500; }
+.daily__sheet li + li { margin-top: .35em; }
+html.motion .daily__sheet li { animation: line-in .45s var(--ease-out); }
+@keyframes line-in { from { opacity: 0; transform: translateX(-1em); } }
+.daily__empty { color: var(--ink-3); font-weight: 400; }
+.daily__stamp { position: absolute; right: 1em; bottom: 1em; padding: .3em .9em; border: 2px solid var(--cobalt-700); border-radius: 8px; color: var(--cobalt-700); transform: rotate(-6deg); }
+
+@media (max-width: 900px) {
+  .scr { overflow: visible; }
+  .scr__bar button { margin-left: 0; }
+  .gantt > div { grid-template-columns: 6em 1fr; }
+  .gantt b { padding-left: .8em; }
+  .gantt em { font-size: 12px; }
+  .bids, .cost, .daily { padding-inline: 1em; }
+  .bids__plot { min-height: 11em; flex: none; }
+  .cost__row { grid-template-columns: 1fr auto; gap: .2em 1em; padding: .5em 0; }
+  .cost__bar { grid-column: 1 / -1; grid-row: 2; }
+  .bids__own small { width: 100%; }
+  .gantt em[data-short][data-state='moved'] { font-size: 0; }
+  .daily { grid-template-columns: 1fr; }
+  .daily__stamp { position: static; display: table; margin: 0 0 .8em auto; }
+  .daily__photos { grid-auto-rows: 7em; }
+  /* 表は 1 件ずつの札にする */
+  .tbl, .tbl tbody { display: block; }
+  .tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tbl tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1em 1em; padding: .7em 1em; border-top: 1px solid var(--line); }
+  .tbl td { padding: 0; border: 0; }
+  .tbl [data-state='check'] { background: var(--dx-warn-soft); }
+  .tbl .num { text-align: left; }
+  .tbl td:nth-child(2) { grid-row: 2; }
+  .tbl td:nth-child(3) { grid-row: 3; color: var(--ink-3); }
+  .tbl td:nth-child(2)::before { content: "請求 "; color: var(--ink-3); font-weight: 400; }
+  .tbl td.num:nth-child(3)::before { content: "発注 "; }
+  .tbl td:nth-child(3):not(.num)::before { content: "期日 "; }
+  .tbl td:last-child { grid-column: 2; grid-row: 1 / span 3; }
+}

@@ -68,6 +68,16 @@ def tube(m,pts,r,n=8,M=None):
 def at(x,y,z=0,deg=0,s=1):
     """置き場所。部品の M= に渡す"""
     return Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(deg),4,'Z')@Matrix.Scale(s,4)
+def person(M,m,body='blue',helmet=None,arm=20):
+    """顔の無い人形（身長 1.7m）。m=このモデルでの 1m の長さ。どのモデルでも、扉・車・棚の大きさをこの人形と見比べて決める"""
+    P=M@Matrix.Scale(m,4); n=14
+    for s in(-1,1):
+        box('dark',(s*.09,-.04,.04),(.1,.27,.08),.03,P); rod('dark',(s*.09,0,.07),(s*.085,0,.86),.065,n,P,.085)
+        a=math.radians(arm*(1 if s>0 else -.6)); e=V((s*.27,-math.sin(a)*.3,1.36-math.cos(a)*.3)); h=e+V((0,-math.sin(a+.5)*.26,-math.cos(a+.5)*.26))
+        rod(body,(s*.21,0,1.38),e,.052,n,P,.045); rod(body,e,h,.045,n,P,.036); ball('cream',tuple(h),.045,10,P)
+    lathe(body,[(.02,.82),(.15,.84),(.155,1.0),(.17,1.2),(.19,1.36),(.13,1.45),(.05,1.47)],18,P@Matrix.Scale(.68,4,V((0,1,0))))
+    rod('cream',(0,0,1.45),(0,0,1.53),.045,10,P); ball('cream',(0,0,1.6),.1,16,P,1.15)
+    if helmet: lathe(helmet,[(.135,1.62),(.13,1.64),(.12,1.7),(.08,1.75),(.01,1.765)],18,P); box(helmet,(0,-.13,1.625),(.16,.08,.014),.005,P)
 def base():
     """24 体で共通の地面。どのモデルも最初に 1 回だけ呼ぶ"""
     rod('ground',(0,0,-.05),(0,0,0),1.12,96); rod('steel',(0,0,-.012),(0,0,.004),1.125,96)
@@ -78,7 +88,7 @@ def finish(path=None):
     for n,b in sorted(BM.items()):
         for v in b.verts:
             x,y,z=v.co; fit=max(fit,math.sqrt((x*x+y*y)*SCALE**2+(z*SCALE+LIFT)**2)); top=max(top,z)
-        me=bpy.data.meshes.new(n); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(me); b.free(); me.materials.append(mat(n.split('.')[0])); o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o)
+        me=bpy.data.meshes.new(n); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(me); b.free(); me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(38)); me.materials.append(mat(n.split('.')[0])); o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o)
     tri=sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons)
     print(f'DXMODEL tris={tri} fit={fit:.3f} top={top:.2f}')
     if fit>FIT_MAX: raise SystemExit(f'大きさの枠を超えています fit={fit:.3f}（{FIT_MAX} 以下にする）')

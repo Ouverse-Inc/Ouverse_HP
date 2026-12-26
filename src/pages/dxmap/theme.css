@@ -1,0 +1,30 @@
+/* DX マップの見た目の値（色・文字・余白）。見た目を変えるときは、ここと src/three/dxmap/ の materials.ts・choreography.ts だけを直す。
+   明るい面（画面の例）の色は tokens.css の変数を使う */
+.dxm {
+  /* 大きな画面に映しても読めるように、文字は画面の高さに合わせて伸びる（1280×720 で 12px、1920×1080 で 16px を下回らない） */
+  --dx-u: clamp(13px, 1.6vh, 22px);
+  --dx-fs-min: calc(var(--dx-u) * .94);
+  --dx-fs-body: calc(var(--dx-u) * 1.06);
+  --dx-fs-label: calc(var(--dx-u) * 1.12);
+  --dx-fs-label-main: calc(var(--dx-u) * 1.32);
+  --dx-fs-title: calc(var(--dx-u) * 1.8);
+
+  --dx-space: #050d1c;
+  --dx-text: #fff;
+  --dx-text-2: #b9cbe2;
+  --dx-star-dim: #6c829f;
+  --dx-gold: #ffc65a;
+  --dx-gold-text: #ffd67a;
+  --dx-on-gold: var(--navy-deep);
+  --dx-edge: rgba(185, 203, 226, .4);
+  --dx-glass: rgba(10, 24, 46, .72);
+  --dx-hover: rgba(147, 184, 240, .18);
+
+  --dx-moved: #a66a00;
+  --dx-moved-soft: #ecc98a;
+  --dx-warn-soft: #fdf1d9;
+  --dx-warn-ink: #7a4d00;
+  --dx-cobalt-soft: #a9bdf2;
+  --dx-spring: cubic-bezier(.3, 1.35, .5, 1);
+}
+@media (max-width: 900px) { .dxm { --dx-u: 15px; } }

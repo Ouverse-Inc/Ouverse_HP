@@ -1,0 +1,204 @@
+// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes]
+// 測るもの: 文字の重なり・切れ・最小の大きさ・押せる高さ・fps・横はみ出し・エラー・開閉の途中に何も無い画面が無いか。
+// 問題があれば終了コード 1。画面の写しを出力フォルダに残す。
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+const npx = join(homedir(), '.npm', '_npx');
+const found = readdirSync(npx).map((d) => join(npx, d, 'node_modules', 'playwright')).find((p) => existsSync(p));
+if (!found) throw new Error('playwright が見つかりません。先に npx -y playwright@1.51.1 --version を実行してください');
+const { chromium } = createRequire(import.meta.url)(found);
+const sharp = createRequire(import.meta.url)('sharp');
+
+const [url, out, ...only] = process.argv.slice(2);
+const sizes = only.length ? only : ['1280x720', '1440x900', '1920x1080', 'mobile', 'modes'];
+mkdirSync(out, { recursive: true });
+const SCREENS = [['営業・受注'], ['施工管理'], ['施工管理', '日報・写真'], ['工事原価管理'], ['支払'], ['請求・入金']];
+
+/** ページの中で動く。見えている文字の箱を集めて、重なり・切れ・小ささを返す */
+function inspect(minFont) {
+  const problems = [], boxes = [];
+  const seen = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) < 0.4) return false; if (e.classList.contains('dxm')) break; } return true; };
+  const panel = document.querySelector('[data-view="screen"] > .dxm-panel'), wall = panel ? panel.getBoundingClientRect().left : innerWidth;
+  const rail = document.querySelector('[data-view="sky"] .dxm-rail')?.getBoundingClientRect().right ?? 0;
+  const walker = document.createTreeWalker(document.querySelector('.dxm'), NodeFilter.SHOW_TEXT);
+  let smallest = 99;
+  while (walker.nextNode()) {
+    const node = walker.currentNode, el = node.parentElement, text = node.textContent.trim();
+    if (!text || el.closest('.sr-only, thead') && innerWidth <= 900 || el.closest('.sr-only') || !seen(el)) continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    const r = range.getBoundingClientRect(), size = parseFloat(getComputedStyle(el).fontSize);
+    if (!r.width) continue;
+    smallest = Math.min(smallest, size);
+    if (size < minFont) problems.push(`小さい ${size.toFixed(1)}px「${text}」`);
+    const label = el.closest('.dxm-label');
+    const left = label ? rail : 0, right = label ? wall : innerWidth, bottom = document.querySelector('.dxm-stage') ? innerHeight : Infinity;
+    if (r.left < left - 1 || r.right > right + 1 || r.top < -1 && bottom !== Infinity || r.bottom > bottom + 1) problems.push(`画面の外「${text}」`);
+    for (let e = el; e && !e.classList.contains('dxm'); e = e.parentElement) {
+      if (getComputedStyle(e).overflow === 'visible') continue;
+      const c = e.getBoundingClientRect();
+      if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 2 || r.bottom > c.bottom + 2) { problems.push(`切れ「${text}」`); break; }
+    }
+    // 画面の下に隠れている星の名前は数えない
+    boxes.push({ text, r, group: label ?? el.closest('button, a, dd, dt, td, h1, h2, p, li') ?? el });
+  }
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j];
+    if (a.group === b.group || a.group.contains(b.group) || b.group.contains(a.group)) continue;
+    if (a.r.left < b.r.right - 3 && a.r.right > b.r.left + 3 && a.r.top < b.r.bottom - 4 && a.r.bottom > b.r.top + 4) problems.push(`重なり「${a.text}」×「${b.text}」`);
+  }
+  for (const b of document.querySelectorAll('.dxm button, .dxm a')) {
+    if (!seen(b) || b.closest('.dxm-rail, .dxm-label')) continue;
+    if (b.matches('.dxm-label')) continue;
+    if (b.getBoundingClientRect().height < 43.5) problems.push(`低いボタン ${b.getBoundingClientRect().height.toFixed(0)}px「${b.textContent}」`);
+  }
+  const wide = document.documentElement.scrollWidth - innerWidth;
+  if (wide > 0) problems.push(`横はみ出し ${wide}px`);
+  return { smallest, problems };
+}
+
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+let failed = false;
+
+/** 開閉の途中を連続で撮り、惑星と文字の側（左 3 割。全業種に戻るときは全体）が空になった時間を測る */
+async function emptiness(page, act, region) {
+  const cdp = await page.context().newCDPSession(page), frames = [];
+  cdp.on('Page.screencastFrame', (f) => { frames.push({ at: f.metadata.timestamp, data: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 640, maxHeight: 400 });
+  await act();
+  await page.waitForTimeout(1300);
+  await cdp.send('Page.stopScreencast');
+  let empty = 0, lowest = 1;
+  for (let i = 0; i < frames.length; i++) {
+    const img = sharp(Buffer.from(frames[i].data, 'base64')), { width, height } = await img.metadata();
+    const top = Math.round(height * 0.12);
+    const { data } = await img.extract({ left: 0, top, width: Math.round(width * region), height: height - top }).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const lit = data.reduce((n, v) => n + (v > 60), 0) / data.length;
+    lowest = Math.min(lowest, lit);
+    if (lit < 0.004 && i + 1 < frames.length) empty += frames[i + 1].at - frames[i].at;
+  }
+  return { ms: Math.round(empty * 1000), lowest, count: frames.length };
+}
+
+async function desktop(size) {
+  const [width, height] = size.split('x').map(Number), minFont = height >= 1080 ? 16 : 12;
+  const page = await browser.newPage({ viewport: { width, height } }), log = [];
+  const note = (where, r) => { if (r.problems.length) failed = true; log.push(`  ${where}: ${r.problems.length ? '✗ ' + [...new Set(r.problems)].join(' / ') : 'OK'}（最小 ${r.smallest.toFixed(1)}px）`); };
+  const shot = (name) => page.screenshot({ path: join(out, `${size}-${name}.png`) });
+  page.on('pageerror', (e) => { failed = true; log.push(`  エラー ${e.message}`); });
+  page.on('console', (m) => { if (m.type() === 'error') { failed = true; log.push(`  エラー ${m.text().slice(0, 200)}`); } });
+  await page.goto(url);
+  await page.waitForSelector('[data-ready]', { timeout: 30000 });
+  await page.waitForTimeout(2200);
+  note('入口', await page.evaluate(inspect, minFont)); await shot('1-sky');
+  await page.locator('.dxm-rail button', { hasText: '建設・工事業' }).click();
+  await page.waitForTimeout(450); await shot('2-wave');
+  await page.waitForTimeout(1500); note("建設", await page.evaluate(inspect, minFont)); await shot('3-industry');
+  const opened = await emptiness(page, () => page.locator('.dxm-label', { hasText: SCREENS[0][0] }).click(), 0.3);
+  for (const [n, [job, tab]] of SCREENS.entries()) {
+    if (n) await page.locator('.dxm-label', { hasText: job }).click();
+    if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).click();
+    await page.waitForTimeout(700);
+    const name = tab ?? job;
+    note(name, await page.evaluate(inspect, minFont)); await shot(`4-${n + 1}a`);
+    // 触る所をひと通り押す
+    if (tab) for (const b of await page.locator('.daily__photos button').all()) await b.click();
+    for (let k = 0; k < 2; k++) {
+      const button = page.locator('.scr__bar button');
+      if (/元に戻す|すべての案件|書き直す/.test(await button.innerText())) break;
+      await button.click(); await page.waitForTimeout(1600);
+    }
+    if (job === '請求・入金') await page.locator('.tbl button').click();
+    await page.waitForTimeout(400);
+    note(`${name}（押した後）`, await page.evaluate(inspect, minFont)); await shot(`4-${n + 1}b`);
+  }
+  const fps = await page.evaluate(() => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = (t) => { n++; if (t - t0 < 2000) requestAnimationFrame(f); else done(n / ((t - t0) / 1000)); }; requestAnimationFrame(f); }));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(1100);
+  const homeward = await emptiness(page, () => page.keyboard.press('Escape'), 1);
+  await page.waitForTimeout(900);
+  note('戻った入口', await page.evaluate(inspect, minFont));
+  const fpsSky = await page.evaluate(() => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = (t) => { n++; if (t - t0 < 2000) requestAnimationFrame(f); else done(n / ((t - t0) / 1000)); }; requestAnimationFrame(f); }));
+  await page.locator('.dxm-rail button', { hasText: '医療' }).click(); await page.waitForTimeout(600);
+  note('案内', await page.evaluate(inspect, minFont)); await shot('5-notice');
+  log.push(`  fps: 入口 ${fpsSky.toFixed(0)} / 画面 ${fps.toFixed(0)}`);
+  log.push(`  何も無い時間: 画面を開く ${opened.ms}ms（一番少ない明るい面 ${(opened.lowest * 100).toFixed(2)}%・${opened.count} コマ） / 全業種に戻る ${homeward.ms}ms（${(homeward.lowest * 100).toFixed(2)}%・${homeward.count} コマ）`);
+  if (opened.ms > 0 || homeward.ms > 0) failed = true;
+  await page.close();
+  return `${size}\n${log.join('\n')}`;
+}
+
+async function mobile() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage(), log = [], asked = [];
+  const note = (where, r) => { if (r.problems.length) failed = true; log.push(`  ${where}: ${r.problems.length ? '✗ ' + [...new Set(r.problems)].join(' / ') : 'OK'}（最小 ${r.smallest.toFixed(1)}px）`); };
+  page.on('request', (r) => { if (/\.glb|engine/.test(r.url())) asked.push(r.url()); });
+  page.on('pageerror', (e) => { failed = true; log.push(`  エラー ${e.message}`); });
+  await page.goto(url);
+  await page.waitForSelector('.dxm-list');
+  note('一覧', await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, 'mobile-1.png'), fullPage: true });
+  await page.locator('.dxm-row', { hasText: '建設・工事業' }).tap();
+  note('建設', await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, 'mobile-2.png'), fullPage: true });
+  for (const [n, [job, tab]] of SCREENS.entries()) {
+    await page.locator('.dxm-row', { hasText: job }).tap();
+    if (tab) { await page.locator('.dxm-tabs button', { hasText: tab }).tap(); for (const b of await page.locator('.daily__photos button').all()) await b.tap(); }
+    await page.locator('.scr__bar button').tap(); await page.waitForTimeout(1600);
+    note(tab ?? job, await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, `mobile-3-${n + 1}.png`), fullPage: true });
+    await page.locator('.dxm-btn', { hasText: '業務の一覧' }).tap();
+  }
+  if (asked.length) { failed = true; log.push(`  ✗ 3D を読んでいる: ${asked.length} 件`); }
+  await ctx.close();
+  return `390px\n${log.join('\n')}`;
+}
+
+/** WebGL なし・「視差効果を減らす」・キーボードだけ・直接開いたときの head */
+async function modes() {
+  const log = [], expect = (what, ok) => { if (!ok) failed = true; log.push(`  ${ok ? 'OK' : '✗'} ${what}`); };
+  const plain = await chromium.launch({ channel: 'chrome', args: ['--disable-webgl', '--disable-3d-apis'] });
+  const flat = await plain.newPage({ viewport: { width: 1440, height: 900 } });
+  await flat.goto(url);
+  expect('WebGL なしでは一覧の版になる', await flat.waitForSelector('.dxm-list', { timeout: 5000 }).then(() => true, () => false));
+  await flat.screenshot({ path: join(out, 'no-webgl.png') });
+  await plain.close();
+
+  const still = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  await still.goto(url); await still.waitForSelector('[data-ready]'); await still.waitForTimeout(600);
+  const same = async () => Buffer.compare(await still.screenshot(), await still.waitForTimeout(900).then(() => still.screenshot())) === 0;
+  expect('「視差効果を減らす」では入口が動かない', await same());
+  await still.locator('.dxm-rail button', { hasText: '建設・工事業' }).click(); await still.waitForTimeout(900);
+  expect('「視差効果を減らす」では業種の中も動かない', await same());
+  await still.close();
+
+  const keys = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await keys.goto(url); await keys.waitForSelector('[data-ready]');
+  const focused = () => keys.evaluate(() => document.activeElement?.textContent ?? '');
+  const tabTo = async (text) => { for (let i = 0; i < 60; i++) { if ((await focused()).startsWith(text)) return true; await keys.keyboard.press('Tab'); } return false; };
+  const at = () => keys.locator('.dxm').getAttribute('data-view');
+  expect('Tab で業種の一覧の「建設・工事業」に届く', await tabTo('建設・工事業'));
+  await keys.keyboard.press('Enter'); await keys.waitForTimeout(1700);
+  expect('Enter で業種に入る', await at() === 'industry');
+  expect('Tab で「施工管理」に届く', await tabTo('施工管理'));
+  await keys.keyboard.press('Enter'); await keys.waitForTimeout(1200);
+  expect('Enter で画面が開く', await at() === 'screen');
+  expect('Tab で画面の中のボタンに届く', await tabTo('雨で 1 日のばす'));
+  await keys.keyboard.press('Escape'); await keys.waitForTimeout(1000);
+  expect('Esc で業種に戻り、元の業務にフォーカスが返る', await at() === 'industry' && (await focused()).startsWith('施工管理'));
+  await keys.keyboard.press('Escape'); await keys.waitForTimeout(300);
+  expect('Esc で全業種に戻り、一覧にフォーカスが返る', await at() === 'sky' && await focused() === '建設・工事業');
+  await keys.close();
+
+  const html = await (await fetch(url.replace(/\/$/, ''))).text();
+  expect(`直接開いた HTML に題と noindex がある`, /<title>中小企業DXマップ/.test(html) && /name="robots" content="noindex"/.test(html));
+  return `いろいろな端末\n${log.join('\n')}`;
+}
+
+// fps を正しく測るため、画面サイズごとに順に流す（同時に描くと GPU を取り合う）。スマホは 3D が無いので並行でよい
+const results = [];
+const phone = sizes.includes('mobile') ? mobile().catch((e) => { failed = true; return `390px\n  ✗ ${e.message.slice(0, 400)}`; }) : null;
+for (const s of sizes.filter((x) => x.includes('x'))) results.push(await desktop(s).catch((e) => { failed = true; return `${s}\n  ✗ ${e.message.slice(0, 400)}`; }));
+if (phone) results.push(await phone);
+if (sizes.includes('modes')) results.push(await modes().catch((e) => { failed = true; return `いろいろな端末\n  ✗ ${e.message.slice(0, 400)}`; }));
+console.log(results.join('\n'));
+await browser.close();
+process.exit(failed ? 1 : 0);

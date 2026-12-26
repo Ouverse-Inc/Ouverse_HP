@@ -47,6 +47,12 @@ export const PAGES = {
     title: 'Ouverse SNS Studio プライバシーポリシー',
     description: 'SNS 運用の道具「Ouverse SNS Studio」で扱う情報（利用者・運用先・Instagram・Canva の情報）の取り扱いについて定めています。',
   },
+  // 仮の版の間は検索に載せない（robots）。public/sitemap.xml とナビにも足さない
+  '/dx-map': {
+    title: '中小企業DXマップ',
+    description: '業種を選ぶと、業務ごとにどんなシステムで楽になるかを、触れる画面の例で見られます。費用と期間の目安も載せています。',
+    robots: 'noindex',
+  },
 };
 
 /** <head> に入れる値。title はタブの題（「題 | 株式会社オウバース」）、ogTitle は SNS のカードの題（題だけ） */
