@@ -2,6 +2,8 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { findScreen, hasContent, idOf, industryOf, loadContent, nextJob, type Arrival, type IndustryContent, type Progress } from './content';
 import { INDUSTRIES } from './data';
 import type { List } from './find/Lists';
+import { listInUrl } from './go/trip';
+import type { MockKind } from './result/types';
 
 /** 開いている画面の例 */
 export interface ScreenView {
@@ -27,9 +29,10 @@ interface Place { view: View; /** 左の列に出している一覧。無けれ�
 /** 業種の段の見方 */
 interface Look { /** 業種ごとの、最後に選んだ業態（1 から。0 はすべての業務）。画面を開いても、ほかの業種を見ても残る */ styles: Readonly<Record<number, number>>; /** お金の流れに並び替えている */ money: boolean; /** 「目的と測り方」を開いている */ about: boolean }
 /** 今いる場所。Esc と「閉じる」「全業種に戻る」は 1 つずつ戻る */
-export interface MapState extends Place, Look { /** 「ほかの業種で見る」を開く前の場所 */ home: Place | null; notice: Notice | null; visits: number }
+export interface MapState extends Place, Look { /** 「ほかの業種で見る」を開く前の場所 */ home: Place | null; /** 選んだ画面を順番に見せている */ showing: boolean; notice: Notice | null; visits: number }
 
-type Kept = Pick<MapState, 'list' | 'scene' | 'home'>;
+/** 履歴の場所 1 つ分 */
+type Spot = Place & Pick<MapState, 'home'>;
 type Target = Pick<ScreenView, 'content' | 'job' | 'screen' | 'from' | 'start'>;
 type Action =
   /** style: 住所から来たときの業態 */
@@ -43,7 +46,11 @@ type Action =
   | { type: 'about'; on: boolean }
   | { type: 'screen'; index: number }
   /** 画面を開く。list: 開いた後も出しておく一覧 */
-  | { type: 'open'; to: Target; list: List['at'] | null; /** 履歴から戻るとき: そのとき出していた一覧と、後ろの台 */ kept?: Kept }
+  | { type: 'open'; to: Target; list: List['at'] | null }
+  /** 履歴の「戻る」「進む」と読み直しで、前にいた所へ。style: 読み直したときの業態 */
+  | { type: 'restore'; spot: Spot; style?: number }
+  /** 順番に見せる */
+  | { type: 'present' }
   /** covered: 画面が一覧を隠すので、並べて出さない。一覧を見るときは画面を閉じる */
   | { type: 'list'; list: List; covered: boolean }
   | { type: 'back'; covered: boolean }
@@ -53,7 +60,7 @@ type Action =
 const SKY: Place = { view: { at: 'sky' }, list: null, scene: null };
 const sceneOf = (view: View): Scene => (view.at === 'sky' ? null : { content: view.content, job: view.at === 'screen' ? view.job : -1 });
 const notify = (s: MapState, what: Notice['what'], name: string): MapState => ({ ...s, notice: { key: (s.notice?.key ?? 0) + 1, what, name } });
-const at = (s: MapState, place: Place): MapState => ({ ...s, ...place, notice: null, about: false, money: s.money && s.scene?.content === place.scene?.content });
+const at = (s: MapState, place: Place): MapState => ({ ...s, ...place, notice: null, about: false, money: s.money && s.scene?.content === place.scene?.content, showing: false });
 function show(s: MapState, to: Target, list: List | null): MapState {
   const visits = s.visits + 1, view: ScreenView = { at: 'screen', ...to, visit: visits };
   return { ...at(s, { view, list, scene: list ? s.scene : sceneOf(view) }), home: list?.at === 'same' ? s.home : null, visits };
@@ -84,9 +91,14 @@ function reduce(s: MapState, a: Action): MapState {
     case 'screen':
       return view.at === 'screen' && view.screen !== a.index ? show(s, { content: view.content, job: view.job, screen: a.index }, list) : s;
     case 'open':
-      if (a.kept) { const { list, scene, home } = a.kept; return { ...show(s, a.to, list), scene, home }; }
       // 業種共通だけの中身には台が無いので、一覧と一緒にしか開かない
       return show(s, a.to, list && a.list === list.at ? list : a.to.content.index < 0 ? { at: 'find', text: '' } : null);
+    case 'restore': {
+      const { view, list, scene, home } = a.spot, no = scene?.content.index ?? -1, back = view.at === 'screen' ? show(s, view, list) : at(s, a.spot);
+      return { ...back, scene, home, styles: a.style && !(no in s.styles) ? { ...s.styles, [no]: a.style } : s.styles };
+    }
+    case 'present':
+      return { ...s, showing: true };
     case 'list': {
       const next = a.list;
       if (next.at === 'same') return list?.at === 'same' ? s : { ...at(s, a.covered ? { ...SKY, list: next } : { view, list: next, scene }), home: { view, list, scene } };
@@ -96,6 +108,7 @@ function reduce(s: MapState, a: Action): MapState {
     }
     case 'back': {
       const { home } = s;
+      if (s.showing) return { ...s, showing: false };
       if (s.about) return { ...s, about: false };
       if (view.at === 'industry' && !list && s.money) return { ...s, money: false };
       if (view.at !== 'screen' && !home) return list?.at === 'find' && list.text ? at(s, { ...SKY, list: { at: 'find', text: '' } }) : at(s, SKY);
@@ -111,20 +124,36 @@ function reduce(s: MapState, a: Action): MapState {
   }
 }
 
-/** ブラウザの履歴（history.state.dxm）に残す場所。「この後」で次の業務へ移ると 1 つ増え、ブラウザの「戻る」で前の結果に戻れる */
-interface Saved extends Progress { industry: number; job: number; screen: number; from?: Arrival; /** そのとき左に出していた一覧の、控えの番号。打った言葉は履歴に書かず、このページの中にだけ控える */ kept?: number }
+/** 入口まで戻るのに、「戻る」を何回押すか。画面の上に重ねたもの（目的と測り方・お金の流れ・打った言葉）は数えない */
+function depthOf(state: MapState, covered: boolean) {
+  let s: MapState = { ...state, about: false, money: false, list: state.list?.at === 'find' ? { at: 'find', text: '' } : state.list }, n = 0;
+  while ((s.view.at !== 'sky' || s.list) && n < 9) { s = reduce(s, { type: 'back', covered }); if (s.list?.at === 'find') s = { ...s, list: { at: 'find', text: '' } }; n++; }
+  return n;
+}
+
+/** ブラウザの履歴（history.state.dxm）に残す場所。1 段深く入ると 1 つ増え、同じ段の中で移っても増えない。「この後」で次の業務へ移ったときだけは、前の結果に戻れるように 1 つ増やす */
+interface Saved extends Progress {
+  depth: number;
+  /** この下に積まれている場所の段。画面の「閉じる」で、何回分戻ればよいかを決める */
+  trail: readonly number[];
+  /** その時の一覧と後ろの台の、控えの番号。打った言葉は履歴に書かず、このページの中にだけ控える */
+  kept: number;
+  /** 読み直した後は控えが無いので、番号だけから戻す */
+  at: View['at']; industry?: number; job: number; screen: number; from?: Arrival; list?: List['at']; kind?: MockKind; style?: number;
+}
 const saved = () => (history.state as { dxm?: Saved } | null)?.dxm;
 const withPlace = (dxm: Saved) => ({ ...(history.state as object | null), dxm });
-/** 履歴の場所ごとの、一覧の控え。番号は、読み直した後の古い履歴と重ならないように、読み込んだ時刻から振る */
-const keeps = new Map<number, Kept>(), BORN = Date.now() * 1000;
+/** 履歴の場所ごとの控え。番号は、読み直した後の古い履歴と重ならないように、読み込んだ時刻から振る */
+const keeps = new Map<number, Spot>();
+let tick = Date.now() * 1000;
 const START: Progress = { step: 'before', open: true };
 /** 住所の # の後ろの業種と業態（#logistics/2）。ビルドで HTML に書き込むときは、住所が無い */
 const linked = () => { if (typeof location === 'undefined') return null; const [, id, no] = location.hash.match(/^#([a-z]+)(?:\/(\d))?$/) ?? [], index = INDUSTRIES.findIndex((d) => d.id === id); return index < 0 ? null : { index, style: Number(no ?? 0) }; };
 
 /** covered: いま、画面の例が一覧を隠すか。いつも同じ関数を渡す */
 export function useMapState(covered: () => boolean) {
-  const [state, dispatch] = useReducer(reduce, { ...SKY, home: null, notice: null, visits: 0, styles: {}, money: false, about: false });
-  const [link] = useState(linked);
+  const [state, dispatch] = useReducer(reduce, { ...SKY, home: null, showing: false, notice: null, visits: 0, styles: {}, money: false, about: false });
+  const [link] = useState(linked), [arriving] = useState(() => !!link || (typeof location !== 'undefined' && (!!saved()?.depth || listInUrl(location.search).length > 0)));
   /** 最後に選んだ業種か画面。読んでいる間に別のものを選んだら、後の方だけを開く */
   const wanted = useRef<number | string>('');
   useEffect(() => () => { wanted.current = ''; }, []);
@@ -133,12 +162,67 @@ export function useMapState(covered: () => boolean) {
     wanted.current = what;
     loadContent(index).then((content) => { if (wanted.current === what) then(content); }, () => { if (wanted.current === what) missed?.(); });
   }, []);
-  // 住所に業種があれば、そこから始める。業種の段にいる間は、業種と業態を住所に残す
-  useEffect(() => { if (link) load(link.index, link.index, (content) => dispatch({ type: 'enter', content, style: content.overview?.styles[link.style - 1] && link.style })); }, [link, load]);
-  const { scene } = state, no = scene?.content.index ?? -1, hash = no < 0 ? '' : `#${idOf(no)}${state.styles[no] ? `/${state.styles[no]}` : ''}`;
-  /** 「戻る」「進む」で移った回数。履歴の住所は移る前の業態のままなので、業種と業態が同じでも書き直す */
-  const [moves, setMoves] = useState(0);
-  useEffect(() => { if (hash !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + hash); }, [hash, moves]);
+
+  /* ---- ブラウザの履歴 ---- */
+  const here = useRef(state), progress = useRef(START);
+  /** 履歴の次の書き方。arrive: 住所から来た所なので、増やさずに置く / next: 「この後」で移ったので、必ず増やす / back: 履歴から戻った所 / going: 履歴を戻している間（着いてから書く） */
+  const mode = useRef<'' | 'arrive' | 'next' | 'back' | 'going'>(arriving ? 'arrive' : '');
+  /** 今いる所を、履歴に合わせる */
+  const sync = useCallback(() => {
+    if (mode.current === 'going') return;
+    const s = here.current, { view, list, scene, home } = s, was = saved(), how = mode.current, depth = depthOf(s, covered());
+    // 住所の業種や、履歴の場所を読んでいる間は、まだ書かない
+    if (how === 'arrive' && !depth) return;
+    mode.current = '';
+    const trail = was?.trail ?? [], up = !!was && how !== 'back' && depth < was.depth;
+    if (up) {
+      const i = trail.findIndex((d) => d >= depth);
+      if (i >= 0) { mode.current = 'going'; history.go(i - trail.length); return; }
+    }
+    const more = !!was && how !== 'arrive' && (how === 'next' || (how !== 'back' && depth > was.depth)), no = scene?.content.index ?? -1, same = !more && was && keeps.get(was.kept);
+    const kept = same && was ? was.kept : ++tick, stay = view.at === 'screen' && was?.at === 'screen' && !more && was.industry === view.content.index && was.job === view.job && was.screen === view.screen;
+    keeps.set(kept, { view, list, scene, home });
+    const now: Saved = {
+      depth, trail: more ? [...trail, was!.depth] : trail, kept, at: view.at, industry: view.at === 'sky' ? undefined : view.content.index, job: view.at === 'screen' ? view.job : -1, screen: view.at === 'screen' ? view.screen : 0,
+      from: view.at === 'screen' ? view.from : undefined, list: list?.at, kind: list?.at === 'same' ? list.kind : undefined, style: s.styles[no] || undefined, ...(stay && was ? { step: was.step, open: was.open } : view.at === 'screen' ? view.start ?? START : START),
+    };
+    const hash = no < 0 ? '' : `#${idOf(no)}${s.styles[no] ? `/${s.styles[no]}` : ''}`;
+    // 言葉を打ち替えるたびには書かない（Safari は、短い間に何度も書くと止める）
+    if (more || hash !== location.hash || JSON.stringify(now) !== JSON.stringify(was)) history[more ? 'pushState' : 'replaceState'](withPlace(now), '', location.pathname + location.search + hash);
+  }, [covered]);
+  useEffect(() => { here.current = state; sync(); }, [state, sync]);
+  /** 履歴の場所へ戻る */
+  const restore = useCallback((p: Saved) => {
+    const kept = keeps.get(p.kept), known = p.industry;
+    const go = (content?: IndustryContent) => {
+      const start: Progress = { step: p.step, open: p.open }, list: List | null = !p.list ? null : p.list === 'same' ? { at: 'same', kind: p.kind! } : p.list === 'find' ? { at: 'find', text: '' } : { at: 'mine' };
+      const view: View = !content ? SKY.view : p.at === 'screen' ? { at: 'screen', content, job: p.job, screen: p.screen, from: p.from, start, visit: 0 } : { at: 'industry', content };
+      const spot: Spot = kept ? { ...kept, view } : { view, list, scene: list ? null : sceneOf(view), home: null }, last = here.current.scene;
+      const move = () => { mode.current = 'back'; dispatch({ type: 'restore', spot, style: p.style }); };
+      // 別の業種の画面が開いているときは、いったん閉じてから移る
+      if (last && last.job >= 0 && spot.scene && spot.scene.content !== last.content) { mode.current = 'going'; dispatch({ type: 'back', covered: covered() }); requestAnimationFrame(move); } else move();
+    };
+    if (known === undefined) { wanted.current = ''; go(); } else load(known, known, go);
+  }, [load, covered]);
+  useEffect(() => {
+    const onPop = () => {
+      if (mode.current === 'going') { mode.current = ''; sync(); return; }
+      const p = saved();
+      if (p) restore(p);
+    };
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, [restore, sync]);
+  // 読み直しと、ほかのページから戻ったときは、履歴の場所から。住所に業種があれば、その業種から始める
+  const begun = useRef(false);
+  useEffect(() => {
+    if (begun.current) return;
+    begun.current = true;
+    const p = saved();
+    if (p?.depth) restore(p);
+    else if (link) load(link.index, link.index, (content) => dispatch({ type: 'enter', content, style: content.overview?.styles[link.style - 1] && link.style }));
+  }, [link, load, restore]);
+
   // 業種の中では、ページの題に業種の正式な名前を出す
   const name = state.view.at === 'sky' ? null : state.view.content.name;
   useEffect(() => {
@@ -147,24 +231,6 @@ export function useMapState(covered: () => boolean) {
     document.title = `${name} | 中小企業DXマップ`;
     return () => { document.title = before; };
   }, [name]);
-
-  const here = useRef(state), progress = useRef(START);
-  useEffect(() => { here.current = state; }, [state]);
-  useEffect(() => {
-    const onPop = () => {
-      const p = saved();
-      if (!p) return;
-      load(p.industry, p.industry, (content) => {
-        // 読み直した後は控えが無い。いま出ている一覧は別の言葉で探したものなので使わず、画面だけに戻す
-        const { job, screen, from, step, open } = p, kept = p.kept ? keeps.get(p.kept) : undefined, go = () => { setMoves((n) => n + 1); dispatch({ type: 'open', to: { content, job, screen, from, start: { step, open } }, list: null, kept }); };
-        const { view, list: now } = here.current;
-        // 別の業種の画面を開いているときは、いったん閉じてから移る
-        if (view.at === 'screen' && view.content !== content && !now) { dispatch({ type: 'back', covered: covered() }); requestAnimationFrame(go); } else go();
-      });
-    };
-    addEventListener('popstate', onPop);
-    return () => removeEventListener('popstate', onPop);
-  }, [load, covered]);
 
   return {
     ...state,
@@ -193,25 +259,25 @@ export function useMapState(covered: () => boolean) {
     mark: useCallback((now: Progress) => {
       progress.current = now;
       const p = saved(), { view } = here.current;
-      if (p && view.at === 'screen' && p.industry === view.content.index && p.job === view.job && p.screen === view.screen) history.replaceState(withPlace({ ...p, ...now }), '');
+      if (p && mode.current !== 'going' && view.at === 'screen' && p.industry === view.content.index && p.job === view.job && p.screen === view.screen) history.replaceState(withPlace({ ...p, ...now }), '');
     }, []),
     /** 「この後」の業務へ移る */
     goNext: useCallback(() => {
-      const { view, list, scene, home } = here.current;
+      const { view, list } = here.current;
       if (view.at !== 'screen') return;
-      const { content, screen, from } = view, { index: industry, jobs } = content, { name, screens } = jobs[view.job], info = screens[screen], job = nextJob(jobs, info), where = list?.at ?? null, kept = list ? BORN + keeps.size : undefined;
+      const { content, screen } = view, { name, screens } = content.jobs[view.job], info = screens[screen], job = nextJob(content.jobs, info);
       if (job < 0) return;
-      if (kept) keeps.set(kept, { list, scene, home });
-      const arrival: Arrival = { job: name, what: info.act.next.what };
-      history.replaceState(withPlace({ industry, job: view.job, screen, from, kept, ...progress.current }), '');
-      history.pushState(withPlace({ industry, job, screen: 0, from: arrival, kept, ...START }), '');
-      dispatch({ type: 'open', to: { content, job, screen: 0, from: arrival }, list: where });
+      mode.current = 'next';
+      dispatch({ type: 'open', to: { content, job, screen: 0, from: { job: name, what: info.act.next.what } }, list: list?.at ?? null });
     }, []),
     back: useCallback(() => { wanted.current = ''; dispatch({ type: 'back', covered: covered() }); }, [covered]),
     /** 入口へまっすぐ戻る */
     toSky: useCallback(() => { wanted.current = ''; dispatch({ type: 'sky' }); }, []),
+    /** 選んだ画面を順番に見せる。終わりは back */
+    present: useCallback(() => dispatch({ type: 'present' }), []),
     hush: useCallback(() => dispatch({ type: 'hush' }), []),
   };
 }
+export type MapHandle = ReturnType<typeof useMapState>;
 /** 触れたときに先に読んでおく。押してから待たせない */
 export const prefetchIndustry = (index: number) => (hasContent(INDUSTRIES[index].id) ? loadContent(index) : null);

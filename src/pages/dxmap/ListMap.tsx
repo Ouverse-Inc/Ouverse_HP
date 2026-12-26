@@ -6,14 +6,12 @@ import { Field } from './find/Field';
 import { useFind } from './find/useFind';
 import { WIDE } from './page';
 import { useReadAhead } from './paper/load';
-import { useMapState } from './useMapState';
+import type { MapHandle } from './useMapState';
 
-/** 画面と一覧は、いつも片方だけ出す */
-const alone = () => true;
 /** 一覧から選ぶ簡単な版（スマホと、WebGL の使えない端末）。three.js は読まない */
-export function ListMap() {
-  const { view, list, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back } = useMapState(alone);
-  const { kit, chosen, text, answer, said, say, search, undo, take, show, openShow, endShow } = useFind(list, showList, view.at === 'screen');
+export function ListMap({ map }: { map: MapHandle }) {
+  const { view, list, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back } = map;
+  const { kit, chosen, text, answer, said, say, search, undo, take, show, openShow, endShow } = useFind(map, view.at === 'screen');
   /** 相談の案内を開いている行 */
   const [asked, setAsked] = useState<string | null>(null);
   const top = useRef<HTMLElement>(null), field = useRef<HTMLInputElement>(null);

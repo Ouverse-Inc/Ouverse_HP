@@ -8,6 +8,9 @@ import poster from '../../assets/dxmap/sky.webp';
 import { MotionProvider } from '../../motion/MotionProvider';
 import { SHELL_ID, WIDE } from './page';
 import { SkyMap } from './SkyMap';
+import { useMapState } from './useMapState';
+
+const First = () => <SkyMap map={useMapState(() => false)} onUnavailable={() => {}} />;
 
 export const chunk = 'DxMapPage';
 export const head = [
@@ -15,5 +18,5 @@ export const head = [
   ...[archivo, medium, regular].map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`),
 ];
 export const body = `<div id="${SHELL_ID}">${renderToStaticMarkup(
-  <MotionProvider><StaticRouter location="/dx-map"><SkyMap onUnavailable={() => {}} /></StaticRouter></MotionProvider>,
+  <MotionProvider><StaticRouter location="/dx-map"><First /></StaticRouter></MotionProvider>,
 )}</div>${/* A4 の 1 枚（?sheet）では、入口の絵を見せない */ `<script>new URLSearchParams(location.search).has('sheet')&&document.getElementById('${SHELL_ID}').remove()</script>`}`;

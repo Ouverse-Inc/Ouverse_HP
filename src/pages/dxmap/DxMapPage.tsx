@@ -1,10 +1,11 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import SEO from '../../components/SEO';
 import { hasWebGL } from '../../components/stage/webgl';
 import { ListMap } from './ListMap';
-import { SHELL_ID, WIDE } from './page';
+import { SHELL_ID, WIDE, covered } from './page';
 import { SkyMap } from './SkyMap';
+import { useMapState } from './useMapState';
 import './theme.css';
 import './DxMap.css';
 import './panel.css';
@@ -26,10 +27,12 @@ export default function DxMapPage() {
 function MapView() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
   const [no3d, setNo3d] = useState(() => !hasWebGL());
+  const alone = useRef(false), map = useMapState(useCallback(() => alone.current || covered(), []));
+  useLayoutEffect(() => { alone.current = !wide || no3d; });
   useEffect(() => {
     const mq = window.matchMedia(WIDE), onChange = () => setWide(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  return wide && !no3d ? <SkyMap onUnavailable={() => setNo3d(true)} /> : <ListMap />;
+  return wide && !no3d ? <SkyMap map={map} onUnavailable={() => setNo3d(true)} /> : <ListMap map={map} />;
 }

@@ -17,7 +17,7 @@ import { COVERED, covered } from './page';
 import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
-import { prefetchIndustry, useMapState, type ScreenView, type View } from './useMapState';
+import { prefetchIndustry, type MapHandle, type ScreenView, type View } from './useMapState';
 import type { Opening } from './paper/Duo';
 
 /** 案内を出しておく時間 */
@@ -58,9 +58,9 @@ function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICO
   );
 }
 
-export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
+export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable(): void }) {
   const { prefersStill } = useMotion();
-  const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry: enter, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = useMapState(covered);
+  const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry: enter, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = map;
   /** 開いている画面の例 */
   const open = view.at === 'screen' ? view : null;
   /** 3D の台。左に一覧を出している間は、開いている画面と別のことがある */
@@ -189,7 +189,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
 
   /* ---- 探す・うちもこれ・同じ仕組み ---- */
   // 一覧の塊は、3D の用意ができた後か、探す欄に触れたときに読む
-  const { kit, chosen, text, answer, said, say, search, undo, take, show, openShow, endShow } = useFind(list, showList, ready);
+  const { kit, chosen, text, answer, said, say, search, undo, take, show, openShow, endShow } = useFind(map, ready);
   useEffect(() => { engine.current?.setLit(answer && [...new Set(answer.hits.map((h) => h.industry).filter((i) => i >= 0))]); }, [loaded, answer]);
   useEffect(() => { engine.current?.setFlags(chosen.map(industryOf), jobs ? chosen.flatMap((id) => findScreen(jobs, id)?.job ?? []) : []); }, [loaded, chosen, jobs]);
   const infoOf = (v: ScreenView) => v.content.jobs[v.job].screens[v.screen], address = open && infoOf(open).address, kin = shownView && kit?.kinOf(infoOf(shownView).address);
