@@ -133,6 +133,29 @@ async function keys() {
       await page.close();
     })(),
     (async () => {
+      // 紙が自分で変わるまで。1 回目と 2 回目の時間と、待っている間の指
+      const { page, errors } = await open('390x844', false), cdp = await page.context().newCDPSession(page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const time = () => page.evaluate(() => new Promise((done) => { let seen = 0, left = 0; const look = (t) => { const k = document.querySelector('.dxm-lever button'), v = k ? +k.ariaValueNow : 100; if (!seen && v === 0) seen = t; if (seen && !left && v > 0) left = t; if (left && v === 100) done([left - seen, t - left]); else requestAnimationFrame(look); }; requestAnimationFrame(look); setTimeout(() => done([0, 0]), 6000); }));
+      const go = (job) => tapOn(page.locator(JOB(true), { hasText: named(job) }).first()), back = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.pk-pane', { state: 'detached' }); await wait(page, 300); }, near = (v, to) => Math.abs(v - to) < 130;
+      await tapOn(page.locator(INDUSTRY(true), { hasText: '運輸・交通・物流業' })); await wait(page, 2600);
+      const a = time(); await go('配車'); const one = await a; ok('スマホ: 1 回目は、紙を 0.9 秒見せて 0.5 秒で変わる', near(one[0], 900) && near(one[1], 500), one.map(Math.round).join('・'));
+      await back(); const b = time(); await go('配車'); const two = await b; ok('スマホ: 2 回目からは 0.7 倍', near(two[0], 630) && near(two[1], 350), two.map(Math.round).join('・'));
+      const duo = async () => { await page.waitForFunction(() => document.querySelector('.dxm-lever button')?.ariaValueNow === '0'); const d = await page.locator('.dxm-duo').boundingBox(); return Math.min(700, d.y + 160); };
+      await back(); await go('配車'); let y = await duo(); await touch('touchStart', 200, y); for (let i = 1; i <= 6; i++) await touch('touchMove', 200, y - i * 14); await touch('touchEnd'); await wait(page, 1600);
+      ok('スマホ: 縦に送っただけなら、そのまま画面に変わる', await at(page) === 100, await at(page));
+      await page.evaluate(() => scrollTo(0, 0)); await back(); await go('配車'); y = await duo(); await touch('touchStart', 300, y); for (let i = 1; i <= 6; i++) await touch('touchMove', 300 - i * 14, y); await touch('touchEnd'); await wait(page, 1800);
+      ok('スマホ: 待つ間に紙の側へ拭くと、紙のまま', await at(page) === 0, await at(page));
+      await back(); await go('配車'); await duo(); await page.locator('.dxm-swap button').nth(0).evaluate((e) => e.click()); await wait(page, 1800);
+      ok('スマホ: 待つ間に「今」を押すと、紙のまま', await at(page) === 0 && !errors.length, `${await at(page)} ${errors.join()}`);
+      await page.close();
+    })(),
+    (async () => {
+      const { page } = await open('390x844', true);
+      await enter(page, true, '運輸・交通・物流業', '配車'); await page.waitForSelector('.res');
+      ok('スマホ・動きを減らす設定: 最初から画面', await at(page) === 100, await at(page));
+      await page.close();
+    })(),
+    (async () => {
       // Cookie と保存を止めたブラウザ
       const { page, errors } = await open('1440x810', false);
       await page.evaluate(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('止めている', 'SecurityError'); } }); });
@@ -145,13 +168,16 @@ async function keys() {
       await enter(page, true, '運輸・交通・物流業', '配車'); await wait(page, 900);
       ok('スマホ: 紙から見せる', await page.locator('.dxm-paper .obj').count() === 1 && await at(page) < 50, await at(page));
       await page.screenshot({ path: join(out, 'phone.png') }); await wait(page, 1500);
+      ok('スマホ: 触らなくても、画面に変わる', await at(page) === 100 && await page.locator('.dxm-swap button').nth(1).getAttribute('aria-pressed') === 'true', await at(page));
       const b = await page.locator('.dxm-duo').boundingBox(), cdp = await page.context().newCDPSession(page), y = Math.min(700, b.y + 200), touch = (type, x, dy = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
       const swipe = async (from, to) => { await touch('touchStart', from); for (let i = 1; i <= 8; i++) await touch('touchMove', from + ((to - from) * i) / 8); await touch('touchEnd'); await wait(page, 700); };
-      await swipe(70, 330);
-      ok('スマホ: 指で右へ拭くと、画面になる', await at(page) === 100, await at(page));
       await page.screenshot({ path: join(out, 'phone-screen.png') });
       await swipe(330, 70);
       ok('スマホ: 指で左へ拭くと、紙に戻る', await at(page) === 0, await at(page));
+      await wait(page, 2500);
+      ok('スマホ: 自分で戻した紙は、そのまま', await at(page) === 0, await at(page));
+      await swipe(70, 330);
+      ok('スマホ: 指で右へ拭くと、画面になる', await at(page) === 100, await at(page));
       ok('スマホ: 横にはみ出さない', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       ok('スマホ: エラーは 0', errors.length === 0, errors.join());
       await page.close();
@@ -266,9 +292,8 @@ async function reach() {
       const flew = await page.evaluate(() => window.seen.fly);
       if (w.land === 'fly' && !flew) wrong.push('紙が飛ばない');
       if (w.land === 'screen' && flew) wrong.push('飛ばないはずの紙が飛ぶ');
-      // スマホ・タブレットの版は、いまの紙から見せる。紙が間に合わないときと、一覧から開いたときは、画面から
-      const first = small && !w.net && w.list === undefined ? 0 : 100;
-      if (await at(page) !== first) wrong.push(`開いた後が ${await at(page)}`);
+      // スマホ・タブレットの版は、いまの紙を見せてから画面に変わる
+      if (await at(page) !== 100) wrong.push(`開いた後が ${await at(page)}`);
       const knob = page.locator('.dxm-lever button'), k = await knob.boundingBox(), d = await page.locator('.dxm-duo').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
       if (move === '押す') await page.mouse.click(x, y);
       if (move === 'つかむ') { await page.mouse.move(x, y); await page.mouse.down(); for (const to of [0.8, 0.6, 0.4, 0.3]) { await page.mouse.move(d.x + d.width * to, y, { steps: 3 }); await wait(page, 60); } await page.mouse.up(); }
@@ -278,7 +303,7 @@ async function reach() {
       if (move === '横に拭く') { const cdp = await page.context().newCDPSession(page), from = d.x + d.width * 0.8, touch = (type, tx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: tx, y: d.y + d.height / 2 }] }); await touch('touchStart', from); for (let i = 1; i <= 8; i++) await touch('touchMove', from - d.width * 0.07 * i); await touch('touchEnd'); }
       if (w.net === 'late') { await wait(page, 200); if (await at(page) !== 100) wrong.push('紙が届く前に、つまみが動く'); await wait(page, LATE * 1.5); }
       await wait(page, 1300);
-      const want = w.net === 'off' ? 100 : first ? MOVES[move] : { ...MOVES, '押す': 100, '矢印': 0 }[move], end = await at(page), empty = await page.evaluate(() => window.seen.empty);
+      const want = w.net === 'off' ? 100 : MOVES[move], end = await at(page), empty = await page.evaluate(() => window.seen.empty);
       if (end !== want) wrong.push(`動かした後が ${end}（${want} のはず）`);
       if (empty) wrong.push(`紙が無いのに画面から離れたコマが ${empty}`);
       if (w.net !== 'off' && !(await page.locator('.dxm-paper .obj').count())) wrong.push('紙が無い');

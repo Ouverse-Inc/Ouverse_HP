@@ -62,7 +62,7 @@ export interface Balls {
 }
 
 /** 小旗の縁の幅 */
-const HEM = 0.034;
+const HEM = 0.05;
 /** 三角の布。棒の先から下がる。hem: 布の周りに出す暗い縁の幅（後ろが金の台や輪でも、旗の形が分かるように） */
 function cloth(left: boolean, hem = 0) {
   const s = new THREE.Shape();
@@ -94,8 +94,8 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
     foot: new Swarm(upright(0.05, 0.06, 20), metals.brass, 16, {}),
     cloth: new Swarm(cloth(false), metals.cloth, 16, {}),
     clothLeft: new Swarm(cloth(true), metals.cloth, 16, {}),
-    hem: new Swarm(cloth(false, HEM), metals.ink, 16, { cast: false }),
-    hemLeft: new Swarm(cloth(true, HEM), metals.ink, 16, { cast: false }),
+    hem: new Swarm(cloth(false, HEM), metals.hem, 16, { cast: false }),
+    hemLeft: new Swarm(cloth(true, HEM), metals.hem, 16, { cast: false }),
   };
   world.add(...Object.values(swarms).map((s) => s.mesh));
   const at = new THREE.Vector3(), rest = { hot: 0, dim: 0, far: 0 };

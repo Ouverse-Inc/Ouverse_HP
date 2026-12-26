@@ -222,7 +222,7 @@ export function measureScreen(root = '.dxm') {
 
 /** ページの中で動く。出ている紙を測る */
 export function measurePaper() {
-  const bad = [], $ = (q, e = document) => [...e.querySelectorAll(q)], obj = $('.dxm-paper .obj')[0], leaf = $('.leaf', obj)[0].getBoundingClientRect(), least = innerHeight >= 1080 ? 14 : 12;
+  const bad = [], $ = (q, e = document) => [...e.querySelectorAll(q)], obj = $('.dxm-paper .obj')[0], leaf = $('.leaf', obj)[0].getBoundingClientRect(), least = innerHeight >= 1080 && !document.querySelector('.dxm-pocket') ? 14 : 12;
   // 「良・注意・不良」の間の点は、丸で囲んだ線が通ってよい
   const texts = $('.hw, .pr, .fic', obj).filter((e) => !e.closest('.ask, .seal') && e.textContent !== '・').map((e) => {
     const r = e.getBoundingClientRect(), size = parseFloat(getComputedStyle(e).fontSize), trim = Math.max(0, (r.height - size) / 2) + size * 0.06;
@@ -253,7 +253,7 @@ export function measurePaper() {
 
 /** ページの中で動く。画面の例と紙の中身（もう測ってある）を除いた、部品の字を測る */
 export function measure(root) {
-  const bad = [], small = !!document.querySelector('.dxm-pocket'), min = innerHeight >= 1080 ? 16 : 12, SKIP = '.res, .dxm-paper, .sr, .sr-only, .dxm-labels, .dxm-title, .dxm-seek input, script, style', g = document.createRange(), cuts = new Intl.Segmenter('ja', { granularity: 'word' }), texts = [], base = document.querySelector(root);
+  const bad = [], small = !!document.querySelector('.dxm-pocket'), min = !small && innerHeight >= 1080 ? 16 : 12, SKIP = '.res, .dxm-paper, .sr, .sr-only, .dxm-labels, .dxm-title, .dxm-seek input, script, style', g = document.createRange(), cuts = new Intl.Segmenter('ja', { granularity: 'word' }), texts = [], base = document.querySelector(root);
   const seen = (e) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; } return true; };
   /** 切り取る親と、送って読む親 */
   const frame = (e) => { let b = [-1e9, -1e9, 1e9, 1e9], rolls = null; for (let x = e; x && x !== document.body; x = x.parentElement) { const { overflowX: ox, overflowY: oy } = getComputedStyle(x); if (/auto|scroll/.test(oy) && x.scrollHeight > x.clientHeight + 1) rolls ??= x; if (/hidden|clip|auto|scroll/.test(ox + oy)) { const r = x.getBoundingClientRect(); b = [Math.max(b[0], r.left), Math.max(b[1], r.top), Math.min(b[2], r.right), Math.min(b[3], r.bottom)]; } } return { b, rolls }; };
@@ -279,6 +279,9 @@ export function measure(root) {
     if (new Set(lines.map((r) => Math.round(r.top))).size > 1) {
       const starts = new Set([...cuts.segment(n.data)].map((x) => x.index));
       let y = null;
+      // 業種の名前は「・」の後ろだけ。漢字の続き（6 字まで）は、語分けでは切れても折らない（農林水産｜業）
+      const HAN = /[一-龠々]/, joined = (i) => { let a = i, b = i; while (a && HAN.test(n.data[a - 1])) a--; while (b < n.length && HAN.test(n.data[b])) b++; return a < i && b > i && b - a < 7; }, name = e.closest('.pk-orb, .pk-head h1, .pk-who h2');
+      for (let i = 1; i < n.length; i++) if ((name && n.data[i - 1] !== '・') || (small && joined(i))) starts.delete(i);
       for (let i = 0; i < n.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); const r = g.getBoundingClientRect(); if (!r.width) continue; if (y !== null && r.top > y + r.height * 0.5 && (!starts.has(i) || /[、。・）」ーゃゅょっをがはにのでと]/.test(n.data[i]))) bad.push(`改行が悪い「${n.data.slice(Math.max(0, i - 5), i)}/${n.data.slice(i, i + 5)}」`); y = r.top; }
     }
   }
