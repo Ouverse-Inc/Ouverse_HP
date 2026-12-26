@@ -131,7 +131,7 @@ function Pains({ onSearch, low }: Pick<Props, 'onSearch'> & { /** 数だけの�
 
 function Results({ text, answer, onSearch, onIndustry, ...row }: Props & { text: string }) {
   const { list: chosen } = useTrip(), hits = answer?.hits ?? [], rest = answer?.rest ?? [], about = answer?.about ?? [];
-  if (!hits.length) return <None text={text} onSearch={onSearch} />;
+  if (!hits.length) return <None text={text} vague={!!answer?.vague} onSearch={onSearch} />;
   /** 札でつながる画面の見出し */
   const byTag = (head: string) => (about.length === 1 ? `${head}「${about[0]}」の困りごと` : '近い困りごと');
   const industry = answer!.industry >= 0 && !rest.length && hits.every((h) => h.industry === answer!.industry) ? answer!.industry : -1;
@@ -139,7 +139,7 @@ function Results({ text, answer, onSearch, onIndustry, ...row }: Props & { text:
   return (
     <>
       <Cap after={industry >= 0 && <button type="button" className="dxm-link" onClick={() => onIndustry(industry)}>この業種をひらく<Icon d={NEXT} /></button>}>
-        {answer!.near ? '近い画面の例' : answer!.loose ? byTag('') : '当てはまる画面の例'} <b>{hits.length}</b>
+        {answer!.loose ? byTag('') : answer!.near ? '近い画面の例' : '当てはまる画面の例'} <b>{hits.length}</b>
       </Cap>
       <ul className="dxm-rows">
         {rows(hits)}
@@ -149,7 +149,17 @@ function Results({ text, answer, onSearch, onIndustry, ...row }: Props & { text:
     </>
   );
 }
-function None({ text, onSearch }: Pick<Props, 'onSearch'> & { text: string }) {
+function None({ text, vague, onSearch }: Pick<Props, 'onSearch'> & { text: string; /** 中身の語が無い文。無理に当てず、困りごとの札と相談を見せる */ vague: boolean }) {
+  if (vague) return (
+    <>
+      <div className="dxm-none">
+        <h2>近い困りごとを選ぶと、<wbr />画面の例が出ます</h2>
+        <p>{flow('何から始めるか決まっていなくても、ご相談いただけます。')}</p>
+        <Link className="dxm-cta" to={CONTACT_PAGE_PATH}>相談する</Link>
+      </div>
+      <Pains low onSearch={onSearch} />
+    </>
+  );
   const near = finder.suggest(text).filter((w) => norm(w) !== norm(text));
   return (
     <>
@@ -168,8 +178,18 @@ function None({ text, onSearch }: Pick<Props, 'onSearch'> & { text: string }) {
 /** 「うちもこれ」の並び */
 function Mine({ say, onShow, ...row }: Props) {
   const { list, borrowed } = useTrip(), [moving, setMoving] = useState(false), items = list.flatMap((id) => finder.screen(id) ?? []), n = items.length;
-  const drop = ({ id, title }: Found) => { trip.toggle(id); say({ text: `「${title}」を外しました`, undo: true }); };
-  const clear = () => { trip.clear(); say({ text: `${n > 1 ? `${n}つを全部` : ''}外し、この端末からも消しました`, undo: true }); };
+  // 押した釦が消えたり押せなくなったりしたら、フォーカスを隣の釦へ移す
+  const box = useRef<HTMLDivElement>(null), pressed = useRef<{ row: number; by?: 1 | -1 } | null>(null);
+  useLayoutEffect(() => {
+    const was = pressed.current;
+    pressed.current = null;
+    if (!was) return;
+    const all = [...box.current!.querySelectorAll('.dxm-rows > li')], row = all[Math.min(was.row, all.length - 1)], keys = [...(row?.querySelectorAll<HTMLButtonElement>('.dxm-move button, .dxm-drop') ?? [])];
+    ((was.by === 1 ? keys.reverse() : keys).find((b) => !b.disabled) ?? box.current!.querySelector<HTMLElement>('.dxm-none button'))?.focus({ preventScroll: true });
+  }, [list]);
+  const move = (id: string, k: number, by: 1 | -1) => { pressed.current = { row: k + by, by }; trip.move(id, by); };
+  const drop = ({ id, title }: Found, k: number) => { pressed.current = { row: k }; trip.toggle(id); say({ text: `「${title}」を外しました`, undo: true }); };
+  const clear = () => { pressed.current = { row: 0 }; trip.clear(); say({ text: `${n > 1 ? `${n}つを全部` : ''}外し、この端末からも消しました`, undo: true }); };
   const copy = async () => {
     const link = linkOf(list);
     try { await navigator.clipboard.writeText(link); say({ text: `リンクを写しました。選んだ${n}つの画面がひらきます` }); } catch { say({ text: 'このリンクを写してください', link }); }
@@ -177,7 +197,7 @@ function Mine({ say, onShow, ...row }: Props) {
   /** 狭い画面では、端末の共有を開く。無ければリンクを写す */
   const send = async () => { if (!navigator.share) { await copy(); return; } try { await navigator.share({ title: '中小企業DXマップ', text: `選んだ${n}つの画面の例`, url: linkOf(list) }); } catch { /* 共有をやめた */ } };
   return (
-    <>
+    <div className="dxm-lists__mine" ref={box}>
       <h1>うちもこれ</h1>
       {n > 0 && <p className="dxm-lists__lead">{flow(borrowed ? `もらったリンクの、${n}つの画面です` : `${n}つの画面。この端末の中だけに残ります`)}</p>}
       {n > 0 ? (
@@ -187,8 +207,8 @@ function Mine({ say, onShow, ...row }: Props) {
             {items.map((it, k) => (
               <Row key={it.id} it={it} n={k + 1} {...row}>
                 {moving
-                  ? <span className="dxm-move"><button type="button" aria-label={`${it.title}を前へ`} disabled={!k} onClick={() => trip.move(it.id, -1)}><Icon d={UP} /></button><button type="button" aria-label={`${it.title}を後ろへ`} disabled={k === n - 1} onClick={() => trip.move(it.id, 1)}><Icon d={DOWN} /></button></span>
-                  : <button type="button" className="dxm-drop" aria-label={`${it.title}を外す`} onClick={() => drop(it)}><Icon d={CROSS} /></button>}
+                  ? <span className="dxm-move"><button type="button" aria-label={`${it.title}を前へ`} disabled={!k} onClick={() => move(it.id, k, -1)}><Icon d={UP} /></button><button type="button" aria-label={`${it.title}を後ろへ`} disabled={k === n - 1} onClick={() => move(it.id, k, 1)}><Icon d={DOWN} /></button></span>
+                  : <button type="button" className="dxm-drop" aria-label={`${it.title}を外す`} onClick={() => drop(it, k)}><Icon d={CROSS} /></button>}
               </Row>
             ))}
           </ul>
@@ -204,10 +224,10 @@ function Mine({ say, onShow, ...row }: Props) {
       ) : (
         <div className="dxm-none">
           <p>{flow('画面の例の「うちもこれ」を押すと、ここに並びます。人に見せる順にも、送るリンクにも、A4の1枚にもなります。')}</p>
-          {trip.canUndo() && <button type="button" className="dxm-line" onClick={() => trip.undo()}>外した並びを元に戻す</button>}
+          {trip.canUndo() && <button type="button" className="dxm-line" onClick={() => { pressed.current = { row: 0 }; trip.undo(); }}>外した並びを元に戻す</button>}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -228,8 +248,15 @@ function Same({ kind, ...row }: Props & { kind: MockKind }) {
 export function Note({ said, onUndo }: { said: Said | null; onUndo(): void }) {
   const link = useRef<HTMLInputElement>(null);
   useEffect(() => { link.current?.select(); }, [said]);
+  // 「元に戻す」にフォーカスがあるまま消えたら、並びの先頭か、開いている盤へ移す
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    if (!held.current || document.activeElement !== document.body) return;
+    held.current = false;
+    [...document.querySelectorAll<HTMLElement>('.dxm-lists .dxm-drop, .dxm-lists .dxm-move button:not(:disabled), .dxm-panel .dxm-close, .dxm-lists [data-hit], .dxm-find input')].find((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')?.focus({ preventScroll: true });
+  }, [said]);
   return (
-    <div className="dxm-said" role="status" data-on={said ? '' : undefined}>
+    <div className="dxm-said" role="status" data-on={said ? '' : undefined} onFocus={() => { held.current = true; }} onBlur={() => { held.current = false; }}>
       {said && <><p>{flow(said.text)}</p>{said.undo && <button type="button" className="dxm-link" onClick={onUndo}>元に戻す</button>}{said.link && <input ref={link} readOnly value={said.link} aria-label="リンク" />}</>}
     </div>
   );

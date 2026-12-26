@@ -27,6 +27,7 @@ interface Place { view: View; /** 左の列に出している一覧。無けれ�
 /** 今いる場所。Esc と「閉じる」「全業種に戻る」は 1 つずつ戻る */
 export interface MapState extends Place { /** 「ほかの業種で見る」を開く前の場所 */ home: Place | null; notice: Notice | null; visits: number }
 
+type Kept = Pick<MapState, 'list' | 'scene' | 'home'>;
 type Target = Pick<ScreenView, 'content' | 'job' | 'screen' | 'from' | 'start'>;
 type Action =
   | { type: 'enter'; content: IndustryContent }
@@ -34,7 +35,7 @@ type Action =
   | { type: 'job'; index: number }
   | { type: 'screen'; index: number }
   /** 画面を開く。list: 開いた後も出しておく一覧 */
-  | { type: 'open'; to: Target; list: List['at'] | null }
+  | { type: 'open'; to: Target; list: List['at'] | null; /** 履歴から戻るとき: そのとき出していた一覧と、後ろの台 */ kept?: Kept }
   /** covered: 画面が一覧を隠すので、並べて出さない。一覧を見るときは画面を閉じる */
   | { type: 'list'; list: List; covered: boolean }
   | { type: 'back'; covered: boolean }
@@ -69,6 +70,7 @@ function reduce(s: MapState, a: Action): MapState {
     case 'screen':
       return view.at === 'screen' && view.screen !== a.index ? show(s, { content: view.content, job: view.job, screen: a.index }, list) : s;
     case 'open':
+      if (a.kept) { const { list, scene, home } = a.kept; return { ...show(s, a.to, list), scene, home }; }
       // 業種共通だけの中身には台が無いので、一覧と一緒にしか開かない
       return show(s, a.to, list && a.list === list.at ? list : a.to.content.index < 0 ? { at: 'find', text: '' } : null);
     case 'list': {
@@ -94,9 +96,11 @@ function reduce(s: MapState, a: Action): MapState {
 }
 
 /** ブラウザの履歴（history.state.dxm）に残す場所。「この後」で次の業務へ移ると 1 つ増え、ブラウザの「戻る」で前の結果に戻れる */
-interface Saved extends Progress { industry: number; job: number; screen: number; from?: Arrival; /** そのとき左に出していた一覧 */ list: List['at'] | null }
+interface Saved extends Progress { industry: number; job: number; screen: number; from?: Arrival; /** そのとき左に出していた一覧 */ list: List['at'] | null; /** 一覧の控えの番号。打った言葉は履歴に書かず、このページの中にだけ控える */ kept?: number }
 const saved = () => (history.state as { dxm?: Saved } | null)?.dxm;
 const withPlace = (dxm: Saved) => ({ ...(history.state as object | null), dxm });
+/** 履歴の場所ごとの、一覧の控え。番号は、読み直した後の古い履歴と重ならないように、読み込んだ時刻から振る */
+const keeps = new Map<number, Kept>(), BORN = Date.now() * 1000;
 const START: Progress = { step: 'before', open: true };
 
 /** covered: いま、画面の例が一覧を隠すか。いつも同じ関数を渡す */
@@ -126,7 +130,7 @@ export function useMapState(covered: () => boolean) {
       const p = saved();
       if (!p) return;
       load(p.industry, p.industry, (content) => {
-        const { job, screen, from, step, open, list } = p, go = () => dispatch({ type: 'open', to: { content, job, screen, from, start: { step, open } }, list });
+        const { job, screen, from, step, open, list } = p, go = () => dispatch({ type: 'open', to: { content, job, screen, from, start: { step, open } }, list, kept: list && p.kept ? keeps.get(p.kept) : undefined });
         const { view, list: now } = here.current;
         // 別の業種の画面を開いているときは、いったん閉じてから移る
         if (view.at === 'screen' && view.content !== content && !now) { dispatch({ type: 'back', covered: covered() }); requestAnimationFrame(go); } else go();
@@ -162,13 +166,14 @@ export function useMapState(covered: () => boolean) {
     }, []),
     /** 「この後」の業務へ移る */
     goNext: useCallback(() => {
-      const { view, list } = here.current;
+      const { view, list, scene, home } = here.current;
       if (view.at !== 'screen') return;
-      const { content, screen, from } = view, { index: industry, jobs } = content, { name, screens } = jobs[view.job], info = screens[screen], job = nextJob(jobs, info), where = list?.at ?? null;
+      const { content, screen, from } = view, { index: industry, jobs } = content, { name, screens } = jobs[view.job], info = screens[screen], job = nextJob(jobs, info), where = list?.at ?? null, no = BORN + keeps.size;
       if (job < 0) return;
+      if (where) keeps.set(no, { list, scene, home });
       const arrival: Arrival = { job: name, what: info.act.next.what };
-      history.replaceState(withPlace({ industry, job: view.job, screen, from, list: where, ...progress.current }), '');
-      history.pushState(withPlace({ industry, job, screen: 0, from: arrival, list: where, ...START }), '');
+      history.replaceState(withPlace({ industry, job: view.job, screen, from, list: where, kept: no, ...progress.current }), '');
+      history.pushState(withPlace({ industry, job, screen: 0, from: arrival, list: where, kept: no, ...START }), '');
       dispatch({ type: 'open', to: { content, job, screen: 0, from: arrival }, list: where });
     }, []),
     back: useCallback(() => { wanted.current = ''; dispatch({ type: 'back', covered: covered() }); }, [covered]),

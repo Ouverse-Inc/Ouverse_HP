@@ -12,7 +12,7 @@ import { useFind } from './find/useFind';
 import { trip } from './go/trip';
 import { JobRail, type RailHandle } from './JobRail';
 import type { Route } from './paper/flight';
-import { covered } from './page';
+import { COVERED, covered } from './page';
 import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
@@ -260,6 +260,16 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     frame = requestAnimationFrame(wait);
     return () => cancelAnimationFrame(frame);
   }, [view.at, list?.at, job, industry]);
+
+  // 窓を縮めて盤が一覧を隠したら、一覧に置いてあったフォーカスを盤へ移す
+  useEffect(() => {
+    const narrow = matchMedia(COVERED), onChange = () => {
+      const on = document.activeElement;
+      if (narrow.matches && open && (on === document.body || columnRef.current?.contains(on))) requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>('.dxm-close')?.focus({ preventScroll: true }));
+    };
+    narrow.addEventListener('change', onChange);
+    return () => narrow.removeEventListener('change', onChange);
+  }, [open]);
 
   const finding = list?.at === 'find';
   useEffect(() => {

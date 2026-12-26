@@ -52,6 +52,7 @@
 .dxm-rows > li[data-on]::after { content: ""; position: absolute; left: 0; right: calc(var(--u) * -10); bottom: -2px; height: calc(var(--u) * 3); border-radius: calc(var(--u) * 2); background: #dda53b; }
 .dxm-lists__clamp { position: absolute; left: calc(var(--u) * 362); top: calc(var(--u) * -29.5); width: calc(var(--u) * 44); height: calc(var(--u) * 56); overflow: visible; opacity: 0; pointer-events: none; transition: transform .28s var(--ease), opacity .12s; }
 .dxm-lists__clamp[data-on] { opacity: 1; }
+.dxm-lists__mine { display: contents; }
 .dxm-lists > .dxm-lists__clamp { stroke: none; }
 
 /* 「うちもこれ」の並び */

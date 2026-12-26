@@ -23,7 +23,7 @@ const lettersOf = (file) => {
   return file.endsWith('.json') ? text : text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 };
 /** 相談のページに足す区画（go/Consult.tsx）は、サイトの書体で出すので数えない */
-const files = readdirSync(PAGE, { recursive: true }).filter((f) => /\.(tsx?|json)$/.test(f) && f !== 'go/Consult.tsx');
+const files = readdirSync(PAGE, { recursive: true }).filter((f) => /\.(tsx?|json)$/.test(f) && !['go/Consult.tsx', 'find/plain.ts'].includes(f));
 const japanese = (list) => new Set([...list.map((f) => lettersOf(join(PAGE, f))).join('')].filter((c) => c.codePointAt(0) > 0x7e && c.trim() && c !== '\ufeff'));
 const core = japanese(CORE), all = new Set([...japanese(files), ...MARKS]), rest = [...all].filter((c) => !core.has(c));
 

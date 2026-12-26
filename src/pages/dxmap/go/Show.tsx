@@ -30,7 +30,7 @@ export default function Show({ list, onEnd }: { list: readonly string[]; onEnd()
   const [n, setN] = useState(0), at = Math.floor(n / 3), beat = n % 3, it = items[at];
   const [dark, setDark] = useState(false);
   const [infos, setInfos] = useState<readonly ScreenInfo[] | null>(null), info = infos?.[at];
-  const next = useRef<HTMLButtonElement>(null), end = useRef(onEnd);
+  const next = useRef<HTMLButtonElement>(null), box = useRef<HTMLElement>(null), end = useRef(onEnd);
   useEffect(() => { end.current = onEnd; });
 
   // 1 枚目の紙がそろってから始め、残りの紙は見せている間に読んでおく。紙が読めないときは画面から見せる
@@ -64,6 +64,13 @@ export default function Show({ list, onEnd }: { list: readonly string[]; onEnd()
       if (dark) { take(); if (!e.repeat && e.key !== 'Shift') setDark(false); return; }
       if (e.key === '.' || e.key === 'b') { take(); setDark(true); return; }
       if (e.key === 'Escape') { take(); onEnd(); return; }
+      if (e.key === 'Tab') {
+        // 端まで来たら反対の端へ。下のページやブラウザの枠へは出さない
+        const all = [...box.current!.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select, textarea, summary, [tabindex="0"]')].filter((el) => !el.closest('[inert]') && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+        const on = all.indexOf(document.activeElement as HTMLElement);
+        if (on < 0 || on === (e.shiftKey ? 0 : all.length - 1)) { take(); all.at(e.shiftKey ? -1 : 0)?.focus({ preventScroll: true }); }
+        return;
+      }
       if ((e.target as Element).closest('input') || (e.key === ' ' && held(e))) return;
       const by = { ArrowRight: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, PageUp: -1 }[e.key];
       if (by) { take(); if (!e.repeat) { next.current!.focus({ preventScroll: true, focusVisible: false } as FocusOptions); step(by as 1 | -1); } } else if (e.key === 'Home') { take(); setN(0); }
@@ -88,7 +95,7 @@ export default function Show({ list, onEnd }: { list: readonly string[]; onEnd()
 
   const last = n === count * 3 - 1, after = items[at + 1], act = info?.act;
   return createPortal(
-    <section className="dxm dxm-show" role="dialog" aria-modal="true" aria-label="順番に見せる">
+    <section className="dxm dxm-show" role="dialog" aria-modal="true" aria-label="順番に見せる" ref={box}>
       <p className="dxm-show__no" aria-label={`${count}つのうち${at + 1}つめ`}><b>{at + 1}</b><span>／{count}</span></p>
       <div className="dxm-show__talk">
         <p>{it.industry < 0 ? 'どの業種でも' : INDUSTRIES[it.industry].name}</p>

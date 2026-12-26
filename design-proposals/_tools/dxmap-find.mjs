@@ -1,6 +1,7 @@
-// /dx-map の「探す・うちもこれ・順番に見せる・相談へ渡す」を確かめる。使い方: node design-proposals/_tools/dxmap-find.mjs <url> <出力フォルダ> [words flow layout:1440x810 industry:1440x810 head:1440x810 show:1440x810 covered:1000x760 contrast:1440x810 pace qr …]
-//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み
+// /dx-map の「探す・うちもこれ・順番に見せる・相談へ渡す」を確かめる。使い方: node design-proposals/_tools/dxmap-find.mjs <url> <出力フォルダ> [words flow focus layout:1440x810 industry:1440x810 head:1440x810 show:1440x810 covered:1000x760 contrast:1440x810 pace qr …]
+//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み。お客さんが打ちそうな文は dxmap-find-asks.json（文・先頭 3 件に出るべき画面。探す仕組みを見ずに、画面の題と困りごとだけから作った。「未」はまだ出せない文で、出せるようになったら外す）
 //   flow               探す → 開く → 選ぶ → 並べ替え・外す・戻す → 順番に見せる → リンク → 相談。キーボードと、動きを減らす設定でも同じことができるか。打った言葉が住所にも端末にも残らないか
+//   focus              押した釦が消えても・窓を縮めても・発表の間に Tab を回しても、焦点が外へ落ちないか。ブラウザの「戻る」で、探した一覧まで戻るか
 //   layout:<大きさ>    一覧の場面で、切れ・はみ出し・重なり・語の途中の改行・小さい字・小さい押す所。写しも残す
 //   industry:<大きさ>  24 業種の段で、困りごとの 1 行と、球・ほかの名前・目盛りとの重なり
 //   head:<大きさ>      3 つ選んだまま全部の業務を開き、題の帯の部品どうしの重なり
@@ -11,13 +12,13 @@
 //   qr                 A4 の 1 枚の QR を読み取って、行き先を確かめる（uv がある所だけ）
 // 問題があれば終了コード 1
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeIndex } from '../../scripts/dxmap-index.mjs';
 import { makeFinder } from '../../src/pages/dxmap/find/finder.ts';
 import { asked, browser, fail, flush, isBad, measurePaper, measureScreen, only, out, ratios, report, url } from './dxmap-tour.mjs';
 
-const runs = asked.length ? asked : ['words', 'flow', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `industry:${s}`, `head:${s}`, `show:${s}`]), 'layout:390x844', 'covered:1000x760', 'covered:390x844', 'contrast:1440x810', 'pace', 'qr'];
+const runs = asked.length ? asked : ['words', 'flow', 'focus', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `industry:${s}`, `head:${s}`, `show:${s}`]), 'layout:390x844', 'covered:1000x760', 'covered:390x844', 'contrast:1440x810', 'pace', 'qr'];
 mkdirSync(out, { recursive: true });
 const finder = makeFinder(await makeIndex()), wait = (page, ms) => page.waitForTimeout(ms);
 const G3 = 'logistics.map,construction.payables,care.timeline', G8 = 'logistics.map,construction.payables,care.timeline,manufacturing.inspect,food.stock,common.attendance,construction.schedule,retail.forecast';
@@ -51,6 +52,15 @@ function words() {
   ok('無い言葉は 0 件', !ids('ドローン').length && !search('ドローン')?.rest.length);
   ok('近い言葉は、押すと見つかるものだけ', ['ドローン', '量子', '在庫管理ソフト', '予約アプリ', '日報くん'].every((t) => finder.suggest(t).every((w) => search(w)?.hits.length)));
   ok('空の言葉は、探さない', search('') === null && search(' 　') === null);
+  const asks = JSON.parse(readFileSync(new URL('./dxmap-find-asks.json', import.meta.url), 'utf8')), top = (q) => ids(q).slice(0, 3), met = ([q, want]) => top(q).some((id) => want.split(' ').includes(id));
+  const known = new Set(finder.screens.map((s) => s.id)), quiet = ([q]) => !ids(q).length, judge = (list, good) => ({ n: list.filter(good).length, lost: list.filter((a) => !good(a) && a.at(-1) !== '未'), won: list.filter((a) => good(a) && a.at(-1) === '未') });
+  ok('文の組の番地は、どれもある画面', asks.find.every(([, want]) => want.split(' ').every((id) => known.has(id))), asks.find.filter(([, want]) => !want.split(' ').every((id) => known.has(id))).map(([q]) => q).join());
+  for (const [what, list, good] of [['文で打っても、出るべき画面が先頭 3 件に入る', asks.find, met], ['中身の語が無い文は、無理に当てない', asks.none, quiet]]) {
+    const { n, lost, won } = judge(list, good);
+    ok(`${what}（${n}/${list.length}。${won.length ? `「未」を外せる: ${won.map(([q]) => q).join('・')}` : `残りは「未」`}）`, !lost.length, lost.map(([q]) => `${q} → ${top(q).join(' ')}`).join(' / '));
+  }
+  ok('「何から始めればいい」「AIを使いたい」は、困りごとの札と相談を見せる', ['何から始めればいい', 'AIを使いたい'].every((t) => search(t).vague && !search(t).rest.length));
+  ok('名乗った業種の画面が先', ['うちは運送屋で配車が大変', '旅館です。チェックインでお待たせしてしまう'].every((t) => search(t).hits[0].industry === search(t).industry));
   const kinds = [...new Set(finder.screens.map((s) => s.kind))];
   ok('同じ仕組みは、業種の番号の順', kinds.every((k) => finder.sameKind(k).every((s, i, all) => !i || all[i - 1].industry <= s.industry)));
   end();
@@ -144,6 +154,58 @@ async function flow() {
     ok('触るまでは、自分の並びを上書きしない', (await boxed(page)).go === null);
     await page.locator('.dxm-drop').first().click(); await wait(page, 100);
     ok('触ると自分の並びになり、住所の印が外れる', (await boxed(page)).go === G8.split(',').slice(1).join() && !page.url().includes('go='), page.url());
+    await page.close();
+  }
+  end();
+}
+
+async function focusRun() {
+  const { ok, end } = sheet('焦点と「戻る」'), on = (page) => page.evaluate(() => { const e = document.activeElement; return `${e.tagName}.${e.className}｜${e.getAttribute('aria-label') ?? e.textContent.slice(0, 20)}`; }), lands = (page, sel) => page.evaluate((sel) => !!document.activeElement?.matches(sel), sel);
+  for (const calm of [false, true]) {
+    const w = calm ? '（動きを減らす）' : '', { page, errors } = await visit('1440x810', { calm, go: G3 }), key = async (k, ms = 200) => { await page.keyboard.press(k); await wait(page, ms); };
+    await page.waitForSelector('.dxm-drop');
+    await page.locator('.dxm-drop').nth(1).focus(); await key('Enter');
+    ok(`外すと、次の行の「外す」へ移る${w}`, await page.evaluate(() => document.activeElement === document.querySelectorAll('.dxm-drop')[1]) && (await hits(page)).length === 2, await on(page));
+    await key('Enter');
+    ok(`最後の行を外すと、前の行へ移る${w}`, await page.evaluate(() => document.activeElement === document.querySelector('.dxm-drop')) && (await hits(page)).length === 1, await on(page));
+    await key('Enter');
+    ok(`全部無くなると、「元に戻す」の釦へ移る${w}`, await lands(page, '.dxm-none button'), await on(page));
+    await key('Enter');
+    ok(`元に戻すと、並びへ移る${w}`, await lands(page, '.dxm-lists button') && (await hits(page)).length === 1, await on(page));
+    await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await wait(page, 200);
+    await page.locator('.dxm-drop').first().click(); await wait(page, 200); await page.locator('.dxm-said .dxm-link').focus(); await key('Enter');
+    ok(`知らせの「元に戻す」を押すと、並びへ移る${w}`, await lands(page, '.dxm-lists button') && (await hits(page)).length === 3, await on(page));
+    await page.locator('.dxm-link', { hasText: '順番を変える' }).click(); await page.locator('.dxm-move button').nth(1).focus(); await key('Enter'); await key('Enter');
+    ok(`いちばん後ろまで送っても、同じ行に残る${w}`, await page.evaluate(() => !!document.activeElement.closest('.dxm-rows > li:last-child .dxm-move')), await on(page));
+    await page.locator('.dxm-link', { hasText: '並べ替えを終える' }).click();
+    // 発表の間は、Tab で外へ出ない
+    await page.locator('.dxm-lists .dxm-go').click(); await page.waitForSelector('.dxm-show .res'); await wait(page, 500);
+    for (const k of ['Tab', 'Shift+Tab']) {
+      const seen = new Set(), out = [];
+      for (let i = 0; i < 40; i++) { await page.keyboard.press(k); const [inside, name] = await page.evaluate(() => [!!document.activeElement.closest('.dxm-show'), document.activeElement.textContent.slice(0, 12)]); seen.add(name); if (!inside) out.push(i); }
+      ok(`発表の間、${k} を 40 回押しても外へ出ず、ひと回りする${w}`, !out.length && seen.size > 6, `外 ${out.join()} 種類 ${seen.size}`);
+    }
+    await key('Escape', 400);
+    // 窓を縮める
+    await page.locator('.dxm-hit').first().click(); await page.waitForSelector('[data-open] .res'); await wait(page, 600);
+    await page.setViewportSize({ width: 1000, height: 760 }); await wait(page, 500);
+    ok(`画面を開いたまま窓を縮めると、盤へ移る${w}`, await lands(page, '.dxm-panel *'), await on(page));
+    await page.setViewportSize({ width: 1440, height: 810 }); await wait(page, 300);
+    // 探した一覧まで戻る
+    await key('Control+k', 400); await page.keyboard.type('配車'); await wait(page, 400);
+    const list = (await hits(page)).join();
+    await page.keyboard.press('ArrowDown'); await key('Enter', 1200); await page.waitForSelector('[data-open] .res');
+    const title = () => page.evaluate(() => [...document.querySelectorAll('.dxm-lists .dxm-hit')].find((e) => e.getAttribute('aria-current'))?.dataset.hit), first = await title();
+    await page.locator('.dxm-panel .res .main').click(); await wait(page, 1500); await page.locator('.dxm-panel .res .next, .dxm-panel [class*=next] button, .dxm-panel button[class*=next]').first().click(); await wait(page, 1200);
+    const second = await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent);
+    await page.locator('.dxm-trip').click(); await wait(page, 500);
+    ok(`「うちもこれ」を開く${w}`, await page.getAttribute('main', 'data-view') === 'mine');
+    await page.goBack(); await wait(page, 1200);
+    ok(`ブラウザで戻ると、探した一覧と言葉まで戻る${w}`, await page.getAttribute('main', 'data-view') === 'find' && (await hits(page)).join() === list && await page.locator('.dxm-seek input').inputValue() === '配車' && await title() === first, `${await page.getAttribute('main', 'data-view')} ${await title()} ${first}`);
+    await page.goForward(); await wait(page, 1200);
+    ok(`進むと、次の業務の画面${w}`, await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === second && await page.getAttribute('main', 'data-view') === 'find', second);
+    ok(`打った言葉は、履歴にも書かない${w}`, !/配車/.test(await page.evaluate(() => JSON.stringify(history.state))));
+    ok(`エラーが出ない${w}`, !errors.length, errors.join());
     await page.close();
   }
   end();
@@ -381,6 +443,6 @@ async function qr() {
 }
 
 try {
-  for (const run of runs) { const [name, size] = run.split(':'), t = Date.now(); await { words, flow, layout, industry: pains, head, show: present, covered, contrast, pace, qr }[name](size); console.log(`  … ${run} ${((Date.now() - t) / 1000).toFixed(0)} 秒`); }
+  for (const run of runs) { const [name, size] = run.split(':'), t = Date.now(); await { words, flow, focus: focusRun, layout, industry: pains, head, show: present, covered, contrast, pace, qr }[name](size); console.log(`  … ${run} ${((Date.now() - t) / 1000).toFixed(0)} 秒`); }
 } finally { await browser.close(); }
 process.exit(isBad() ? 1 : 0);

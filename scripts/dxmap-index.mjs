@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUILT } from '../src/pages/dxmap/built.ts';
 import { INDUSTRIES } from '../src/pages/dxmap/data.ts';
+import { parts } from '../src/pages/dxmap/find/finder.ts';
 import { COMMON_KEYS } from '../src/pages/dxmap/find/keys.ts';
 
 const PAGE = fileURLToPath(new URL('../src/pages/dxmap/', import.meta.url));
@@ -16,9 +17,16 @@ const cutter = new Intl.Segmenter('ja', { granularity: 'word' });
 /** 漢字・カタカナ・英字の 2 字以上の語で、ほかの欄に無いもの */
 const cues = (text, had) => [...new Set([...cutter.segment(text)].map((w) => w.segment).filter((w) => /^[一-龠々ァ-ヶーA-Za-z]{2,}$/.test(w) && !had.includes(w)))].join(' ');
 
+/** 送りがなの付く語（忘れる・直す）の漢字のうち、ほかの欄に無いもの */
+const stems = (text, had) => { const mine = new Set(parts(had).keys()); return [...parts(text).keys()].filter((k) => k.endsWith('~') && !mine.has(k)).map((k) => k[0]).join(''); };
+
 export function makeIndex(read = (path) => JSON.parse(readFileSync(path, 'utf8'))) {
-  const words = read(WORDS), common = read(caseOf('common')).screens, screens = [];
-  const add = (industry, s, key, kind, pain) => screens.push([industry, key, s.job, s.title, pain, (s.pains ?? []).map((p) => words.pains.findIndex((x) => x.name === p)), kind, cues(`${s.trouble.join('')}、${s.paper}`, s.job + s.title + pain)]);
+  const words = read(WORDS), common = read(caseOf('common')).screens, screens = [], labels = [...new Set(words.pains.flatMap((p) => p.words))];
+  const add = (industry, s, key, kind, pain) => {
+    const text = `${s.trouble.join('')}、${s.paper}`, had = `${s.job}、${s.title}、${pain}`;
+    const far = [...(s.change ?? []), ...[s.touch, s.users, s.idle, ...(s.sources ?? []).map((x) => x.title)].map((x) => `、${x}`)].join('');
+    screens.push([industry, key, s.job, s.title, pain, (s.pains ?? []).map((p) => words.pains.findIndex((x) => x.name === p)), kind, cues(text, had), stems(text, had), labels.filter((w) => far.includes(w) && !(text + had).includes(w)).join(' ')]);
+  };
   INDUSTRIES.forEach(({ id }, i) => {
     const d = read(caseOf(id)), jobs = [...d.flow, d.core], seen = new Set();
     const built = (d.crafted ?? []).map((c) => ({ ...c, trouble: BUILT.find((b) => b.id === c.id).trouble }));
