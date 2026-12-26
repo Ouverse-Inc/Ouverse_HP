@@ -1,6 +1,7 @@
 
   import { defineConfig, type Plugin } from 'vite';
   import react from '@vitejs/plugin-react-swc';
+  import { SOURCES, makeIndex } from './scripts/dxmap-index.mjs';
 
   /** /dx-map の 3D だけ、three.js を別に組む。共用にすると、マップで使う部品の分だけ、ほかのページの JS が重くなる */
   const threeForMap = (): Plugin => ({
@@ -15,8 +16,19 @@
     },
   });
 
+  /** /dx-map の「探す」の索引。画面の例のデータから作り、virtual:dxmap-index として配る */
+  const indexForMap = (): Plugin => ({
+    name: 'index-for-dxmap',
+    resolveId: (source) => (source === 'virtual:dxmap-index' ? '\0dxmap-index' : null),
+    load(id) {
+      if (id !== '\0dxmap-index') return null;
+      for (const file of SOURCES) this.addWatchFile(file);
+      return `export default JSON.parse(${JSON.stringify(JSON.stringify(makeIndex()))})`;
+    },
+  });
+
   export default defineConfig({
-    plugins: [react(), threeForMap()],
+    plugins: [react(), threeForMap(), indexForMap()],
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
     },

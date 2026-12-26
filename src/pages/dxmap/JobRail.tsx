@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref, type RefObject } from 'react';
 import { RAIL_BALL, railJobs, railX, railY } from '../../three/dxmap/rail';
 import { JOB_KINDS, type Job } from './content';
+import { covered } from './page';
 import './job-rail.css';
 
 /** 画面の例のボタンに合わせて、台の上の輪を出す */
@@ -51,7 +52,7 @@ export function JobRail({ handle, jobs, current, open, active, nav, onPick, onMa
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const ul = list.current, li = ul?.children[on] as HTMLElement | undefined;
-    if (ul && li && matchMedia('(max-width: 1199px)').matches) ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2;
+    if (ul && li && covered()) ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2;
   }, [on]);
   return (
     <nav className="dxm-jobs" aria-label="業務の一覧" ref={nav}>

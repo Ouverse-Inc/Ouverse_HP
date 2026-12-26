@@ -17,15 +17,15 @@ const traits = PALETTE.map((p) => new THREE.Vector4(p.rough, p.metal, p.opacity,
 const ORDER: Record<Kind, number> = { solid: 2, veil: 4, clear: 8 };
 
 /** 頂点の番号から、色と質感を引く材質。kind: 不透明 / 半透明 / ガラスと網 */
-function material(kind: Kind, lift: { value: number }, floor: { value: number }) {
+function material(kind: Kind, { lift, gain, floor }: Record<'lift' | 'gain' | 'floor', { value: number }>) {
   const see = kind !== 'solid', m = new THREE.MeshPhysicalMaterial({ clearcoat: 0.35, envMapIntensity: 0.8, transparent: see, depthWrite: kind !== 'clear' });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uTone: { value: colors }, uTrait: { value: traits }, uLift: lift, uFloor: floor });
+    Object.assign(s.uniforms, { uTone: { value: colors }, uTrait: { value: traits }, uLift: lift, uGain: gain, uFloor: floor });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 color; uniform vec3 uTone[${PALETTE.length}]; uniform vec4 uTrait[${PALETTE.length}]; flat varying vec3 vTone; flat varying vec4 vTrait; varying float vWy;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nint tone = int(color.r * 255. + .5); vTone = uTone[tone]; vTrait = uTrait[tone];')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWy = (modelMatrix * vec4(transformed, 1.)).y;');
-    s.fragmentShader = `uniform float uLift, uFloor; flat varying vec3 vTone; flat varying vec4 vTrait; varying float vWy;\n${s.fragmentShader}`
+    s.fragmentShader = `uniform float uLift, uGain, uFloor; flat varying vec3 vTone; flat varying vec4 vTrait; varying float vWy;\n${s.fragmentShader}`
       // 床だけを暗くして、模型の色を引き立てる
       .replace('#include <color_fragment>', 'diffuseColor.rgb = vTone * mix(vec3(1.), vec3(.17, .23, .35), smoothstep(.012, .004, vWy - uFloor));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vTrait.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vTrait.y;')
@@ -35,7 +35,7 @@ function material(kind: Kind, lift: { value: number }, floor: { value: number })
         // 白い所は、にじむ手前（明るさ 1）でゆるやかに止める。触れた球だけは少し光らせる
         float lum = dot(outgoingLight, vec3(.2126, .7152, .0722)), top = .32 + max(uLift - .3, 0.) * .5;
         if (lum > .66) outgoingLight *= (.66 + top * (1. - exp((.66 - lum) / top))) / lum;
-        outgoingLight = mix(outgoingLight, vTone, vTrait.w);
+        outgoingLight = mix(outgoingLight, vTone, vTrait.w) * uGain;
         #include <opaque_fragment>
         ${see ? 'float fr = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.); gl_FragColor.a = mix(vTrait.z, 1., fr * .8);' : ''}`);
   };
@@ -47,15 +47,15 @@ function material(kind: Kind, lift: { value: number }, floor: { value: number })
 export class Holder {
   readonly group = new THREE.Group();
   private readonly turn = new THREE.Group();
-  private readonly lift = { value: TOUCH.lift[0] };
-  private readonly floor = { value: 0 };
+  /** lift: 足す明るさ / gain: 明るさの倍率 / floor: 床の高さ */
+  private readonly look = { lift: { value: TOUCH.lift[0] }, gain: { value: 1 }, floor: { value: 0 } };
   private readonly materials: Record<Kind, THREE.Material>;
   private readonly solids: THREE.Object3D[] = [];
   private crane: THREE.Object3D | null = null;
   private sink = 0.44;
   private casting = true;
   constructor(world: THREE.Group) {
-    this.materials = { solid: material('solid', this.lift, this.floor), veil: material('veil', this.lift, this.floor), clear: material('clear', this.lift, this.floor) };
+    this.materials = { solid: material('solid', this.look), veil: material('veil', this.look), clear: material('clear', this.look) };
     this.group.add(this.turn);
     this.group.visible = false;
     world.add(this.group);
@@ -93,14 +93,15 @@ export class Holder {
     this.turn.add(root);
     this.casting = true;
   }
-  put(x: number, y: number, z: number, radius: number, turn: number, craneTurn: number, light: number, cast: boolean) {
+  put(x: number, y: number, z: number, radius: number, turn: number, craneTurn: number, light: number, cast: boolean, gain = 1) {
     this.group.visible = true;
     this.group.position.set(x, y, z);
     this.group.scale.setScalar(radius);
     this.turn.rotation.y = turn;
     if (this.crane) this.crane.rotation.y = craneTurn;
-    this.lift.value = light;
-    this.floor.value = y - this.sink * radius;
+    this.look.lift.value = light;
+    this.look.gain.value = gain;
+    this.look.floor.value = y - this.sink * radius;
     if (cast !== this.casting) { this.casting = cast; for (const o of this.solids) o.castShadow = cast; }
   }
   hide() { this.group.visible = false; }

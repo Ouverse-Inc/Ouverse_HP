@@ -5,7 +5,7 @@ import type { ScreenInfo } from './content';
 
 export type BuiltId = 'bids' | 'schedule' | 'daily' | 'cost' | 'payables' | 'billing';
 /** 押す前と後の文と結果（act）と、いまの紙は、cases/construction.json の crafted から足す */
-interface BuiltScreen extends Omit<ScreenInfo, 'act' | 'paper' | 'stock'> { id: BuiltId; /** 開く業務の名前 */ job: string }
+interface BuiltScreen extends Omit<ScreenInfo, 'address' | 'act' | 'paper' | 'stock'> { id: BuiltId; /** 開く業務の名前 */ job: string }
 
 const MONTHLY = '2.5〜3.5万円';
 

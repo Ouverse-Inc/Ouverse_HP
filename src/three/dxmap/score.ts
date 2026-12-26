@@ -19,6 +19,11 @@ export const TOUCH = {
   name: [1.15, 1.1, 1.06, 1.03, 1], dim: 0.5, hit: 0.2, lift: [0.3, 0.85, 0.1], jobLift: [0.24, 0.62, 0.12],
 };
 
+/** 探した言葉に当てはまる球を灯し、ほかを沈める。ring: 灯した球の輪の強さ / lift: 灯した球に足す明るさ / sink: 沈めた球から引く明るさと、模型の明るさの倍率 */
+export const LIT = { ms: 260, ring: 0.92, lift: 0.08, sink: [0.3, 0.38] as Pair };
+/** 「うちもこれ」の小旗。棒の長さ（足す, 球の半径に掛ける）は、球の上と、名前が球の上に出る業務（台座の右手前）で変える */
+export const FLAG = { up: [260, 17] as Pair, down: 160, tall: { top: [0.34, 0.26] as Pair, side: [0.42, 0.62] as Pair }, wide: [0.72, 0.42] as Pair };
+
 /** 入口 → 業種 */
 export const ENTER = {
   camera: [80, 49, 14] as Bounce, drive: [70, 62, 15] as Bounce, hop: 0.42,   // 選んだ球: 座を離れ、中央へ移り、台に収まる
@@ -46,6 +51,8 @@ export const OPEN_UP = {
 };
 /** 次の業務へ（盤は動かさない） */
 export const SWAP = { rod: [0, 260, 30] as Bounce, old: [0, 80] as Wait, next: [80, 200] as Wait, rise: 16, shift: [0, 260, 30] as Bounce };
+/** 左の業務の並びと、一覧（探した結果など）を入れ替える */
+export const RAIL_SWAP = { out: [0, 120] as Wait, line: [0, 200] as Wait, more: [60, 210, 20] as Bounce, clamp: [160, 420, 26] as Bounce };
 /** 画面を閉じる */
 export const SHUT_DOWN = {
   /** 全業種へまっすぐ戻るとき、盤が閉じるのを待つ時間 / 業種の段に戻るとき、見出しの続きを待たせる時間 */

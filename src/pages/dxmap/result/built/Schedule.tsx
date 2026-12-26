@@ -3,7 +3,8 @@ import { cls } from '../parts';
 import { Cap, day as dayOf, weekday, type BuiltProps } from './shared';
 
 /** 日は 0 始まり（0 = 3 月 1 日） */
-const DAYS = 31, TODAY = 10, RAIN = 11, HOLIDAY = 21;
+export const DAYS = 31;
+const TODAY = 10, RAIN = 11, HOLIDAY = 21;
 const day = (d: number) => dayOf(3, d + 1), week = (d: number) => weekday(3, d + 1), isOff = (d: number) => d === HOLIDAY || '土日'.includes(week(d));
 const WORK_DAYS = Array.from({ length: DAYS }, (_, d) => d).filter((d) => !isOff(d));
 const SKIES: Record<string, { is: string; shape: ReactNode }> = {
@@ -24,7 +25,7 @@ interface Task {
   /** 外の作業は、雨の日の分だけ 1 日のびる */
   outdoor?: boolean;
 }
-const TASKS: Task[] = [
+export const TASKS: Task[] = [
   { name: '足場の組立', crew: '足場班', days: 3, done: 100, at: 0, outdoor: true },
   { name: '高圧洗浄', crew: '洗浄班', days: 2, done: 100, after: [0], outdoor: true },
   { name: '下地の補修', crew: '左官班', days: 5, done: 70, after: [1], outdoor: true },
@@ -51,7 +52,8 @@ function plan(rain: boolean): Span[] {
   }
   return spans.map(({ a, b, hit }) => ({ from: WORK_DAYS[a], to: WORK_DAYS[b], hit }));
 }
-const DRY = plan(false), WET = plan(true), LATE = TASKS.map((_, i) => DRY[i].from !== WET[i].from || DRY[i].to !== WET[i].to);
+export const DRY = plan(false);
+const WET = plan(true), LATE = TASKS.map((_, i) => DRY[i].from !== WET[i].from || DRY[i].to !== WET[i].to);
 
 /** 棒の中身。進みと、雨で休む日 */
 const Inside = ({ task: t, span: { from, to, hit } }: { task: Task; span: Span }) => (

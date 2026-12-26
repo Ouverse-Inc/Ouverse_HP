@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), PAGE = join(ROOT, 'src/pages/dxmap'), OUT = join(ROOT, 'src/assets/dxmap/fonts');
 /** 入口に出る文のあるファイル */
-const CORE = ['data.ts', 'SkyMap.tsx', 'ConsultLink.tsx'];
+const CORE = ['data.ts', 'SkyMap.tsx', 'ConsultLink.tsx', 'find/Field.tsx'];
 const TITLE = '中小企業DXマップ';
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
 /** データを替えたときによく出る記号。いつも入れておく */
@@ -22,7 +22,8 @@ const lettersOf = (file) => {
   const text = readFileSync(file, 'utf8');
   return file.endsWith('.json') ? text : text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 };
-const files = readdirSync(PAGE, { recursive: true }).filter((f) => /\.(tsx?|json)$/.test(f));
+/** 相談のページに足す区画（go/Consult.tsx）は、サイトの書体で出すので数えない */
+const files = readdirSync(PAGE, { recursive: true }).filter((f) => /\.(tsx?|json)$/.test(f) && !['go/Consult.tsx', 'find/plain.ts'].includes(f));
 const japanese = (list) => new Set([...list.map((f) => lettersOf(join(PAGE, f))).join('')].filter((c) => c.codePointAt(0) > 0x7e && c.trim() && c !== '\ufeff'));
 const core = japanese(CORE), all = new Set([...japanese(files), ...MARKS]), rest = [...all].filter((c) => !core.has(c));
 

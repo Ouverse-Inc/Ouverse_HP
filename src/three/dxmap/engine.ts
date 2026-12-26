@@ -15,25 +15,30 @@ import { DARK_RADIUS, JOB_STRETCH, ORBITS, PLACES, STRETCH, jobPlace, standing, 
 import { buildPlate } from './plate';
 import { Post } from './post';
 import { RAIL_BALL, railJobs, railX, railY } from './rail';
-import { CHANGE, DISSOLVE, DROP, ENTER, FALL, HOME, IDLE, LINE, MOOD, OPEN_UP, PACE, PLATE, SHUT, SHUT_DOWN, SWAP, TAP, TOUCH, type Bounce, type Wait } from './score';
+import { CHANGE, DISSOLVE, DROP, ENTER, FALL, FLAG, HOME, IDLE, LINE, LIT, MOOD, OPEN_UP, PACE, PLATE, RAIL_SWAP, SHUT, SHUT_DOWN, SWAP, TAP, TOUCH, type Bounce, type Wait } from './score';
 import { LAYER, setUpStudio } from './studio';
 import { createBalls } from './swarm';
 import { Drift, Front, OUT, Track, clamp, mix, reach, smooth, type Curve } from './time';
 import { SHOT_KEYS, SKY_EYE, aim, boxOf, fitSky, newCamera, onPlate, overlaps, pixelAt, seen, shots, touches, unproject, type Seen, type Shot, type Size, type Spot } from './view';
 
-/** jobs: 業務ごとの模型の URL（空の文字は、模型の無いガラスの球）。null は画面の例の無い業務（暗い球） */
+/** jobs: 業務ごとの模型の URL（空の文字は、模型の無いガラスの球）。null は画面の例の無い業務（暗い球）。
+    page: 左に一覧（探した結果・うちもこれ・同じ仕組み）を出したまま開いている画面の、開いた回。screen で無ければ、左は業務の並び */
 export type EngineView =
-  | { at: 'sky' }
+  | { at: 'sky'; page?: number }
   | { at: 'industry'; industry: number; jobs: readonly (string | null)[] }
-  | { at: 'screen'; industry: number; jobs: readonly (string | null)[]; job: number };
+  | { at: 'screen'; industry: number; jobs: readonly (string | null)[]; job: number; page?: number };
+/** 盤の左にある物。盤が開いていなければ null */
+const besideOf = (v: EngineView) => (v.at === 'industry' || (v.at === 'sky' && v.page === undefined) ? null : v.page === undefined ? 'rail' : 'list');
 
 export interface EngineIndustry { /** 置き場所の表（placement.ts の PLACES）の名前 */ id: string; /** 入口で読む模型と、業種に入ったときに読む細かい模型 */ model: string; fine?: string; label: HTMLElement }
 export interface EngineJob { kind: 'step' | 'cost' | 'core' | 'common'; label: HTMLElement }
 
 export interface EngineOptions {
   stage: HTMLElement;
-  /** 左の業種の一覧と、見出し。この後ろでは盤の線を消す */
-  list: HTMLElement; head: HTMLElement;
+  /** 左の業種の一覧。3D はこの右に収める */
+  list: HTMLElement;
+  /** 見出しと、左の列。この後ろでは盤の線を消す */
+  head: HTMLElement; column: HTMLElement;
   /** キーボードで選んでいる球の枠 */
   ring: HTMLElement;
   /** 画面の例の盤と、その左の業務の並び。開き具合をここへ書く */
@@ -48,7 +53,7 @@ export interface EngineOptions {
   onHover(index: number): void;
   /** 画面の例を開いているときに、惑星の側の何も無い所を押した */
   onAway(): void;
-  /** 業務を続けて替えるとき、前の画面の例が消えた。ここで中身を入れ替える */
+  /** turn の途中で、前の画面の例が消えた。ここで中身を入れ替える */
   onFaded(): void;
   /** 模型が 1 つ読めるたび */
   onProgress(): void;
@@ -61,6 +66,12 @@ export interface EngineOptions {
 
 export interface Engine {
   setView(view: EngineView): void;
+  /** 開いた盤の中身だけを替える。前の中身を消し、onFaded の後に次を出す */
+  turn(): void;
+  /** 探した言葉に当てはまる業種を灯し、ほかを沈める。null で元に戻す */
+  setLit(industries: readonly number[] | null): void;
+  /** 「うちもこれ」の小旗を立てる業種と業務 */
+  setFlags(industries: readonly number[], jobs: readonly number[]): void;
   /** 画面の例の無い業務を押したときの手ごたえ */
   knockJob(index: number): void;
   /** 業務の名前が替わった。大きさを測り直す */
@@ -78,8 +89,8 @@ export interface Engine {
 }
 
 /** 業種と業務の球に共通の物 */
-interface Node { label: HTMLElement; holder: Holder; press: Track; hover: Track; /** 名前の濃さ */ name: Track; /** いまの姿 */ x: number; y: number; z: number; r: number; shown: boolean; at: Seen }
-interface Planet extends Node { def: EngineIndustry; index: number; ring: number; seat: { x: number; z: number }; radius: number; big: boolean; side: boolean; gap: number; yaw: number; front: number; sink: Track; drive: Track; stand: Track; fine: boolean; /** 触れたときの名前の大きさ */ grow: number }
+interface Node { label: HTMLElement; holder: Holder; press: Track; hover: Track; /** 名前の濃さ */ name: Track; /** 小旗の立ち上がり */ flag: Track; /** いまの姿 */ x: number; y: number; z: number; r: number; shown: boolean; at: Seen }
+interface Planet extends Node { def: EngineIndustry; index: number; ring: number; seat: { x: number; z: number }; radius: number; big: boolean; side: boolean; gap: number; yaw: number; front: number; sink: Track; drive: Track; stand: Track; /** 探した言葉に当てはまる */ lit: Track; fine: boolean; /** 触れたときの名前の大きさ */ grow: number }
 interface Job extends Node { index: number; kind: EngineJob['kind']; place: JobPlace; radius: number; dark: boolean; rise: Track; cart: Track; arc: Track; flash: Track; chosen: Track; /** 左の並びでの y（1440×810） */ row: Track }
 
 /** 業種に入ったときに、中央へ来る球の半径と、台の井戸を通るときの半径 */
@@ -119,12 +130,12 @@ export function createEngine(o: EngineOptions): Engine | null {
   const { world, ...plate } = buildPlate(renderer, scene, field);
   const orrery = buildOrrery(scene, world, metals, u, JOB_STRETCH), arc = createArc(scene, metals, u), balls = createBalls(world, camera, metals, u, orrery.sunInGlass), post = new Post(renderer), loader = createLoader(abort.signal), ferry = new Ferry(renderer);
 
-  const newNode = (label: HTMLElement): Node => ({ label, holder: new Holder(world), press: new Track(1), hover: new Track(), name: new Track(), x: 0, y: -9, z: 0, r: 0, shown: false, at: { x: 0, y: 0, r: 0 } });
+  const newNode = (label: HTMLElement): Node => ({ label, holder: new Holder(world), press: new Track(1), hover: new Track(), name: new Track(), flag: new Track(), x: 0, y: -9, z: 0, r: 0, shown: false, at: { x: 0, y: 0, r: 0 } });
   const planets: Planet[] = o.industries.map((def, index) => {
     const p = PLACES[def.id], ring = Math.floor(index / 6), orbit = ORBITS[ring];
     def.label.toggleAttribute('data-side', p.label === 'side');
     def.label.toggleAttribute('data-small', p.label === 'number');
-    return { ...newNode(def.label), name: new Track(1), def, index, ring, seat: { x: Math.cos(p.angle) * orbit * STRETCH, z: Math.sin(p.angle) * orbit }, radius: p.radius, big: p.label !== 'number', side: p.label === 'side', gap: GAP[p.label], yaw: p.yaw, front: p.front, sink: new Track(), drive: new Track(), stand: new Track(1), fine: false, grow: 1 };
+    return { ...newNode(def.label), name: new Track(1), def, index, ring, seat: { x: Math.cos(p.angle) * orbit * STRETCH, z: Math.sin(p.angle) * orbit }, radius: p.radius, big: p.label !== 'number', side: p.label === 'side', gap: GAP[p.label], yaw: p.yaw, front: p.front, sink: new Track(), drive: new Track(), stand: new Track(1), lit: new Track(), fine: false, grow: 1 };
   });
   const biggest = planets.reduce((a, b) => (b.radius > a.radius ? b : a));
   const count = { step: 0, cost: 0, core: 0, common: 0 }, kinds = o.jobs.map((j) => j.kind), firstCommon = kinds.indexOf('common');
@@ -135,7 +146,7 @@ export function createEngine(o: EngineOptions): Engine | null {
   const mechanism = buildMechanism(world, metals, u, HEART, jobs);
 
   /* ---- 状態 ---- */
-  const T = Object.fromEntries((['sun', 'pedestal', 'base', 'pillar', 'lamp', 'inside', 'aside', 'light', 'fill', 'cost', 'core', 'fan', 'tilt', 'any', 'anyJob', 'mast', 'plate', 'body', 'lift', 'content', 'rod', 'clamp', 'rodX', 'rodY', 'track', 'more', 'fixed'] as const).map((k) => [k, new Track()])) as Record<'sun' | 'pedestal' | 'base' | 'pillar' | 'lamp' | 'inside' | 'aside' | 'light' | 'fill' | 'cost' | 'core' | 'fan' | 'tilt' | 'any' | 'anyJob' | 'mast' | 'plate' | 'body' | 'lift' | 'content' | 'rod' | 'clamp' | 'rodX' | 'rodY' | 'track' | 'more' | 'fixed', Track>;
+  const T = Object.fromEntries((['sun', 'pedestal', 'base', 'pillar', 'lamp', 'inside', 'aside', 'light', 'fill', 'cost', 'core', 'fan', 'tilt', 'any', 'anyJob', 'mast', 'plate', 'body', 'lift', 'content', 'rod', 'clamp', 'rodX', 'rodY', 'track', 'more', 'fixed', 'search'] as const).map((k) => [k, new Track()])) as Record<'sun' | 'pedestal' | 'base' | 'pillar' | 'lamp' | 'inside' | 'aside' | 'light' | 'fill' | 'cost' | 'core' | 'fan' | 'tilt' | 'any' | 'anyJob' | 'mast' | 'plate' | 'body' | 'lift' | 'content' | 'rod' | 'clamp' | 'rodX' | 'rodY' | 'track' | 'more' | 'fixed' | 'search', Track>;
   const cam = Object.fromEntries(SHOT_KEYS.map((k) => [k, new Track()])) as Record<keyof Shot, Track>;
   const sway = new Drift(), dial = new Drift(), pulse = new Front(), closing = new Front();
   /** 業種に入る波。続けて替えるときは change の波が、業務の届く順を決める */
@@ -150,7 +161,9 @@ export function createEngine(o: EngineOptions): Engine | null {
   /** 盤が開き始めた時刻と、そのときの倍率 */
   let openedAt = -1e9, openedK = 1;
   let tilt = { x: 0, z: 0 };
-  let hovered = -1, listed = -1, ringed = -1;
+  let hovered = -1, listed = -1, ringed = -1, searching = false;
+  /** 盤を、業務の球からではなく、左の縁から引き出した */
+  let fromEdge = false;
 
   /* ---- 大きさ ---- */
   let W = 1, H = 1, unit = 1, sky: Shot = { ...SKY_EYE, scale: 405, left: 0, top: 0 };
@@ -181,8 +194,9 @@ export function createEngine(o: EngineOptions): Engine | null {
   /** 見出しと一覧の四角。中身が変わるたびに測る */
   function measureFixed() {
     const place = (el: HTMLElement): Box => { let x = 0, y = 0; for (let e: HTMLElement | null = el; e && e !== stage; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; } return [x, y, x + el.offsetWidth, y + el.offsetHeight]; };
-    const heads = [...o.head.querySelectorAll<HTMLElement>('a, button, h1, p')].filter((e) => e.offsetWidth && (e.dataset.in ?? view.at).split(' ').includes(view.at)).map(place);
-    fixed = view.at === 'sky' ? [...heads, place(o.list)] : heads;
+    // いまの場面。左の一覧を出している間は、その名前（SkyMap.tsx の data-view）
+    const at = stage.dataset.view!, heads = [...o.head.querySelectorAll<HTMLElement>('a, button, h1, p')].filter((e) => e.offsetWidth && (e.dataset.in ?? at).split(' ').includes(at)).map(place);
+    fixed = at === 'industry' || at === 'screen' ? heads : [...heads, place(o.column)];
   }
   /** 触れたときに、名前をどこまで大きくしてよいか（ほかの球と名前に当たらない一番大きい倍率） */
   function fitNames() {
@@ -204,7 +218,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     const { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = o.panel;
     box = { left: l, right: l + w, top: t, bottom: t + h };
     if (now - lastAct > 1500 || !begun) for (const k of SHOT_KEYS) cam[k].free(now).set(shotOf(view.at)[k], now);
-    if (view.at === 'screen') rodTo(now);
+    if (besideOf(view) === 'rail') rodTo(now);
     pace.wake();
   }
   function resize() {
@@ -243,8 +257,8 @@ export function createEngine(o: EngineOptions): Engine | null {
     if (taps.length > WAVES - 4) taps.shift();
     taps.push({ x: at.x, z: at.z, t, strength });
   };
-  /** 模型の首振りと目盛りの輪。触れている間と、画面の例を開いている間は止める */
-  const flow = (t: number, ms = IDLE.stop) => { const on = !paused && !calm && view.at !== 'screen'; dial.to(on ? 1 : 0, t, ms); sway.to(on && hovered < 0 && listed < 0 ? 1 : 0, t, ms); };
+  /** 模型の首振りと目盛りの輪。触れている間・画面の例を開いている間・探した球を灯している間は止める */
+  const flow = (t: number, ms = IDLE.stop) => { const on = !paused && !calm && !besideOf(view) && !searching; dial.to(on ? 1 : 0, t, ms); sway.to(on && hovered < 0 && listed < 0 ? 1 : 0, t, ms); };
 
   /* ---- 場面の移り変わり ---- */
   /** 業務を、波 front が届いた順にせり上げる */
@@ -398,17 +412,41 @@ export function createEngine(o: EngineOptions): Engine | null {
     ease(T.cost, 0, t, E.mechanism, DROP);
     ease(T.core, 0, t, [40, 150], DROP);
     ease(T.fan, 0, t, E.mechanism);
-    ease(T.mast, 1, t, E.mast);
-    ease(T.plate, 1, t, E.plate, PLATE);
     ease(T.track, 1, t, E.track, LINE);
     ease(T.rod, 1, t, E.rod, LINE);
     go(T.clamp, 1, t, E.clamp);
+    drawOut(t, false);
+    rodTo(t);
+  }
+  /** 盤を引き出す。edge: 左の縁から（一覧から開いたとき） */
+  function drawOut(t: number, edge: boolean) {
+    const E = OPEN_UP;
+    fromEdge = edge;
+    ease(T.mast, 1, t, E.mast);
+    ease(T.plate, 1, t, E.plate, PLATE);
     T.content.free(t).set(1, t);
     T.body.free(t).set(1, t);
     T.lift.free(t).set(0, t);
     openedAt = t;
     openedK = K;
-    rodTo(t);
+  }
+  function pushBack(t: number) {
+    const E = SHUT_DOWN;
+    ease(T.content, 0, t, E.inside);
+    ease(T.plate, 0, t, E.plate, SHUT);
+    ease(T.mast, 0, t, E.mast, DROP);
+  }
+  /** 球を、弧の上のその段に、下から出す */
+  const appear = (j: Job, y: number, t: number) => { j.row.free(t).set(y, t); j.arc.free(t).set(1, t); bounce(j.rise.free(t), 1, t, ...ENTER.job); };
+  const vanish = (j: Job, t: number) => { ease(j.rise, 0, t, RAIL_SWAP.out, DROP); j.arc.free(t).set(0, t + (RAIL_SWAP.out[1] + 10) * K); };
+  /** 盤を開いたまま、左の業務の並びを出し入れする */
+  function rail(on: boolean, t: number) {
+    const E = RAIL_SWAP, { rows, all } = rowsNow(), to = on ? 1 : 0;
+    fromEdge = !on;
+    for (const j of jobs) { const row = rows.indexOf(j.index); if (row >= 0) { if (on) appear(j, railY(row, all), t); else vanish(j, t); } }
+    if (on) { go(T.more, 1, t, E.more); go(T.clamp, 1, t, E.clamp); rodTo(t); } else { ease(T.more, 0, t, E.out); ease(T.clamp, 0, t, E.out); }
+    ease(T.track, to, t, E.line, LINE);
+    ease(T.rod, to, t, E.line, LINE);
   }
   /** 棒の根元（選んだ業務の名前の右）と高さ */
   function rodTo(t: number, by?: Bounce) {
@@ -429,17 +467,21 @@ export function createEngine(o: EngineOptions): Engine | null {
     const { rows, all } = rowsNow();
     for (const j of jobs) {
       const row = rows.indexOf(j.index);
-      if (row >= 0) go(j.row, railY(row, all), t, E.shift);
-      else if (j.arc.to) { ease(j.rise, 0, t, [0, 120], DROP); j.arc.free(t).set(0, t + 130 * K); }
+      if (row < 0) { if (j.arc.to) vanish(j, t); } else if (j.arc.to) go(j.row, railY(row, all), t, E.shift); else appear(j, railY(row, all), t);
     }
     rodTo(t, E.rod);
-    const next = t + E.next[0] * K;
+  }
+  /** 盤の中身を替える */
+  function turn(t: number) {
+    if (lastAct < t) act(t, 'swap');
+    const E = SWAP, next = t + E.next[0] * K;
     T.body.free(t).ease(0, t, E.old[1] * K).ease(1, next + 16, E.next[1] * K);
     T.lift.free(t).set(E.rise, next).ease(0, next + 16, E.next[1] * K);
     queue.push({ at: next, run: () => o.onFaded() });
     openedAt = Math.min(openedAt, t - 2000);
   }
-  function close(t: number) {
+  /** raise: 業務の球を、盤の上へ戻す。一覧から入口へ戻るときは、出さずに沈めたままにする */
+  function close(t: number, raise: boolean) {
     act(t, 'close');
     o.onHush();
     const E = SHUT_DOWN, me = jobs[chosen];
@@ -449,6 +491,12 @@ export function createEngine(o: EngineOptions): Engine | null {
     go(T.aside, 0, t, E.camera);
     ease(T.light, 0, t, E.light);
     ease(T.fill, 0, t, E.fill);
+    pushBack(t);
+    ease(T.more, 0, t, E.more);
+    ease(T.track, 0, t, E.track);
+    ease(T.rod, 0, t, E.rod);
+    ease(T.clamp, 0, t, E.rod);
+    if (!raise) return;
     for (const j of jobs) {
       const d = far(j.place, me.place), at = Math.max(t, closing.when(d));
       if (j.arc.to) go(j.arc, 0, t, E.arc); else bounce(j.rise.free(t), 1, at, ...ENTER.job);
@@ -456,14 +504,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       j.name.free(t).ease(1, t + (E.names[0] + Math.min(8, d) * 12) * K, E.names[1] * K);
       j.chosen.free(t).ease(0, t + E.caught[0] * K, 260 * K);
     }
-    ease(T.more, 0, t, E.more);
     openArms(t, E.arms, E.fan);
-    ease(T.content, 0, t, E.inside);
-    ease(T.plate, 0, t, E.plate, SHUT);
-    ease(T.mast, 0, t, E.mast, DROP);
-    ease(T.track, 0, t, E.track);
-    ease(T.rod, 0, t, E.rod);
-    ease(T.clamp, 0, t, E.rod);
     const [at, size, stiffness, damping] = E.caught;
     me.press.free(t).ease(size, t + (at - 40) * K, 60 * K);
     me.press.spring(1, t + (at + 21) * K, stiffness / K / K, damping / K);
@@ -510,7 +551,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     if (!n) return;
     lastTouch = now;
     n.press.free(now).ease(down ? TOUCH.down[1] : 1, now, calm ? 0 : down ? TOUCH.down[0] : 160);
-    if (view.at === 'screen') return;
+    if (besideOf(view)) return;
     if (down) tilt = list === planets ? planets[i].seat : jobs[i].place;
     T.tilt.free(now).ease(down ? 1 : 0, now, TOUCH.tilt);
   }
@@ -525,7 +566,7 @@ export function createEngine(o: EngineOptions): Engine | null {
   /** 当たり。球（半径 24px 以上）を見る。重なれば近い方。名前と行は DOM のボタンが受け取る */
   function nodeAt(x: number, y: number) {
     let best = 1, hit = -1;
-    if (view.at === 'screen') return hit;
+    if (besideOf(view)) return hit;
     nodes().forEach((n, i) => { if (!n.shown || n.name.to < 0.5) return; const d = Math.hypot(n.at.x - x, n.at.y - y) / Math.max(REACH, n.at.r + 4); if (d < best) { best = d; hit = i; } });
     return hit;
   }
@@ -541,7 +582,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     // 押し下げたときに指していたものを選ぶ（動いている途中でも外さない）
     if (Math.hypot(e.clientX - was.x, e.clientY - was.y) > 12) { sinkIn(was.i, false); return; }
     if (was.i >= 0) { pop(was.i); if (view.at === 'sky') o.onPick(was.i); else o.onPickJob(was.i); return; }
-    if (view.at === 'screen') { o.onAway(); return; }
+    if (besideOf(view)) { o.onAway(); return; }
     const p = onPlate(camera, W, H, e.clientX, e.clientY);
     if (p) { act(now); tap(p, now, TAP.plate); }
   }, listen);
@@ -564,6 +605,14 @@ export function createEngine(o: EngineOptions): Engine | null {
   };
   const right = new THREE.Vector3(), up = new THREE.Vector3(), back = new THREE.Vector3(), eye = new THREE.Vector3(), spot = new THREE.Vector3();
   const turnOf = (i: number, [angle, period]: readonly [number, number], step: number, s: number) => Math.sin((s * Math.PI * 2) / (period + (i % 5) * step)) * angle * (i % 2 ? -1 : 1);
+
+  /** 小旗。球の真上に立てる。名前が球の上に出る業務だけは、台座の右手前に立てる。右の名前とぶつかる 1 番と 4 番の業務は、布を左へ向ける */
+  function flag(n: Node, radius: number, shown: number, t: number, side?: JobPlace, left = false) {
+    const k = clamp(n.flag.at(t), 0, 1.2) * clamp(shown);
+    if (k < 0.01) return;
+    const [more, per] = side ? FLAG.tall.side : FLAG.tall.top, wide = FLAG.wide[0] + radius * FLAG.wide[1], tall = (more + radius * per) * k;
+    if (side) balls.flag(side.x + radius * 0.98 + 0.1, 0, side.z + radius * 0.42 + 0.1, wide, tall, left); else balls.flag(n.x, n.y + n.r * 0.985, n.z, wide, tall, left);
+  }
 
   function pose(t: number) {
     const inside = T.inside.at(t), aside = T.aside.at(t), v = (k: keyof typeof T) => T[k].at(t);
@@ -613,7 +662,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     let halo: Halo | null = null;
 
     /* 業種 */
-    const any = v('any'), crane = calm ? 0 : Math.sin((swayed * Math.PI * 2) / IDLE.crane[1]) * IDLE.crane[0];
+    const any = v('any'), search = v('search') * (1 - clamp(inside)), crane = calm ? 0 : Math.sin((swayed * Math.PI * 2) / IDLE.crane[1]) * IDLE.crane[0];
     for (const p of planets) {
       const drive = p.drive.at(t), sink = p.sink.at(t), press = p.press.at(t), hot = p.hover.at(t), d = clamp(drive), stand = p.stand.at(t), { seat } = p;
       p.shown = sink < 0.995;
@@ -624,10 +673,11 @@ export function createEngine(o: EngineOptions): Engine | null {
       r *= (1 + hot * (p === biggest ? TOUCH.grow.hero : p.big ? TOUCH.grow.big : TOUCH.grow.small) * (1 - d)) * (1 + (press - 1) * 0.8);
       p.x = mix(seat.x, 0, drive); p.y = y; p.z = mix(seat.z, 0, drive); p.r = r;
       p.at = px(p.x, y, p.z, r);
-      const pushed = clamp((1 - press) * 8), glow = Math.max(hot, pushed) * (1 - drive * 0.75);
+      const pushed = clamp((1 - press) * 8), found = p.lit.at(t) * search, lost = (search - found) * (1 - hot), glow = Math.max(hot, pushed, found * LIT.ring) * (1 - drive * 0.75);
       if (p.shown) {
         const dim = mix(TOUCH.lift[0], TOUCH.lift[2], any * (1 - hot) * (1 - inside));
-        p.holder.put(p.x, y, p.z, r, mix(p.yaw, p.front, d) + turnOf(p.index, IDLE.sway, 2.3, swayed), crane, mix(dim, TOUCH.lift[1], hot * (1 - d)), true);
+        p.holder.put(p.x, y, p.z, r, mix(p.yaw, p.front, d) + turnOf(p.index, IDLE.sway, 2.3, swayed), crane, Math.max(0, mix(dim, TOUCH.lift[1], hot * (1 - d)) + found * LIT.lift - lost * LIT.sink[0]), true, mix(1, LIT.sink[1], lost));
+        flag(p, p.radius, (1 - d) * (1 - clamp(sink)), t);
         balls.globe(p.x, y, p.z, r, glow, true);
         field.addBall(p.x, y, p.z, r);
       } else p.holder.hide();
@@ -675,6 +725,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       if (j.shown && !j.dark) {
         j.holder.put(x, y, z, r, 0.25 + turnOf(j.index, IDLE.swayJob, 0.7, swayed), 0, mix(mix(TOUCH.jobLift[0], TOUCH.jobLift[2], anyJob * (1 - hot) * (1 - a)), TOUCH.jobLift[1], Math.max(hot, pick)), cast);
         balls.globe(x, y, z, r, clamp(Math.max(hot, pick, j.flash.at(t) * 0.9, (1 - press) * 8)), cast);
+        flag(j, full, rise * (1 - a * 4), t, place.label === 'above' ? place : undefined, j.index === 0 || j.index === 3);
         field.addBall(x, y, z, r);
       } else { j.holder.hide(); if (j.shown) balls.smoke(x, y, z, r, cast); }
       if (hot > 0.004 && a < 0.3 && rise > 0.5) halo = { x: place.x, z: place.z, r: j.dark ? 0.34 : full * 0.9, k: hot * (1 - a), cool: j.dark };
@@ -708,7 +759,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     arc.draw(mid * (1 - grownArc), mid + (1 - mid) * grownArc);
     posePanel(t);
 
-    const kept = ringed >= 0 && view.at !== 'screen' ? nodes()[ringed] : null;
+    const kept = ringed >= 0 && !besideOf(view) ? nodes()[ringed] : null;
     o.ring.hidden = !kept?.shown;
     if (kept) { const q = kept.at.r + 6; css(o.ring, 'width', `${(q * 2).toFixed(1)}px`); css(o.ring, 'height', `${(q * 2).toFixed(1)}px`); css(o.ring, 'transform', `translate(${(kept.at.x - q).toFixed(1)}px, ${(kept.at.y - q).toFixed(1)}px)`); }
   }
@@ -718,12 +769,12 @@ export function createEngine(o: EngineOptions): Engine | null {
   rim.className = 'dxm-rim';
   o.panel.after(rim);
   function posePanel(t: number) {
-    const mast = T.mast.at(t), pulled = T.plate.at(t), { panel, side } = o, me = jobs[chosen], opened = view.at === 'screen';
+    const mast = T.mast.at(t), pulled = T.plate.at(t), { panel, side } = o, me = jobs[chosen].at, opened = !!besideOf(view), root = fromEdge ? box.left - EDGE * unit : me.x + me.r + 3 * unit, rootY = fromEdge ? (box.top + box.bottom) / 2 : me.y;
     const there = mast > 0.0005, done = pulled > 0.9995 && mast > 0.9995;
     css(panel, 'visibility', there ? 'visible' : 'hidden');
     panel.inert = !opened;
     if (there) {
-      const e = Math.min(me.at.x + me.at.r + 3 * unit, box.left + 60 * unit), left = Math.max(mix(e, box.left - EDGE * unit, pulled), Math.min(e, box.right - 10)), to = Math.max(left + 3 * unit, mix(e, box.right, pulled)), top = mix(me.at.y, box.top, mast), bottom = mix(me.at.y, box.bottom, mast), round = Math.min(4 * unit, (to - left) / 2);
+      const e = Math.min(root, box.left + 60 * unit), left = Math.max(mix(e, box.left - EDGE * unit, pulled), Math.min(e, box.right - 10)), to = Math.max(left + 3 * unit, mix(e, box.right, pulled)), top = mix(rootY, box.top, mast), bottom = mix(rootY, box.bottom, mast), round = Math.min(4 * unit, (to - left) / 2);
       css(panel, '--window', done ? 'none' : `inset(${(top - box.top).toFixed(1)}px ${(box.right - to).toFixed(1)}px ${(box.bottom - bottom).toFixed(1)}px ${(left - box.left).toFixed(1)}px round ${round.toFixed(1)}px)`);
       css(panel, '--pane', clamp(mast * 14).toFixed(3));
       const w = smooth(0.1, 0.8, pulled), tone = (a: number, b: number) => Math.round(mix(a, b, w));
@@ -779,10 +830,10 @@ export function createEngine(o: EngineOptions): Engine | null {
     measureNow();
     ferry.work();
     while (queue.length && queue[0].at <= now) queue.shift()!.run(now);
-    if (!calm && !paused && view.at !== 'screen' && now - Math.max(lastAct, lastPulse, lastTouch) > IDLE.pulse[0]) { lastPulse = now; tap({ x: 0, z: 0 }, now, IDLE.pulse[1]); }
+    if (!calm && !paused && !besideOf(view) && now - Math.max(lastAct, lastPulse, lastTouch) > IDLE.pulse[0]) { lastPulse = now; tap({ x: 0, z: 0 }, now, IDLE.pulse[1]); }
     if (now >= hiddenAt) findHidden();
     pose(now);
-    pace.frame(now - lastAct < (calm ? 60 : 1600) || now - lastTouch < (calm ? 60 : 700) || taps.length > 0 || queue.length > 0, !calm && !paused && view.at !== 'screen', ms);
+    pace.frame(now - lastAct < (calm ? 60 : 1600) || now - lastTouch < (calm ? 60 : 700) || taps.length > 0 || queue.length > 0, !calm && !paused && !besideOf(view), ms);
   }
   /** 「視差効果を減らす」: 前の絵を 1 枚とって重ね、溶かす */
   function dissolve() {
@@ -890,27 +941,31 @@ export function createEngine(o: EngineOptions): Engine | null {
 
   return {
     setView(next) {
-      const prev = view;
-      if (prev === next || (prev.at === 'sky' && next.at === 'sky')) return;
+      const prev = view, was = besideOf(prev), is = besideOf(next);
+      if (prev === next) return;
+      view = next;
+      if (prev.at === 'sky' && next.at === 'sky' && !was && !is) { if (begun) { measureSoon(measureFixed); pace.wake(); } return; } // 左の一覧だけが替わった
       if (begun && calm) dissolve();
       hovered = listed = ringed = -1;
       light();
       // 見出しと一覧の出し入れ（DxMap.css）を、盤が閉じるのに合わせて待たせる
-      stage.style.setProperty('--late', prev.at !== 'screen' ? '0ms' : next.at === 'sky' ? `${SHUT_DOWN.home}ms` : `${SHUT_DOWN.head}ms`);
-      view = next;
+      stage.style.setProperty('--late', !was || is ? '0ms' : prev.at === 'screen' && next.at === 'sky' ? `${SHUT_DOWN.home}ms` : `${SHUT_DOWN.head}ms`);
       o.onHover(-1);
       canvas.style.cursor = 'default';
       if (!begun) start();
       if (next.at === 'sky') {
-        if (prev.at === 'screen') { close(now); queue.push({ at: now + SHUT_DOWN.home * K, run: home }); } else home(now);
+        if (prev.at === 'screen') { close(now, was === 'rail'); queue.push({ at: now + SHUT_DOWN.home * K, run: home }); } else if (prev.at === 'industry') home(now); else act(now, !is ? 'close' : was ? 'swap' : 'open');
+        if (is && !(was && prev.at === 'sky')) drawOut(now, true); else if (!is && was && prev.at === 'sky') pushBack(now);
       } else {
         const target = planets[next.industry];
-        if (prev.at === 'sky') enter(target, next.jobs, now);
-        else if (prev.industry !== next.industry) { if (prev.at === 'screen') close(now); swapIndustry(target, next.jobs, now); }
-        if (next.at === 'screen') { if (prev.at === 'screen') swap(next.job, now); else open(next.job, now); } else if (prev.at === 'screen' && prev.industry === next.industry) close(now);
+        if (prev.at === 'sky') { enter(target, next.jobs, now); if (was && !is) pushBack(now); } else if (prev.industry !== next.industry) { if (prev.at === 'screen') close(now, true); swapIndustry(target, next.jobs, now); }
+        if (next.at === 'screen') {
+          if (prev.at !== 'screen') open(next.job, now); else if (prev.industry !== next.industry || prev.job !== next.job) swap(next.job, now); else act(now, 'swap');
+          if (is === 'list' ? was !== 'list' : was === 'list' && prev.at === 'screen') rail(is === 'rail', now);
+        } else if (prev.at === 'screen' && prev.industry === next.industry) close(now, true);
       }
-      if (prev.at !== next.at || next.at !== 'screen') { measureSoon(measureFixed); T.fixed.free(now).set(0, now).ease(1, now + 60 * K, 200 * K); }
-      flow(now, next.at === 'screen' ? 300 : undefined);
+      if (prev.at !== next.at || was !== is || next.at === 'industry') { measureSoon(measureFixed); T.fixed.free(now).set(0, now).ease(1, now + 60 * K, 200 * K); }
+      flow(now, is ? 300 : undefined);
     },
     prepare(i, urls) {
       if (!begun) return;
@@ -921,7 +976,23 @@ export function createEngine(o: EngineOptions): Engine | null {
       measureSoon(() => { for (const j of jobs) sizeOf(j.label); });
       pace.wake();
     },
-    knockJob(i) { pop(i); act(now); if (view.at !== 'screen') tap(jobs[i].place, now, TAP.closed); },
+    turn() { turn(now); },
+    setLit(ids) {
+      const on = new Set(ids), ms = calm ? 0 : LIT.ms;
+      searching = !!ids;
+      T.search.free(now).ease(ids ? 1 : 0, now, ms);
+      for (const p of planets) { if (ids) p.lit.free(now).ease(on.has(p.index) ? 1 : 0, now, ms); p.label.toggleAttribute('data-off', !!ids && !on.has(p.index)); }
+      lastTouch = now;
+      pace.wake();
+      flow(now);
+    },
+    setFlags(industries, work) {
+      const put = (n: Node, up: boolean) => { if (n.flag.to === (up ? 1 : 0)) return; lastTouch = now; if (up && !calm) n.flag.free(now).spring(1, now, ...FLAG.up); else n.flag.free(now).ease(up ? 1 : 0, now, calm ? 0 : FLAG.down); };
+      planets.forEach((p) => put(p, industries.includes(p.index)));
+      jobs.forEach((j) => put(j, work.includes(j.index)));
+      pace.wake();
+    },
+    knockJob(i) { pop(i); act(now); if (!besideOf(view)) tap(jobs[i].place, now, TAP.closed); },
     highlight(i, keyboard = false) { ringed = keyboard ? i : -1; if (i === listed) return; listed = i; light(); },
     press(i, down) { if (down) sinkIn(i, true); else pop(i); },
     jobBall(i) { const { shown, at } = jobs[i]; return shown ? { x: at.x, y: at.y, r: at.r } : null; },

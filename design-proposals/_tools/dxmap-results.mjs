@@ -6,89 +6,10 @@
 // 問題があれば終了コード 1。幅 900px 以下はスマホの版で開く
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { asked, browser, fail, flush, isBad, open, out, ratios, report, show, tour } from './dxmap-tour.mjs';
+import { asked, browser, fail, flush, isBad, measureScreen, named, open, out, ratios, report, show, tour } from './dxmap-tour.mjs';
 
 const runs = asked.length ? asked : ['layout:1440x810', 'layout:1280x720', 'layout:1920x1080', 'layout:390x844', 'contrast:1440x810', 'pace:1440x810', 'keys'];
 mkdirSync(out, { recursive: true });
-
-/** ページの中で動く。見えている文を 1 つずつ測る */
-function measure() {
-  const out = [], W = innerWidth, H = innerHeight, small = W <= 900, min = small ? 12 : H >= 1080 ? 16 : 12;
-  const all = (q, e = document) => [...e.querySelectorAll(q)], box = (e) => e.getBoundingClientRect(), words = new Intl.Segmenter('ja', { granularity: 'word' }), texts = [], g = document.createRange();
-  const seen = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; } return true; };
-  const BOXES = [['.k-board .b', '棒'], ['.row', '行'], ['.k-sen .g', '計器'], ['.k-talk .out', '返事'], ['.k-talk .q', '問い'], ['.k-cap .src', '元'], ['.daily__photos > div', '写真'], ['.bill__in', '左'], ['.bill__out', '右'], ['.pay__page', '紙'], ['.cost__low > section', '下'], ['.body', '中身'], ['.msg', '知らせ'], ['.paper .ce', '欄'], ['.paper .tbl > *', '欄'], ['.paper', '書類'], ['.tx', '文'], ['.strip', '下の帯'], ['.dxm-facts > *', '説明'], ['.dxm-screen__head', '見出し'], ['td', '升']];
-  const walk = document.createTreeWalker(document.querySelector('.dxm'), NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) {
-    const n = walk.currentNode, t = n.data.trim(), e = n.parentElement;
-    if (!t || e.closest('.sr, .sr-only, .old, [aria-hidden] .dxm-label') || !seen(e)) continue;
-    if (W < 1200 && e.closest('.dxm-jobs')) continue; // 横に送って読む、業務の列
-    const size = parseFloat(getComputedStyle(e).fontSize);
-    g.selectNodeContents(n);
-    const lines = [...g.getClientRects()].filter((r) => r.width > 0.5);
-    if (!lines.length) continue;
-    if (size < min - 0.05) out.push(`字が小さい ${size.toFixed(1)}「${t.slice(0, 10)}」`);
-    for (const r of lines) {
-      if (r.left < -0.5 || r.right > W + 0.5 || (!small && (r.top < 0 || r.bottom > H))) out.push(`画面の外「${t.slice(0, 12)}」`);
-      const pad = (r.height - size * 0.92) / 2;
-      texts.push({ t: t.slice(0, 14), e, l: r.left, r: r.right, a: r.top + pad, b: r.bottom - pad });
-    }
-    if (new Set(lines.map((r) => Math.round(r.top))).size > 1) {
-      const starts = new Set([...words.segment(n.data)].map((x) => x.index));
-      let y = null;
-      for (let i = 0; i < n.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); const r = box(g); if (!r.width) continue; if (y !== null && r.top > y + r.height * 0.5 && !starts.has(i)) out.push(`語の途中で改行「${n.data.slice(Math.max(0, i - 4), i)}/${n.data.slice(i, i + 4)}」`); y = r.top; }
-    }
-    for (const [q, name] of BOXES) {
-      const k = e.closest(q);
-      if (!k) continue;
-      const b = box(k), y = k.matches('td') ? 9 : 1.2;
-      if (lines.some((r) => { const p = (r.height - size) / 2; return r.left < b.left - 1.2 || r.right > b.right + 1.2 || r.top + p < b.top - y || r.bottom - p > b.bottom + y; })) out.push(`${name}からはみ出す「${t.slice(0, 14)}」`);
-      if (q !== '.paper' && q !== '.msg') break;
-    }
-  }
-  // 折り返しの所（<br> で決めた所は除く）: 熟語（漢字の続き 6 字まで）・カタカナの語（9 字まで）の中で折れていないか。行の頭に助詞や「、」「・」が来ていないか。困りごと・こう変わるは、データの文節の切れ目で折るので除く
-  const HAN = /[一-龠々]/, KANA = /[ァ-ヶー]/, run = (t, k, re) => { let a = k, b = k; while (a && re.test(t[a - 1])) a--; while (b < t.length && re.test(t[b])) b++; return b - a; };
-  for (const e of all('.dxm-screen :is(p, .v, blockquote, h3, .cv, .nm, .msg .t span, .next > span, .k-board .lb > span, small, h2, h4)')) {
-    if (!seen(e) || e.closest('.sr, .old, .dxm-facts section:nth-child(-n+2)') || e.querySelector('p, blockquote')) continue;
-    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), chars = [];
-    while (w.nextNode()) {
-      const n = w.currentNode;
-      if (n.parentElement.closest('.sr, s, svg') || !seen(n.parentElement)) continue;
-      const base = e.matches('.next > span') ? 0 : n.parentElement;
-      for (let i = 0; i < n.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); const r = box(g); if (r.width) chars.push({ c: n.data[i], y: r.top + r.height / 2, h: r.height, base, sp: /\s/.test(n.data[i - 1] ?? '') || (!i && n.previousSibling?.nodeName === 'BR') }); }
-    }
-    const t = chars.map((x) => x.c).join('');
-    chars.forEach((x, i) => {
-      const p = chars[i - 1];
-      if (!p || x.sp || x.base !== p.base || x.y < p.y + x.h * 0.6) return;
-      const wrong = (HAN.test(p.c) && HAN.test(x.c) && run(t, i, HAN) < 7 && !/[様前日月化]/.test(p.c)) || (KANA.test(p.c) && KANA.test(x.c) && run(t, i, KANA) < 10) || /[・、。）」ーゃゅょっ]/.test(x.c)
-        || (/[をがはにのでと]/.test(x.c) && !/[、。 」]/.test(p.c) && !/^(でき|とら|はが|はか|はる|とき|とこ|との|のこ|のば|にお)/.test(t.slice(i, i + 2))) || (/[中済待分]/.test(x.c) && HAN.test(p.c));
-      if (wrong) out.push(`折り返しが悪い「${t.slice(Math.max(0, i - 7), i)}/${t.slice(i, i + 6)}」`);
-    });
-  }
-  // 前の値（打ち消し線の字）が、行の線や棒にかからないか
-  for (const e of all('.res .body s').filter(seen)) {
-    const s = e.querySelector('span') ?? e, r = box(s), size = parseFloat(getComputedStyle(s).fontSize), top = r.top + (r.height - size) / 2, bottom = r.bottom - (r.height - size) / 2, k = e.closest('.row, .cap, .al, li, td, tr');
-    if (!r.width) continue;
-    if (k) { const b = box(k); if (top < b.top - 0.5 || bottom > b.bottom + 0.5) out.push(`前の値が行の線にかかる「${s.textContent}」`); }
-    for (const q of all('.bx i, .bx u, .cost__bar i', k ?? e)) { const b = box(q); if (b.width && r.left < b.right && r.right > b.left && top < b.bottom - 0.5 && bottom > b.top + 0.5) out.push(`前の値が棒にかかる「${s.textContent}」`); }
-  }
-  const inPaper = (e) => !!e.closest('.pslot'), banner = (e) => small && !!e.closest('.phone');
-  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
-    const a = texts[i], b = texts[j];
-    if (inPaper(a.e) !== inPaper(b.e) || banner(a.e) !== banner(b.e) || a.e.closest('.bids__flag') || b.e.closest('.bids__flag')) continue;
-    if (a.l < b.r - 1 && a.r > b.l + 1 && a.a < b.b - 1.5 && a.b > b.a + 1.5) out.push(`重なり「${a.t}」×「${b.t}」`);
-  }
-  const presses = all('.head .bt > *, .next, .dxm-gold').filter(seen);
-  for (const x of texts) if (!inPaper(x.e) && !banner(x.e)) for (const k of presses) { if (k.contains(x.e)) continue; const b = box(k); if (x.l < b.right + 3 && x.r > b.left - 3 && x.a < b.bottom && x.b > b.top) out.push(`押す所と重なる「${x.t}」`); }
-  const paper = all('.pslot:not([data-shut]) .paper')[0];
-  if (paper && !small) { const b = box(paper); for (const e of all('.head .cur, .head .bt, .next, .dxm-gold, .dxm-facts :is(h3, p, dl)').filter(seen)) { const r = box(e); if (r.width && r.left < b.right && r.right > b.left && r.top < b.bottom - 1 && r.bottom > b.top + 1) out.push(`書類が隠す「${e.textContent.slice(0, 10)}」`); } }
-  for (const e of all('.dxm-screen :is(button, a)').filter(seen)) { const r = box(e); if (r.width && (r.width < 43.5 || r.height < 43.5)) out.push(`押す所が小さい ${Math.round(r.width)}×${Math.round(r.height)}「${(e.textContent || e.ariaLabel || '').slice(0, 8)}」`); }
-  if (document.documentElement.scrollWidth > W) out.push(`横にはみ出す ${document.documentElement.scrollWidth}`);
-  const says = (q) => texts.some((x) => x.e.closest(q) && /架空のデータ/.test(x.t));
-  if (!says('.strip') || (paper && !says('.paper')) || (all('.msg').length && !says('.msg'))) out.push('「架空のデータ」が無い');
-  if (paper) { const r = box(paper); if (r.top < -1 || r.left < -1 || r.right > W + 1) out.push(`書類が画面の外 ${Math.round(r.top)}`); }
-  return [...new Set(out)];
-}
 
 const press = (page) => page.evaluate(() => document.querySelector('.res .main').click());
 const rest = (page, ms = 60) => page.waitForTimeout(ms);
@@ -96,7 +17,7 @@ async function layout(size) {
   const shots = join(out, size);
   mkdirSync(shots, { recursive: true });
   const n = await tour(size, true, async (page, name, file) => {
-    const look = async (state, shot) => { report(`${name} ${state}`, await page.evaluate(measure)); if (shot) await page.screenshot({ path: join(shots, `${file}${shot}.jpg`), type: 'jpeg', quality: 82 }); };
+    const look = async (state, shot) => { report(`${name} ${state}`, await page.evaluate(measureScreen)); if (shot) await page.screenshot({ path: join(shots, `${file}${shot}.jpg`), type: 'jpeg', quality: 82 }); };
     const face = () => page.evaluate(() => ['.body', '.cur', '.l2', '.bt', '.strip'].map((q) => document.querySelector(`.res ${q}`).innerHTML.replace(/ style="[^"]*"/g, '')).join('|'));
     const first = await face();
     await look('押す前', 'a');
@@ -161,7 +82,7 @@ async function pace(size) {
         const e = a.effect.target;
         if (a instanceof CSSTransition || !e?.closest?.('.res')) continue;
         for (const k of a.effect.getKeyframes()) for (const q of Object.keys(k)) if (!['offset', 'easing', 'composite', 'computedOffset', 'transform', 'transformOrigin', 'opacity', 'visibility'].includes(q)) odd.add(q);
-        if (!e.closest('.body, .pslot, .phone, #dxm-say') || e.closest('.halo')) continue;
+        if (!e.closest('.body, .pslot, .phone, .head .l1') || e.closest('.halo')) continue;
         const t = a.effect.getComputedTiming().endTime;
         if (t > end) { end = t; who = e.className?.baseVal ?? e.className; }
       }
@@ -179,7 +100,7 @@ async function pace(size) {
 async function go(page, small, industry, job, tab) {
   await page.locator(small ? '.dxm-row' : '.dxm-rail button', { hasText: industry }).click();
   await page.waitForTimeout(1500);
-  await page.locator(small ? '.dxm-row' : '.dxm-job', { hasText: job }).first().click();
+  await page.locator(small ? '.dxm-row' : '.dxm-job', { hasText: named(job) }).first().click();
   await page.waitForSelector('.res');
   if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).click();
   await show(page, 'screen');
@@ -217,7 +138,7 @@ async function keys() {
       ok('「進む」で、次の業務へ戻る', await title(page) === second, await title(page));
       await page.keyboard.press('Escape'); await wait(page, 1000); await page.keyboard.press('Escape'); await wait(page, 1300);
       await page.locator('.dxm-rail button', { hasText: '建設・工事業' }).click(); await wait(page, 1500);
-      await page.locator('.dxm-job', { hasText: '営業・受注' }).click(); await wait(page, 1300);
+      await page.locator('.dxm-job', { hasText: named('営業・受注') }).click(); await wait(page, 1300);
       await page.goBack(); await wait(page, 2200);
       ok('別の業種の画面を開いていても、「戻る」で前の業種の結果に戻る', await title(page) === start && await page.locator('.dxm-name').textContent() === '農林水産業', await title(page));
       await page.close();
@@ -239,7 +160,7 @@ async function keys() {
       ok('途中で何度押しても、最後は読める所で止まる', y > 60 && y < 200, y);
       await page.locator('.res .open').click(); await wait(page, 300); await page.keyboard.press('Escape'); await wait(page, 900);
       ok('書類が無いときの Esc は、盤を閉じる', await page.locator('.dxm').getAttribute('data-view') === 'industry');
-      await page.locator('.dxm-job', { hasText: '受注・販売' }).click(); await wait(page, 1300);
+      await page.locator('.dxm-job', { hasText: named('受注・販売') }).click(); await wait(page, 1300);
       await page.locator('.res .main').click(); await wait(page, 700); await page.evaluate(() => document.querySelector('.dxm-close').click()); await wait(page, 900);
       await page.keyboard.press('Escape'); await wait(page, 900);
       ok('書類を開いたまま盤を閉じても、次の Esc で全業種へ戻る', await page.locator('.dxm').getAttribute('data-view') === 'sky');

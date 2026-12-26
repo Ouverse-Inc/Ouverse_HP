@@ -10,7 +10,7 @@ import { first } from './once';
 
 /** 盤を開いたときの見せ方。fly: 業務の球から紙が飛んでくる / paper: 紙から / screen: 画面から */
 export type Opening = { by: 'fly'; route: Route; ball(): Ball | null } | { by: 'paper' | 'screen' };
-export interface DuoGrip { show(side: Side): void }
+export interface DuoGrip { show(side: Side, done?: () => void): void; /** 画面の主ボタンを押した後・押す前にする */ turn(done: boolean): void }
 export interface DuoProps extends ResultProps { opening: Opening; /** 紙を置く層。盤の窓の外に置く（飛んでいる紙が切れないように） */ layer: HTMLElement | null; onSide(side: Side): void; grip: Ref<DuoGrip> }
 
 /** 紙から見せるときと、紙が飛んでくるときに、紙の一式を待つ一番長い時間 */
@@ -123,18 +123,19 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
     // 描き終えた直後（まだ見える前）に始める
     queueMicrotask(() => { if (!signal.aborted) open(); });
     // 先に読んで書いておくと、つまみに触れたときに待たない
-    const idle = window.setTimeout(() => { readAhead(info).then(() => { if (!signal.aborted && !flight.current && home.current!.fresh) write.current(); }); }, 1600);
+    const idle = window.setTimeout(() => { readAhead([info]).then(() => { if (!signal.aborted && !flight.current && home.current!.fresh) write.current(); }); }, 1600);
     return () => { stop.abort(); watch.disconnect(); clearTimeout(nudge.current); clearTimeout(idle); lever.current = flight.current = null; };
   }, [layer, info]);
 
   useImperativeHandle(grip, () => ({
-    show(to) {
+    show(to, done) {
       flight.current?.end();
       // 紙の用意を待っている間や、合図の前に選んだら、選んだ方のままにする
       delete duo.current!.dataset.wait;
       clearTimeout(nudge.current);
-      lever.current!.go(to === 'screen' ? 1 : 0);
+      lever.current!.go(to === 'screen' ? 1 : 0, undefined, done);
     },
+    turn: (done) => home.current!.turn(done),
   }), []);
 
   const Sheet = sheet?.kit.Original, Pens = sheet?.kit.Pens;

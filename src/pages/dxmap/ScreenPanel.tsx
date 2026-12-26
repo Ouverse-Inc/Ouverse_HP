@@ -16,12 +16,18 @@ interface Props extends Omit<ResultProps, 'info'> {
   /** 開いたときの見せ方。同じ業務の中で画面を替えたときは使わない */
   opening: Opening;
   onScreen(index: number): void;
+  /** 「うちもこれ」に入っているか */
+  taken: boolean;
+  onTake(): void;
+  /** 同じ仕組みの画面がある、ほかの業種の数。0 なら出さない */
+  kin?: number;
+  onKin(): void;
   /** 無いときは閉じるボタンを出さない（一覧の版は、上の「← 業務の一覧」で戻る） */
   onClose?(): void;
 }
 
 /** 画面の例をはさむガラスの盤。上に題と切り替え、中に明るい紙、下に添える文。3D の版と一覧の版で共通 */
-export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, ...result }: Props) {
+export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, taken, onTake, kin, onKin, ...result }: Props) {
   const info = job.screens[screen], many = job.screens.length > 1;
   const [side, setSide] = useState<Side>('screen'), [layer, setLayer] = useState<HTMLElement | null>(null), duo = useRef<DuoGrip>(null);
   /** 同じ業務の中で画面を替えたときは、紙か画面かをそのままにする */
@@ -49,12 +55,15 @@ export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, ..
         <footer className="dxm-facts" data-cases={!info.offer || undefined}>
           <section><h3>今の困りごと</h3><p><Phrases parts={info.trouble} /></p></section>
           <section><h3>こう変わる</h3><p><Phrases parts={info.change} /></p></section>
-          <section><h3>使う人</h3><p><Phrases parts={info.users.match(/[^・]+・?/g) ?? []} /></p></section>
+          <section><h3>使う人</h3><p><Phrases parts={info.users.match(/[^・]+・?/g) ?? []} /></p>
+            {!!kin && <button type="button" className="dxm-more dxm-kin" onClick={onKin}>ほかの{kin}業種で見る<Icon d={NEXT} /></button>}
+            {info.offer?.demo && <a className="dxm-more" href={info.offer.demo} target="_blank" rel="noopener">実際のデモを開く<Icon d={OUT} /><span className="sr-only">（新しいタブで開きます）</span></a>}
+            {!info.offer && !!info.sources?.length && <Sources key={info.id} list={info.sources} />}
+          </section>
           {info.offer && <Offer {...info.offer} />}
           <div className="dxm-facts__go">
-            {!info.offer && !!info.sources?.length && <Sources key={info.id} list={info.sources} />}
-            {info.offer?.demo && <a className="dxm-line" href={info.offer.demo} target="_blank" rel="noopener">実際のデモを開く<Out /><span className="sr-only">（新しいタブで開きます）</span></a>}
-            <ConsultLink what="job" />
+            <button type="button" className="dxm-take" aria-pressed={taken} onClick={onTake}><Icon d={taken ? CHECK : FLAG} />うちもこれ</button>
+            <ConsultLink what="job" screen={info.address} />
           </div>
         </footer>
       </div>
@@ -63,7 +72,8 @@ export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, ..
   );
 }
 
-const Out = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5h6.5V10M12.2 3.8 4 12" /></svg>;
+const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" aria-hidden="true"><path d={d} /></svg>;
+const OUT = 'M6 3.5h6.5V10M12.2 3.8 4 12', NEXT = 'M6.2 3.4 10.8 8l-4.6 4.6', DOWN = 'M3.4 6.2 8 10.8l4.6-4.6', FLAG = 'M4 14V2.4M4 3h8.2L9.8 5.9l2.4 2.9H4', CHECK = 'M3 8.6l3.4 3.4L13 4.6';
 
 /** 盤の厚み: 手前の面と、左の側面 */
 const Slab = () => (
@@ -93,8 +103,6 @@ function Offer({ price, monthly, period }: NonNullable<ScreenInfo['offer']>) {
   );
 }
 
-const Chevron = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 6.2 8 10.8l4.6-4.6" /></svg>;
-
 /** 参考にした他社の公開事例。1 行のボタンに畳み、押すと全件の板が開く。
     自社の実績と読み違えないように、板の頭に断りを置く */
 function Sources({ list }: { list: readonly Source[] }) {
@@ -111,14 +119,14 @@ function Sources({ list }: { list: readonly Source[] }) {
   return (
     // Esc は板だけを閉じる（盤は閉じない）
     <div className="dxm-sources" ref={box} onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); show(false); } }}>
-      <button ref={button} type="button" aria-expanded={open} onClick={() => show(!open)}>参考にした公開事例<Chevron /></button>
+      <button ref={button} type="button" className="dxm-more" aria-expanded={open} onClick={() => show(!open)}>参考にした公開事例<Icon d={DOWN} /></button>
       {open && (
         <div className="dxm-sources__list">
           <p>他社が公開した事例です。当社の実績ではありません</p>
           <ul>
             {list.map((s) => (
               <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer"><span><b>{s.publisher}</b><span>「{s.title}」</span></span><Out /><span className="sr-only">（新しいタブで開きます）</span></a>
+                <a href={s.url} target="_blank" rel="noopener noreferrer"><span><b>{s.publisher}</b><span>「{s.title}」</span></span><Icon d={OUT} /><span className="sr-only">（新しいタブで開きます）</span></a>
               </li>
             ))}
           </ul>

@@ -1,0 +1,96 @@
+/* 左の列の一覧（Lists.tsx）。探した結果・困りごとの札・うちもこれ・同じ仕組みで、行は同じ形 */
+.dxm-lists { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; animation: dxm-lists .24s var(--ease); }
+@keyframes dxm-lists { from { opacity: 0; transform: translateY(8px); } }
+.prefers-still .dxm-lists { animation: none; }
+.dxm-seek + .dxm-lists { margin-top: calc(var(--u) * 16); }
+.dxm-lists svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-lists i { color: var(--gold); font: 500 var(--t13)/1 var(--en); font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.dxm-lists h1 { flex: none; margin-left: -.04em; font: var(--t-stage); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-lists__lead { flex: none; margin: calc(var(--u) * 7) 0 calc(var(--u) * 11); color: var(--sub); font: 400 var(--t14)/1.55 var(--jp); word-break: keep-all; }
+
+/* 見出しの 1 行 */
+.dxm-cap { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(var(--u) * 30); margin-bottom: calc(var(--u) * 6); padding-top: calc(var(--u) * 6); border-top: 1px solid var(--hair); }
+.dxm-cap h2, .dxm-rows__mid h2 { color: var(--sub); font: 500 var(--t14)/1.4 var(--jp); letter-spacing: .04em; white-space: nowrap; }
+.dxm-lists h2 b { margin-left: .2em; color: #fff; font: 500 var(--t15)/1 var(--en); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.dxm-cap > span { color: var(--sub); font: 400 var(--t13)/1.4 var(--jp); white-space: nowrap; }
+.dxm-cap__go { display: flex; gap: calc(var(--u) * 20); }
+.dxm-link { position: relative; display: inline-flex; align-items: center; gap: calc(var(--u) * 2); height: calc(var(--u) * 30); margin: 0 calc(var(--u) * -4); padding: 0 calc(var(--u) * 4); border-radius: 4px; color: #fff; font: 500 var(--t14)/1 var(--jp); letter-spacing: .03em; font-feature-settings: "palt"; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: .36em; white-space: nowrap; }
+.dxm-link::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+.dxm-link:hover { text-decoration-thickness: 2px; }
+.dxm-link svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); }
+
+/* 困りごとの札 8 枚 */
+.dxm-pains { flex: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--u) * 26); }
+.dxm-pains li { border-bottom: 1px solid var(--hair); }
+.dxm-pains li:nth-child(n+7) { border-bottom: 0; }
+.dxm-pains button { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: center; row-gap: calc(var(--u) * 6); width: 100%; height: calc(var(--u) * 104); border-radius: 4px; text-align: left; }
+.dxm-pains button::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--u) * -8) 0 calc(var(--u) * -10); border-radius: 4px; background: var(--hot); box-shadow: inset 2px 0 0 var(--gold); opacity: 0; transition: opacity .12s; }
+.dxm-pains button:hover::before { opacity: 1; }
+.dxm-pains b { font: 600 var(--t18)/1.3 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-pains i { font-size: var(--t15); }
+.dxm-pains small { grid-column: 1 / -1; color: var(--sub); font: 400 var(--t13)/1.35 var(--jp); font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-pains[data-low] button { height: var(--b); }
+.dxm-pains[data-low] b { font-size: var(--t16); font-weight: 500; }
+.dxm-hint { margin-top: auto; padding-top: calc(var(--u) * 12); border-top: 1px solid var(--hair); color: var(--sub); font: 400 var(--t14)/1.6 var(--jp); word-break: keep-all; }
+.dxm-lists p:is(.dxm-hint) { margin-top: auto; }
+
+/* 1 行 = 1 つの画面。右の 10u は、選んだ行の線を盤の留め具まで伸ばす分 */
+.dxm-rows { flex: 0 1 auto; min-height: 0; margin: 0 calc(var(--u) * -10) 0 calc(var(--u) * -8); padding: 0 calc(var(--u) * 10) calc(var(--u) * 6) calc(var(--u) * 8); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(180, 200, 232, .45) transparent; }
+.dxm-rows[data-more] { -webkit-mask: linear-gradient(#000 calc(100% - var(--u) * 46), transparent); mask: linear-gradient(#000 calc(100% - var(--u) * 46), transparent); }
+.dxm-lists .dxm-rows { position: relative; }
+.dxm-rows > li { position: relative; display: flex; align-items: center; border-bottom: 1px solid var(--hair); }
+.dxm-rows > li:last-child { border-bottom-color: transparent; }
+.dxm-rows > .dxm-rows__mid { display: block; padding: calc(var(--u) * 16) 0 calc(var(--u) * 6); }
+.dxm-hit { position: relative; flex: 1; min-width: 0; height: max(44px, var(--u) * 54); display: grid; grid-template-columns: calc(var(--u) * 30) 1fr auto; align-content: center; align-items: baseline; row-gap: calc(var(--u) * 3); padding-right: calc(var(--u) * 4); border-radius: 4px; text-align: left; }
+.dxm-hit b { color: #fff; font: 500 var(--t16)/1.3 var(--jp); letter-spacing: .01em; font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-hit small { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: calc(var(--u) * 10); color: var(--sub); font: 400 var(--t13)/1.3 var(--jp); font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-hit i[data-jp] { font-family: var(--jp); }
+.dxm-hit em { grid-area: 1 / 3; align-self: center; color: var(--gold); line-height: 0; }
+.dxm-hit em svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); }
+.dxm-rows > li:not([data-on], .dxm-rows__mid):hover::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--u) * -6) 0 calc(var(--u) * -8); border-radius: 4px; background: rgba(150, 182, 236, .13); }
+.dxm-rows > li[data-on] b { font-weight: 600; }
+.dxm-rows > li[data-on]::after { content: ""; position: absolute; left: 0; right: calc(var(--u) * -10); bottom: -2px; height: calc(var(--u) * 3); border-radius: calc(var(--u) * 2); background: #dda53b; }
+.dxm-lists__clamp { position: absolute; left: calc(var(--u) * 362); top: calc(var(--u) * -29.5); width: calc(var(--u) * 44); height: calc(var(--u) * 56); overflow: visible; opacity: 0; pointer-events: none; transition: transform .28s var(--ease), opacity .12s; }
+.dxm-lists__clamp[data-on] { opacity: 1; }
+.dxm-lists__mine { display: contents; }
+.dxm-lists > .dxm-lists__clamp { stroke: none; }
+
+/* 「うちもこれ」の並び */
+.dxm-rows:has(.dxm-drop, .dxm-move) .dxm-hit { height: max(44px, var(--u) * 50); }
+.dxm-drop, .dxm-move button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #c6d4ea; }
+.dxm-drop { margin-right: calc(var(--u) * -12); }
+.dxm-move { display: flex; }
+:is(.dxm-drop, .dxm-move) svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
+:is(.dxm-drop, .dxm-move button):hover { background: rgba(150, 182, 236, .22); color: #fff; }
+.dxm-move button:disabled { background: none; opacity: .28; cursor: default; }
+.dxm-rows[data-moving] small span + span { display: none; }
+.dxm-acts { flex: none; display: grid; gap: calc(var(--u) * 9); margin-top: auto; padding-top: calc(var(--u) * 10); }
+.dxm-acts > div { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 9); }
+.dxm-acts > div > :only-child { grid-column: 1 / -1; }
+.dxm-lists :is(.dxm-line, .dxm-go, .dxm-cta) { display: inline-flex; align-items: center; justify-content: center; height: var(--b); padding: 0 calc(var(--u) * 18); border-radius: 99px; font: 500 var(--t15)/1 var(--jp); letter-spacing: .03em; font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-lists .dxm-line { border: 1px solid rgba(214, 226, 246, .6); color: #fff; }
+.dxm-lists .dxm-line:hover { background: rgba(150, 182, 236, .22); }
+.dxm-lists .dxm-go { background: var(--gold); color: #10243f; font-weight: 600; }
+.dxm-lists .dxm-go:hover { background: #ffc552; }
+.dxm-lists .dxm-cta { font-weight: 600; }
+
+/* 1 件も無いとき・まだ選んでいないとき */
+.dxm-none { padding-top: calc(var(--u) * 14); border-top: 1px solid var(--hair); word-break: keep-all; }
+.dxm-none h2 { font: 600 var(--t18)/1.5 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; overflow-wrap: anywhere; }
+.dxm-none p { margin: calc(var(--u) * 16) 0 calc(var(--u) * 8); color: #dbe5f3; font: 400 var(--t15)/1.7 var(--jp); }
+.dxm-none > p:first-child { margin-top: 0; }
+.dxm-none ul { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); }
+.dxm-none li button { height: var(--b); padding: 0 calc(var(--u) * 16); border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(245, 180, 51, .75); font: 500 var(--t15)/1 var(--jp); font-feature-settings: "palt"; }
+.dxm-none li button:hover { background: rgba(245, 180, 51, .14); }
+.dxm-none > :is(.dxm-cta, .dxm-line) { margin-top: calc(var(--u) * 8); }
+.dxm-none + .dxm-cap { margin-top: calc(var(--u) * 26); }
+
+/* 起きたことの 1 行。盤を開いている間は、押した「うちもこれ」のすぐ上に出す */
+.dxm-said { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 18); width: max-content; max-width: calc(100% - 32px); min-height: var(--b); padding: 0 calc(var(--u) * 20); border-radius: 4px; background: #eef3fa; box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 32) rgba(2, 6, 14, .55); color: var(--pill-ink); font: 500 var(--t15)/1.5 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; visibility: hidden; opacity: 0; transform: translate(-50%, 16px); transition: opacity .2s, transform .28s var(--ease), visibility 0s .28s; }
+.dxm-said[data-on] { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity .2s, transform .28s var(--ease); }
+.dxm-stage[data-open] > .dxm-said { left: auto; right: calc(var(--u) * 44); bottom: calc(var(--u) * 192); transform: translateY(16px); }
+.dxm-stage[data-open] > .dxm-said[data-on] { transform: none; }
+.dxm-said p { word-break: keep-all; }
+.dxm-said .dxm-link { height: var(--b); color: #12305c; font: 600 var(--t15)/1 var(--jp); }
+.dxm-stage .dxm-said .dxm-link:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #12305c; }
+.dxm-said input { width: calc(var(--u) * 380); height: calc(var(--u) * 32); padding: 0 calc(var(--u) * 8); border: 1px solid #5a6b84; border-radius: 4px; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; }

@@ -56,7 +56,17 @@ export interface Balls {
   post(x: number, z: number, y: number, height: number, radius: number): void;
   /** 支柱の下の座。radius: 球の半径 */
   seat(x: number, y: number, z: number, radius: number): void;
+  /** 「うちもこれ」の小旗。y: 棒の下の端 / tall: 立ち上がり途中の棒の長さ / left: 布を左へ向ける */
+  flag(x: number, y: number, z: number, wide: number, tall: number, left: boolean): void;
   flush(): void;
+}
+
+/** 三角の布。棒の先から下がる */
+function cloth(left: boolean) {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0); s.lineTo(0.42, -0.15); s.lineTo(0, -0.3); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: false }).translate(0.012, 0, -0.007);
+  return left ? g.rotateY(Math.PI) : g;
 }
 
 export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Metals, u: Uniforms, sun: { value: THREE.Vector4 }): Balls {
@@ -78,6 +88,10 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
     smoke: new Swarm(new THREE.SphereGeometry(1, 28, 18), metals.smoke, 20, {}),
     post: new Swarm(upright(1, 1, 14), post, N, { order: 1 }),
     seat: new Swarm(upright(0.163, 0.188, 32), seat, N, { order: 1 }),
+    pole: new Swarm(upright(0.014, 0.014, 10), metals.brass, 16, {}),
+    foot: new Swarm(upright(0.05, 0.06, 20), metals.brass, 16, {}),
+    cloth: new Swarm(cloth(false), metals.cloth, 16, {}),
+    clothLeft: new Swarm(cloth(true), metals.cloth, 16, {}),
   };
   world.add(...Object.values(swarms).map((s) => s.mesh));
   const at = new THREE.Vector3(), rest = { hot: 0, far: 0 };
@@ -89,6 +103,12 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
     smoke(x, y, z, r, cast) { swarms.smoke.add({ x, y, z, sx: r, sy: r, cast, ...rest }); },
     post(x, z, y, h, r) { if (h > 0.002) swarms.post.add({ x, y, z, sx: r, sy: h, cast: true, ...rest }); },
     seat(x, y, z, r) { swarms.seat.add({ x, y, z, sx: Math.max(0.4, r), sy: 0.035, cast: true, ...rest }); },
+    flag(x, y, z, wide, tall, left) {
+      const q = { x, y, z, sx: wide, cast: true, ...rest };
+      swarms.pole.add({ ...q, sy: tall });
+      swarms.foot.add({ ...q, sy: 0.03 * wide });
+      swarms[left ? 'clothLeft' : 'cloth'].add({ ...q, y: y + tall, sy: wide });
+    },
     flush() { for (const s of Object.values(swarms)) s.flush(); },
   };
 }

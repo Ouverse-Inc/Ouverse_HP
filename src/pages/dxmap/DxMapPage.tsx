@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import SEO from '../../components/SEO';
 import { hasWebGL } from '../../components/stage/webgl';
 import { ListMap } from './ListMap';
@@ -8,8 +9,21 @@ import './theme.css';
 import './DxMap.css';
 import './panel.css';
 
-/** 中小企業 DX マップ。広い画面では 3D の惑星儀、スマホと WebGL の使えない端末では一覧の版を出す */
+const Sheet = lazy(() => import('./go/Sheet'));
+
+/** 中小企業 DX マップ。?sheet が付いていれば、選んだ画面の A4 の 1 枚を出す */
 export default function DxMapPage() {
+  const sheet = new URLSearchParams(useLocation().search).has('sheet');
+  useLayoutEffect(() => { document.getElementById(SHELL_ID)?.remove(); }, []);
+  return (
+    <>
+      <SEO path="/dx-map" />
+      {sheet ? <Suspense><Sheet /></Suspense> : <MapView />}
+    </>
+  );
+}
+/** 広い画面では 3D の惑星儀、スマホと WebGL の使えない端末では一覧の版を出す */
+function MapView() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
   const [no3d, setNo3d] = useState(() => !hasWebGL());
   useEffect(() => {
@@ -17,11 +31,5 @@ export default function DxMapPage() {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  useLayoutEffect(() => { document.getElementById(SHELL_ID)?.remove(); }, []);
-  return (
-    <>
-      <SEO path="/dx-map" />
-      {wide && !no3d ? <SkyMap onUnavailable={() => setNo3d(true)} /> : <ListMap />}
-    </>
-  );
+  return wide && !no3d ? <SkyMap onUnavailable={() => setNo3d(true)} /> : <ListMap />;
 }
