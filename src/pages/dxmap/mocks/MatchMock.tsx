@@ -12,7 +12,7 @@ export function MatchMock({ title, touch, mock: { left, right, rows } }: MockPro
       before={`${rows.length} 項目が、照らし合わせを待っています`}
       after={differ ? `${same} 項目は一致しました。確かめるのは、違う ${differ} 項目だけです` : `${same} 項目がすべて一致しました`}>
       <div className="mk-match__head" aria-hidden="true"><b>{left}</b><b>{right}</b></div>
-      <ul>
+      <ul data-many={rows.length > 4 || undefined}>
         {rows.map((r, i) => {
           const ok = String(r.left) === String(r.right), seen = i < run.done;
           const gap = typeof r.left === 'number' && typeof r.right === 'number' ? `差 ${num(Math.abs(r.left - r.right))}` : '違う';

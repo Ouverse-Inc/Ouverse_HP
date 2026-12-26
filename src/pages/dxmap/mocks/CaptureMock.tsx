@@ -6,7 +6,7 @@ import type { MockProps } from './types';
 export function CaptureMock({ title, touch, mock: { source, sourceText, fields, review } }: MockProps<'capture'>) {
   const run = useRun(fields.length);
   // 読み取った欄の値が元の文にあれば、その場所に線を引く
-  const hits = fields.flatMap((f, i) => { const at = sourceText.indexOf(f.value); return at < 0 ? [] : [{ at, end: at + f.value.length, i }]; })
+  const hits = fields.flatMap((f, i) => { const at = sourceText.indexOf(f.value); return at < 0 || f.value.length < 2 ? [] : [{ at, end: at + f.value.length, i }]; })
     .sort((a, b) => a.at - b.at).filter((h, k, list) => !k || h.at >= list[k - 1].end);
   return (
     <MockFrame kind="capture" title={title} touch={touch} run={run}

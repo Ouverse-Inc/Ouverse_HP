@@ -37,6 +37,8 @@ export interface EngineOptions {
   onHover(industry: number): void;
   /** 画面を開いているときに、惑星の側の何も無い所を押した */
   onAway(): void;
+  /** 模型が 1 つ読めるたび */
+  onProgress(): void;
   onReady(): void;
   onLost(): void;
   /** 音。波が広がるとき（強さ）と、業務が開くとき（何番目か、何秒後か） */
@@ -410,24 +412,32 @@ export function createEngine(o: EngineOptions): Engine | null {
     });
   }
   settle();
+  let begun = false;
+  /** 描き始める。模型がそろう前に業種を選んだら、そろうのを待たない（残りは読めた順に現れる） */
+  function begin() {
+    if (begun || disposed) return;
+    begun = true;
+    finish.compile(scene).then(() => {
+      if (disposed) return;
+      frame = requestAnimationFrame(tick);
+      if (view.at === 'sky') emit(vec(), WAVE.arrive);
+      o.onReady();
+    }).catch((e: unknown) => { if (import.meta.env.DEV) console.error(e); if (!disposed) o.onLost(); });
+  }
   Promise.all(planets.map(async (p) => {
     // 1 体が読めなくても、ほかの惑星と文字は出す
     const model = await balls.load(p.def.model).catch(() => null);
+    if (disposed) return;
+    o.onProgress();
+    if (model && begun) await finish.compile(model);
     if (model && !disposed && !p.fine) p.ball.setModel(model);
-  }))
-    .then(() => (disposed ? null : finish.compile(scene)))
-    .then(() => {
-      if (disposed) return;
-      frame = requestAnimationFrame(tick);
-      emit(vec(), WAVE.arrive);
-      o.onReady();
-    })
-    .catch((e: unknown) => { if (import.meta.env.DEV) console.error(e); if (!disposed) o.onLost(); });
+  })).then(begin);
 
   return {
     setView(next) {
       const prev = view;
       view = next;
+      if (next.at !== 'sky') begin();
       listed = -1;
       hovered = -1;
       lightUp();

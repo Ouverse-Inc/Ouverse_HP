@@ -1,0 +1,3 @@
+/* 説明の欄の代わり。1280×720 で、画面の例の高さが約 400px になる（本番で一番きついとき） */
+.view-facts { height: calc(var(--dx-u) * 18); border: 1px dashed var(--line-2); }
+.view-list { font: 16px/2 sans-serif; }

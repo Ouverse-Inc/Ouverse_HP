@@ -13,14 +13,14 @@ function shift(bars: Bar[], cols: number) {
   }).reverse();
 }
 
-/** 棒に入りきらない名前を、語の切れ目で 2 行に分ける。room は 1 行に入る全角の字数 */
-function fold(label: string, room: number) {
+/** 棒に入りきらない名前を、語の切れ目で 2 行に分ける。room は 1 行に入る全角の字数。語の切れ目では入らないとき、force なら真ん中で分ける */
+function fold(label: string, room: number, force = false) {
   if (em(label) <= room) return [label];
   let at = 0;
   const cuts = [...new Intl.Segmenter('ja', { granularity: 'word' }).segment(label)].map((s) => s.index).slice(1);
   const over = (i: number) => Math.max(em(label.slice(0, i).trim()), em(label.slice(i).trim()));
   for (const i of cuts) if (!at || over(i) < over(at)) at = i;
-  if (!at || over(at) > room) at = Math.ceil(label.length / 2);
+  if (!at || over(at) > room) { if (!force) return null; at = Math.ceil(label.length / 2); }
   return [label.slice(0, at).trim(), label.slice(at).trim()];
 }
 
@@ -46,11 +46,12 @@ export function BoardMock({ title, touch, mock: { cols, rows } }: MockProps<'boa
             {r.bars.map((b, k) => {
               const went = i < run.done, at = went ? b.to : b.from, last = at + b.span - 1;
               const now = went && b.state === 'warn' ? 'fixed' : went && b.to !== b.from ? 'moved' : b.state;
-              const room = (b.span * 57) / n - (b.state === 'warn' ? 2 : 0.7);
+              // 狭い棒では、印より名前を先に入れる（注意は太い枠でも分かる）
+              const room = (b.span * 57) / n - 0.7, signed = b.state === 'warn' ? fold(b.label, room - 1.4) : null;
               return (
-                <li key={k} data-state={now} data-large={em(b.label) * 1.2 < room || undefined} style={vars({ '--at': at, '--span': b.span })}>
+                <li key={k} data-state={now} data-large={em(b.label) * 1.2 + (signed ? 1.4 : 0) < room || undefined} style={vars({ '--at': at, '--span': b.span })}>
                   <small>{b.span > 1 ? `${cols[at]}〜${cols[last]}` : cols[at]}</small>
-                  <span>{now === 'warn' ? <Sign is="warn" /> : now === 'fixed' && <Sign is="ok" />}<span>{fold(b.label, room).map((t) => <span key={t}>{t}</span>)}</span></span>
+                  <span>{signed && <Sign is={now === 'fixed' ? 'ok' : 'warn'} />}<span>{(signed ?? fold(b.label, room, true)!).map((t) => <span key={t}>{t}</span>)}</span></span>
                   <i className="sr-only">{now === 'fixed' ? '収まった' : now === 'moved' ? 'ずらした予定' : MARKS[b.state].label}</i>
                 </li>
               );

@@ -30,7 +30,7 @@ export function ForecastMock({ title, touch, mock: { unit, labels, actual, forec
   return (
     <MockFrame kind="forecast" title={title} touch={touch} run={run}
       before={"ここまでの実績です。ボタンを押すと、この先の予測を描きます"}
-      after={next.length ? `この先 ${next.length} つ分の予測が出ました。一番多いのは${labels[top.i]}の ${num(top.v)} ${unit}です` : '予測の線を重ねました'}>
+      after={next.length ? `この先 ${next.length} つ分の予測が出ました。最も多いのは${labels[top.i]}の ${num(top.v)} ${unit}です` : '予測の線を重ねました'}>
       <div className="mk-forecast__key"><span>実績</span><span>予測</span><small>単位: {unit}</small><b>{run.end && jp(note)}</b></div>
       <div className="mk-forecast__plot" style={vars({ '--axis': `${Math.max(...ticks.map((t) => em(num(t)))) + 0.9}em`, '--start': `${path[0]?.x ?? 0}%`, '--next': `${((last.i + 1) / n) * 100}%` })} aria-hidden="true">
         {ticks.map((t) => <i key={t} style={{ top: `${100 - ((t - lo) / (hi - lo)) * 100}%` }}><span>{num(t)}</span></i>)}

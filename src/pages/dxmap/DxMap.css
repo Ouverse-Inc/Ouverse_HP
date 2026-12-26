@@ -19,6 +19,11 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 .dxm-stage { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .dxm-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .8s; }
 .dxm-stage[data-ready] > canvas { opacity: 1; }
+/* 3D が描けるまでの絵。動き出す前の入口を、カメラ（choreography.ts の CAMERA）と同じ中心と大きさで敷く。作り直しは design-proposals/_tools/dxmap-poster.mjs */
+.dxm-stage { background: url(../../assets/dxmap/sky.webp) 60.8% 51.2% / min(100vw, 177.78vh) auto no-repeat, url(../../assets/dxmap/sky.tiny.webp) 60.8% 51.2% / min(100vw, 177.78vh) auto no-repeat var(--dx-space); }
+/* HTML に書き込んだ最初の絵（shell.tsx）は、3D を出す端末だけに見せる */
+.no-webgl #dxm-shell { display: none; }
+@media (max-width: 900px) { #dxm-shell { display: none; } }
 /* 左の文字の後ろを暗くする */
 .dxm-stage::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: calc(var(--dx-px) * 370); background: linear-gradient(90deg, rgba(4, 11, 24, .94), rgba(4, 11, 24, .8) 57%, rgba(4, 11, 24, 0)); pointer-events: none; transition: opacity .4s; }
 .dxm-stage:not([data-view='sky'])::before { opacity: 0; }

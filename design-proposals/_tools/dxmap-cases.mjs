@@ -1,0 +1,34 @@
+// 調べた事例のデータ（1 業種 1 ファイルの JSON）を、画面が読む形（src/pages/dxmap/cases/<業種 id>.json）に直す。
+// 使い方: node design-proposals/_tools/dxmap-cases.mjs <事例のフォルダ（validate.mjs と out/ がある所）> [業種 id…]
+// 取り組んだ会社の名前・規模・効果の数字は、ここで落とす。残すのは、画面に要る欄と、出典の題・公開元・リンクだけ。
+// 先に validate.mjs を流し、エラーのある業種は書き出さない。
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const [from, ...only] = process.argv.slice(2);
+const to = fileURLToPath(new URL('../../src/pages/dxmap/cases/', import.meta.url));
+mkdirSync(to, { recursive: true });
+const ids = only.length ? only : readdirSync(join(from, 'out')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+let bad = 0;
+for (const id of ids) {
+  try {
+    execFileSync(process.execPath, [join(from, 'validate.mjs'), id], { encoding: 'utf8' });
+  } catch (e) {
+    bad++;
+    console.log(`✗ ${e.stdout || e.message}`);
+    continue;
+  }
+  const d = JSON.parse(readFileSync(join(from, 'out', `${id}.json`), 'utf8')), cases = new Map(d.cases.map((c) => [c.id, c]));
+  const text = ({ name, sub }) => ({ name, sub });
+  const sources = (list) => {
+    const seen = new Map(list.map((c) => cases.get(c)).map((c) => [c.url, { title: c.sourceTitle, publisher: c.publisher, url: c.url }]));
+    return [...seen.values()];
+  };
+  const screens = d.screens.map(({ id, job, title, kind, trouble, change, users, touch, mock, cases }) => ({ id, job, title, kind, trouble, change, users, touch, mock, sources: sources(cases) }));
+  const out = id === 'common' ? { id, screens } : { id, flow: d.flow.map(text), core: text(d.core), screens };
+  writeFileSync(join(to, `${id}.json`), `${JSON.stringify(out, null, 1)}\n`);
+  console.log(`✓ ${id}: 画面 ${screens.length}・出典 ${new Set(screens.flatMap((s) => s.sources.map((x) => x.url))).size}`);
+}
+process.exit(bad ? 1 : 0);

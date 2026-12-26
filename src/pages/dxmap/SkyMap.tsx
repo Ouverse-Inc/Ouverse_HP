@@ -14,7 +14,7 @@ import { prefetchIndustry, useMapState } from './useMapState';
 
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
-/** 3D が始まらないとき、一覧の版に切り替えるまでの時間 */
+/** 3D の読み込みがこの時間進まなければ、一覧の版に切り替える */
 const GIVE_UP_MS = 15000;
 
 const ICONS = {
@@ -35,6 +35,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const { prefersStill } = useMotion();
   const { view, notice, pickIndustry, pickJob, pickScreen, back, hush } = useMapState();
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [hovered, setHovered] = useState(-1);
   const [paused, setPaused] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
@@ -73,7 +74,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     let cancelled = false, made: Engine | null = null;
     const snd = sound.current = createSound();
     const giveUp = () => { if (!cancelled) handlers.current.onUnavailable(); };
-    const timer = window.setTimeout(giveUp, GIVE_UP_MS);
+    let timer = 0;
+    const wait = () => { clearTimeout(timer); timer = window.setTimeout(giveUp, GIVE_UP_MS); };
+    wait();
     loadEngine().then(({ createEngine }) => {
       if (cancelled) return;
       made = createEngine({
@@ -84,6 +87,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
         onPickJob: (i) => handlers.current.chooseJob(i),
         onHover: (i) => { setHovered(i); if (i >= 0) prefetchIndustry(i); },
         onAway: () => handlers.current.back(),
+        onProgress: wait,
         onReady: () => { clearTimeout(timer); setReady(true); },
         onLost: giveUp,
         onWave: snd.wave,
@@ -91,6 +95,8 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       });
       if (!made) { giveUp(); return; }
       engine.current = made;
+      wait();
+      setLoaded(true);
     }).catch(giveUp);
     return () => {
       cancelled = true;
@@ -99,16 +105,17 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       engine.current = null;
       snd.close();
       setReady(false);
+      setLoaded(false);
     };
   }, [prefersStill]);
 
   const models = useMemo(() => jobs?.map((j) => (j.screens.length ? jobModel(j.screens[0].model) : null)), [jobs]);
   const industry = content?.index ?? -1;
   useEffect(() => {
-    if (!ready) return;
+    if (!loaded) return;
     engine.current?.setView(!models ? { at: 'sky' } : job >= 0 ? { at: 'screen', industry, jobs: models, job } : { at: 'industry', industry, jobs: models });
-  }, [ready, industry, models, job]);
-  useEffect(() => { engine.current?.setPaused(paused); }, [ready, paused]);
+  }, [loaded, industry, models, job]);
+  useEffect(() => { engine.current?.setPaused(paused); }, [loaded, paused]);
 
   // フォーカスは、開いた所へ移し、戻ったら元の所へ返す
   const before = useRef({ at: view.at, job, industry });

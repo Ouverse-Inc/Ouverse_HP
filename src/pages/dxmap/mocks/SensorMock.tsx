@@ -25,7 +25,7 @@ export function SensorMock({ title, touch, mock: { gauges, trend, alert } }: Moc
   return (
     <MockFrame kind="sensor" title={title} touch={touch} run={run} warn={near.length > 0}
       before={`${gauges.length} か所を見守っています`}
-      after={near.length ? `${gauges.length} か所のうち、気を付ける ${near.length} か所の知らせを出しました` : `${gauges.length} か所とも、範囲の中です`}>
+      after={near.length ? `${gauges.length} か所のうち、注意の ${near.length} か所の知らせを出しました` : `${gauges.length} か所とも、範囲の中です`}>
       <ul style={vars({ '--n': gauges.length })}>
         {gauges.map((g, i) => {
           const word = run.done > 1 ? edge(g) : null;

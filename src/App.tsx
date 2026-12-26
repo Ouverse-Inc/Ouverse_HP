@@ -37,7 +37,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
             {/* 画面いっぱいに映すページ。共通のヘッダー・フッターは出さない */}
-            <Route path="/dx-map" element={<Suspense fallback={null}><DxMapPage /></Suspense>} />
+            <Route path="/dx-map" element={<Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#061021' }} />}><DxMapPage /></Suspense>} />
           </Routes>
         </BrowserRouter>
       </MotionProvider>

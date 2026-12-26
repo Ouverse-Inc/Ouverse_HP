@@ -10,7 +10,7 @@ export function TalkMock({ title, touch, mock: { from, message, draft, refs } }:
     <MockFrame kind="talk" title={title} touch={touch} run={run}
       before={`${from}に、まだ返事をしていません`}
       after={`${refs.length} 件の記録をもとに、返事の下書きができました`}>
-      <div className="mk-talk__in" data-short={message.length <= 45 || undefined}>
+      <div className="mk-talk__in" data-short={message.length <= 48 || undefined}>
         <div className="mk-talk__msg"><b>{from}</b><p>{flow(message)}</p></div>
         <small>社内の記録</small>
         <ul>{refs.map((r, i) => <li key={i} data-on={i < run.done || undefined}><i>{i + 1}</i>{r}</li>)}</ul>

@@ -25,7 +25,7 @@ export function InspectMock({ title, touch, mock: { target, items } }: MockProps
         {items.map((it, i) => (
           <li key={i} data-state={i >= run.done ? undefined : TONE[it.result]}>
             <b>{it.name}</b>
-            <span>{i < run.done ? it.value : <i aria-label="まだ" />}</span>
+            <span>{i < run.done ? it.value : <i />}</span>
             {i < run.done ? <Tag is={TONE[it.result]}>{it.result}</Tag> : <Tag is="plan">まだ</Tag>}
           </li>
         ))}

@@ -27,7 +27,7 @@ export function LedgerMock({ title, touch, mock: { cols, rows, stateCol } }: Moc
         <thead><tr><th>{cols[stateCol]}</th><th>{cols[main]}{sub >= 0 && <small>{cols[sub]}</small>}</th>{others.map((i) => <th key={i} className={right(i)}>{cols[i]}</th>)}</tr></thead>
         <tbody>
           {list.map((r, k) => (
-            <tr key={rows.indexOf(r)} data-picked={!run.end ? undefined : picked.includes(r) ? (urgent ? 'warn' : 'on') : 'rest'} data-first={(run.on && k > 0 && state(list[k - 1]) !== state(r)) || undefined}
+            <tr key={rows.indexOf(r)} data-picked={!run.end ? undefined : picked.includes(r) ? (urgent ? 'warn' : 'on') : 'rest'} data-first={(run.on && k === picked.length) || undefined}
               data-slide={run.on ? 'sort' : 'back'} style={vars({ '--d': was.indexOf(r) - k, '--k': k })}>
               <td><Tag is={urgent?.includes(r) ? 'warn' : 'plan'}>{r[stateCol]}</Tag></td>
               <td><b>{r[main]}</b>{sub >= 0 && <small>{r[sub]}</small>}</td>
