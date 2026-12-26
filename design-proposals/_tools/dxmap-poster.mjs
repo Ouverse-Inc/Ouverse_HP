@@ -1,7 +1,7 @@
 // 3D が描けるまで敷く入口の絵（src/assets/dxmap/sky.webp）を撮り直す。球の配置・模型・光を変えたら動かす。
 // 使い方: node design-proposals/_tools/dxmap-poster.mjs <開発サーバーの /dx-map の URL>
-// 「視差効果を減らす」で開くと、動き出す前（行き来 0・波なし）の入口になる。縦に長めに撮り、16:9 から 4:3 近くまでの画面を端まで覆う。
-// 敷く位置と大きさは、エンジンの画面合わせ（engine.ts の fitSky）と同じになるように計算して、sky.css に書く
+// 「視差効果を減らす」で開くと、動き出す前（波なし）の入口になる。縦に長めに撮り、16:9 から 4:3 近くまでの画面を端まで覆う。
+// 敷く位置と大きさは、エンジンの画面合わせ（view.ts の fitSky）と同じになるように計算して、sky.css に書く
 import { createRequire } from 'node:module';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -25,7 +25,7 @@ const fitAt = async (width, height) => {
   await page.waitForTimeout(400);
   const f = await page.evaluate(() => { const detail = {}; document.querySelector('.dxm-stage').dispatchEvent(new CustomEvent('dxmap:measure', { detail })); return detail.fit; });
   const u = Math.min(width / 1440, height / 810);
-  return { scale: f.scale / u, x: (f.x - width / 2) / u, y: (f.y - height / 2) / u };
+  return { scale: f.scale / u, x: (f.left - width / 2) / u, y: (f.top - height / 2) / u };
 };
 // 名前の文字は a px + b × --u で決めるので、中心の横の位置も 2 つの画面から a と b を出す
 const large = await fitAt(1920, 1080), usual = await fitAt(1440, 810), px = (usual.x - large.x) * 4, shotAt = await fitAt(1440, 1000), k = usual.scale / shotAt.scale;

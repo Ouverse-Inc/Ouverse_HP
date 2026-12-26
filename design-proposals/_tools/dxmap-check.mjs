@@ -38,18 +38,19 @@ function inspect(minFont) {
     const left = label ? rail : 0, right = label ? wall : innerWidth, bottom = document.querySelector('.dxm-stage') ? innerHeight : Infinity;
     if (r.left < left - 1 || r.right > right + 1 || r.top < -1 && bottom !== Infinity || r.bottom > bottom + 1) problems.push(`画面の外「${text}」`);
     for (let e = el; e && !e.classList.contains('dxm'); e = e.parentElement) {
-      if (getComputedStyle(e).overflow === 'visible' || e.matches('.dxm-sources > a b')) continue;
+      if (getComputedStyle(e).overflow === 'visible') continue;
       const c = e.getBoundingClientRect();
       if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 2 || r.bottom > c.bottom + 2) { problems.push(`切れ「${text}」`); break; }
     }
     // 画面の下に隠れている星の名前は数えない
-    if (el.matches('.dxm-sources > a b')) continue; // 1 行で切る所は、箱が文字の長さのままになる
     // 折り返した文は、行ごとの箱にする
-    for (const line of range.getClientRects()) boxes.push({ text, r: line, group: label ?? el.closest('button, a, dd, dt, td, h1, h2, p, li') ?? el });
+    // 出典の板は、紙の上に地ごと重ねて出すもの。板の中と外は比べない
+    const over = !!el.closest('.dxm-sources__list');
+    for (const line of range.getClientRects()) boxes.push({ text, over, r: line, group: label ?? el.closest('button, a, dd, dt, td, h1, h2, p, li') ?? el });
   }
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j];
-    if (a.group === b.group || a.group.contains(b.group) || b.group.contains(a.group)) continue;
+    if (a.group === b.group || a.group.contains(b.group) || b.group.contains(a.group) || a.over !== b.over) continue;
     if (a.r.left < b.r.right - 3 && a.r.right > b.r.left + 3 && a.r.top < b.r.bottom - 4 && a.r.bottom > b.r.top + 4) problems.push(`重なり「${a.text}」×「${b.text}」`);
   }
   for (const b of document.querySelectorAll('.dxm button, .dxm a')) {
@@ -60,31 +61,44 @@ function inspect(minFont) {
   for (const p of document.querySelectorAll('.dxm-stage .dxm-facts section:nth-child(-n+2) p')) { const lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)); if (lines > 3) problems.push(`盤の下の文が ${lines} 行「${p.textContent}」`); }
   const slab = document.querySelector('.dxm-stage[data-view="screen"] .dxm-screen')?.getBoundingClientRect().bottom;
   if (slab) for (const e of document.querySelectorAll('.dxm-facts :is(p, dd, a, small)')) if (e.getBoundingClientRect().bottom > slab - 12 * innerHeight / 810) problems.push(`盤の下の縁にかかる「${e.textContent}」`);
+  // 盤の上の帯と左上。文字の無いボタン（止める・音）も見たいので、箱どうしで調べる
+  const bar = [['題', '[data-view="screen"] .dxm-screen__head h2'], ['開発実績あり', '[data-view="screen"] .dxm-badge'], ['タブ', '[data-view="screen"] .dxm-tabs'],
+    ['閉じる', '[data-view="screen"] .dxm-close'], ['止める', '[data-view="screen"] > .dxm-tools > .dxm-round:first-child'], ['音', '[data-view="screen"] > .dxm-tools > .dxm-round:nth-child(2)'],
+    ['ロゴ', '[data-view="screen"] .dxm-logo'], ['全業種に戻る', '[data-view="screen"] .dxm-back'], ['業種名', '[data-view="screen"] .dxm-name']]
+    .map(([name, q]) => [name, document.querySelector(q)]).filter(([, el]) => el && seen(el)).map(([name, el]) => [name, el.getBoundingClientRect()]);
+  for (let i = 0; i < bar.length; i++) for (let j = i + 1; j < bar.length; j++) {
+    const [an, a] = bar[i], [bn, b] = bar[j];
+    if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) problems.push(`上の帯の重なり「${an}」×「${bn}」`);
+  }
+  // 出典の板は、開いても盤の中に収まる
+  const list = document.querySelector('.dxm-sources__list'), plate = document.querySelector('[data-view="screen"] > .dxm-panel');
+  if (list && plate) {
+    const a = list.getBoundingClientRect(), b = plate.getBoundingClientRect();
+    if (a.top < b.top + 1 || a.left < b.left + 1 || a.right > b.right - 1) problems.push(`出典の板が盤からはみ出す（上 ${Math.round(a.top - b.top)}px・左 ${Math.round(a.left - b.left)}px）`);
+  }
   const wide = document.documentElement.scrollWidth - innerWidth;
   if (wide > 0) problems.push(`横はみ出し ${wide}px`);
   return { smallest, problems };
 }
 
-/** 入口の球と名前の重なり。名前とほかの球の間は、真ん中で 6px・両端で 3px（1440×810 のとき）より空ける。惑星がひとりでに行き来する両端と真ん中で測る（位置はエンジンが計算して返す） */
+/** 入口の球と名前の重なり。名前とほかの球の間は、6px（1440×810 のとき）より空ける。位置はエンジンが計算して返す */
 function inspectSky() {
   const stage = document.querySelector('.dxm-stage'), problems = [], unit = Math.min(innerWidth / 1440, innerHeight / 810), box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
   const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r;
-  const fixed = [['題', '.dxm-head h1'], ['説明', '.dxm-head p'], ['一覧', '.dxm-rail'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
-  for (const sway of [-1, 0, 1]) {
-    const detail = { sway };
-    stage.dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
-    const name = (i) => `${String(i + 1).padStart(2, '0')}`, say = (t) => problems.push(`${t}（行き来 ${sway}）`);
-    detail.balls.forEach((a, i) => {
-      if (a.x - a.r < 0 || a.x + a.r > innerWidth || a.y - a.r < 0 || a.y + a.r > innerHeight) say(`球 ${name(i)} が画面の外`);
-      for (const [what, b] of fixed) if (gap(b, a) < 0) say(`球 ${name(i)} × ${what}`);
-      detail.balls.forEach((b, j) => { if (j > i && Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 0.93) say(`球 ${name(i)} × 球 ${name(j)}`); });
-      if (!a.label) return;
-      const l = a.label.box;
-      if (l[0] < 0 || l[1] < 0 || l[2] > innerWidth || l[3] > innerHeight) say(`名前 ${name(i)} が画面の外`);
-      detail.balls.forEach((b, j) => { if (gap(l, b) < (j === i ? 0 : (sway ? 3 : 6) * unit)) say(`名前 ${name(i)} × 球 ${name(j)}`); });
-      for (const [what, b] of [...fixed, ...detail.balls.flatMap((b, j) => (j > i && b.label ? [[`名前 ${name(j)}`, b.label.box]] : []))]) if (l[0] < b[2] && l[2] > b[0] && l[1] < b[3] && l[3] > b[1]) say(`名前 ${name(i)} × ${what}`);
-    });
-  }
+  const fixed = [['題', '.dxm-title'], ['説明', '.dxm-head p[data-in="sky"]'], ['一覧', '.dxm-rail'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
+  const detail = {};
+  stage.dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
+  const name = (i) => `${String(i + 1).padStart(2, '0')}`;
+  detail.balls.forEach((a, i) => {
+    if (a.x - a.r < 0 || a.x + a.r > innerWidth || a.y - a.r < 0 || a.y + a.r > innerHeight) problems.push(`球 ${name(i)} が画面の外`);
+    for (const [what, b] of fixed) if (gap(b, a) < 0) problems.push(`球 ${name(i)} × ${what}`);
+    detail.balls.forEach((b, j) => { if (j > i && Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 0.93) problems.push(`球 ${name(i)} × 球 ${name(j)}`); });
+    if (!a.label) return;
+    const l = a.label.box;
+    if (l[0] < 0 || l[1] < 0 || l[2] > innerWidth || l[3] > innerHeight) problems.push(`名前 ${name(i)} が画面の外`);
+    detail.balls.forEach((b, j) => { if (gap(l, b) < (j === i ? 0 : 6 * unit)) problems.push(`名前 ${name(i)} × 球 ${name(j)}`); });
+    for (const [what, b] of [...fixed, ...detail.balls.flatMap((b, j) => (j > i && b.label ? [[`名前 ${name(j)}`, b.label.box]] : []))]) if (l[0] < b[2] && l[2] > b[0] && l[1] < b[3] && l[3] > b[1]) problems.push(`名前 ${name(i)} × ${what}`);
+  });
   // 小さい球に触れたときに出る名前
   for (const el of document.querySelectorAll('.dxm-label[data-small]')) {
     const was = el.hasAttribute('data-hot');
@@ -102,7 +116,7 @@ function inspectJobs() {
   document.querySelector('.dxm-stage').dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
   const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r, apart = (a, b) => Math.max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]);
   const names = [...document.querySelectorAll('.dxm-job')].map((el) => el.querySelector(':scope > span').textContent), name = (i) => names[i] ?? '中央の惑星';
-  const fixed = [['題', '.dxm-name'], ['説明', '.dxm-head p'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
+  const fixed = [['題', '.dxm-name'], ['説明', '.dxm-head p[data-in="industry"]'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
   detail.balls.forEach((a, i) => {
     if (a.x - a.r < 4 || a.x + a.r > innerWidth - 4) problems.push(`球「${name(i)}」が画面の外`);
     for (const [what, b] of fixed) if (gap(b, a) < 4 * unit) problems.push(`球「${name(i)}」× ${what}`);
@@ -163,7 +177,7 @@ async function desktop(size) {
   note('入口', await page.evaluate(inspect, minFont)); await shot('1-sky');
   const crowded = await page.evaluate(inspectSky);
   if (crowded.length) failed = true;
-  log.push(`  入口の球と名前: ${crowded.length ? `✗ ${crowded.join(' / ')}` : 'OK（行き来の両端でも重なりなし）'}`);
+  log.push(`  入口の球と名前: ${crowded.length ? `✗ ${crowded.join(' / ')}` : 'OK'}`);
   await page.locator('.dxm-rail button', { hasText: '建設・工事業' }).click();
   await page.waitForTimeout(450); await shot('2-wave');
   await page.waitForTimeout(1500); note("建設", await page.evaluate(inspect, minFont)); await shot('3-industry');
@@ -211,7 +225,7 @@ async function jobsOnly(size) {
   await page.goto(url);
   await page.waitForSelector('[data-ready]', { timeout: 30000 });
   await page.locator('.dxm-rail button').first().click();
-  await page.waitForSelector('.dxm-scale');
+  await page.waitForSelector('[data-view="industry"] .dxm-scale');
   for (let i = 0; i < 24; i++) {
     const button = page.locator('.dxm-scale button').nth(i), name = await button.locator('span').textContent();
     await button.click();
@@ -260,6 +274,15 @@ async function screensOnly(size, from = 0, to = 24) {
           for (const c of await page.evaluate(() => { const e = document.querySelector('.dxm-panel'), r = e.getBoundingClientRect(); return [['左上', r.left + 6, r.top + 6], ['右上', r.right - 6, r.top + 6], ['左下', r.left + 6, r.bottom - 6], ['右下', r.right - 6, r.bottom - 6]].filter(([, x, y]) => !e.contains(document.elementFromPoint(x, y))).map(([c]) => c); })) found.push(`${where} 盤の${c}が切れている`);
           for (const p of new Set((await page.evaluate(inspect, height >= 1080 ? 16 : 12)).problems)) found.push(`${where}${tabs ? ` ${t + 1}枚目` : ''}${state === 'b' ? '（押した後）' : ''}: ${p}`);
           await page.screenshot({ path: join(shots, `${String(i + 1).padStart(2, '0')}-${String(n + 1).padStart(2, '0')}-${t + 1}${state}.jpg`), type: 'jpeg', quality: 80 });
+          // 出典の板を開いた所。Esc は板だけを閉じる（盤が閉じたら、次の待ちで落ちる）
+          const src = page.locator('.dxm-sources > button');
+          if (state === 'a' && await src.count()) {
+            await src.click();
+            await page.waitForTimeout(120);
+            for (const p of new Set((await page.evaluate(inspect, height >= 1080 ? 16 : 12)).problems)) found.push(`${where}（出典の板）: ${p}`);
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(80);
+          }
         }
       }
       await page.keyboard.press('Escape');
@@ -277,7 +300,7 @@ async function mobile() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), log = [], asked = [];
   const note = (where, r) => { if (r.problems.length) failed = true; log.push(`  ${where}: ${r.problems.length ? '✗ ' + [...new Set(r.problems)].join(' / ') : 'OK'}（最小 ${r.smallest.toFixed(1)}px）`); };
-  page.on('request', (r) => { if (/\.glb|engine/.test(r.url())) asked.push(r.url()); });
+  page.on('request', (r) => { if (/\.glbz|engine/.test(r.url())) asked.push(r.url()); });
   page.on('pageerror', (e) => { failed = true; log.push(`  エラー ${e.message}`); });
   await page.goto(url);
   await page.waitForSelector('.dxm-list');
@@ -330,7 +353,7 @@ async function modes() {
   expect('Tab で画面の中のボタンに届く', await tabTo('雨で1日のばす'));
   await keys.keyboard.press('Escape'); await keys.waitForTimeout(1000);
   expect('Esc で業種に戻り、元の業務にフォーカスが返る', await at() === 'industry' && (await focused()).includes('施工管理'));
-  await keys.keyboard.press('Escape'); await keys.waitForTimeout(300);
+  await keys.keyboard.press('Escape'); await keys.waitForTimeout(1000); // 一覧が現れてから返る
   expect('Esc で全業種に戻り、一覧にフォーカスが返る', await at() === 'sky' && await (await focused()).endsWith('建設・工事業'));
   await keys.close();
 

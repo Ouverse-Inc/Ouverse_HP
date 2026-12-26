@@ -1,5 +1,5 @@
 """DX マップのモデルの共通の道具。使い方と決まりは README.md。
-単位: 地面の円盤の半径が 1.12、z が上。材質は MATERIALS の名前だけを使う（色は src/three/dxmap/materials.ts）。"""
+単位: 地面の円盤の半径が 1.12、z が上。材質は MATERIALS の名前だけを使う（色は src/three/dxmap/palette.ts）。"""
 import bpy, bmesh, math, random, os, sys
 from mathutils import Vector as V, Matrix
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -81,7 +81,7 @@ def person(M,m,body='blue',helmet=None,arm=20):
 def base():
     """24 体で共通の地面。どのモデルも最初に 1 回だけ呼ぶ"""
     rod('ground',(0,0,-.05),(0,0,0),1.12,96); rod('steel',(0,0,-.012),(0,0,.004),1.125,96)
-# 大きさの枠: 惑星（半径 1）に入れたときの目安。サイトでは materials.ts の fitInBall が、1 体ごとに倍率と深さを決め直す
+# 大きさの枠: 惑星（半径 1）に入れたときの目安。書き出すときに bake.mjs の fitInBall が、1 体ごとに倍率と深さを決め直す
 SCALE,LIFT,FIT_MAX=.6,-.4,.97
 def finish(path=None):
     path=path or sys.argv[-1]; fit=0; top=0

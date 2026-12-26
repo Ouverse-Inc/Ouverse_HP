@@ -1,8 +1,10 @@
 @import "../../assets/dxmap/fonts/fonts.css";
-/* DX マップの見た目の値（色・文字・余白）。見た目を変えるときは、ここと src/three/dxmap/ の studio.ts・materials.ts・placement.ts・choreography.ts だけを直す */
+/* DX マップの見た目の値（色・文字・余白）。見た目を変えるときは、ここと src/three/dxmap/ の palette.ts・studio.ts・metals.ts・placement.ts・score.ts だけを直す */
 .dxm {
   /* 1440×810 のときの 1px。幅と高さの小さい方に合わせて、全部を同じ比で伸び縮みさせる */
   --u: min(100vw / 1440, 100vh / 810);
+  /** 丸いボタン・帯のボタンの高さ。指で押せる 44px を下回らない */
+  --b: max(44px, var(--u) * 44);
   --jp: "OV Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
   /** 数字と英字。横に広い書体。font-stretch は 112%（題字の DX だけ 125%） */
   --en: "OV Archivo", "OV Sans JP", "Helvetica Neue", sans-serif;
@@ -30,6 +32,8 @@
   --t-num: 500 max(12px, 4px + 9 * var(--u))/1 var(--en);
   --t-price: 500 calc(2px + 27 * var(--u))/1 var(--en);
 
+  /* 明るい面。画面の例の紙は、ぼかしも濃淡も入れない 1 色 */
+  --paper: #eef2f7;
   /* 暗い面 */
   --ink-0: #061021;
   --white: #eef3fa;

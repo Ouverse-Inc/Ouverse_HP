@@ -3,7 +3,7 @@
 export const GROUPS = ['つくる・運ぶ', '売る・貸す・つなぐ', '会社を支える', '暮らし・人'] as const;
 export const PER_GROUP = 6;
 
-/** id は、模型（src/assets/dxmap/<id>.*.glb）と中身（cases/<id>.json）のファイル名と同じ */
+/** id は、模型（src/assets/dxmap/<id>.*.glbz）と中身（cases/<id>.json）のファイル名と同じ */
 export interface Industry { id: string; name: string }
 
 /** 並びはここだけで決める。番号・一覧・目盛り・軌道（1 まとまり 6 業種 = 1 つの軌道）は、どれもこの順から出す。

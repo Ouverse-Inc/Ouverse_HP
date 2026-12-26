@@ -2,10 +2,10 @@
 
 export const loadEngine = () => import('../../three/dxmap/engine');
 
-const lite = import.meta.glob<string>('../../assets/dxmap/*.lite.glb', { query: '?url', import: 'default', eager: true });
-const full = import.meta.glob<string>('../../assets/dxmap/*.full.glb', { query: '?url', import: 'default', eager: true });
-const liteOf = (id: string): string | undefined => lite[`../../assets/dxmap/${id}.lite.glb`];
-const fullOf = (id: string): string | undefined => full[`../../assets/dxmap/${id}.full.glb`];
+const lite = import.meta.glob<string>('../../assets/dxmap/*.lite.glbz', { query: '?url', import: 'default', eager: true });
+const full = import.meta.glob<string>('../../assets/dxmap/*.full.glbz', { query: '?url', import: 'default', eager: true });
+const liteOf = (id: string): string | undefined => lite[`../../assets/dxmap/${id}.lite.glbz`];
+const fullOf = (id: string): string | undefined => full[`../../assets/dxmap/${id}.full.glbz`];
 
 /** 入口で一番大きく出す業種。最初から細かい模型を読む */
 const HERO = 'construction';

@@ -2,7 +2,7 @@
 // 使い方: node design-proposals/_tools/dxmap-place.mjs <種> [回数] [前の結果の JSON] [polish]   … 種を変えて何本か流し、rest（守れなかった量）が 0 で s（大きさ）が一番大きいものを選ぶ
 // 並びは data.ts、球の大きさと今の角度は placement.ts から読む。前の結果を渡さなければ、今の置き場所から始める（種が 100 より大きいときは、ばらばらの所から）
 // polish を付けると、大きくは動かさずに、重なりを無くすことだけを優先して詰める
-// 単位は 1440×810 の 1px。大きい球の間、名前、一覧・題・右上のボタンに重ならないことを、行き来の両端と真ん中の 3 か所で確かめる
+// 単位は 1440×810 の 1px。大きい球の間、名前、一覧・題・右上のボタンに重ならないことを確かめる
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
@@ -10,8 +10,8 @@ import { ORBITS, PLACES, STRETCH } from '../../src/three/dxmap/placement.ts';
 
 const SEED = +(process.argv[2] ?? 1), ITER = +(process.argv[3] ?? 60000), start = process.argv[4] && JSON.parse(readFileSync(process.argv[4], 'utf8')), POLISH = process.argv[5] === 'polish';
 const IDS = INDUSTRIES.map((d) => d.id), now0 = IDS.map((id) => PLACES[id]), HERO = IDS.indexOf('construction');
-// choreography.ts の DRIFT.swing と、orrery.ts の金の球と同じ値にする
-const SWAY = 0.045, SUN = { y: 0.98, r: 0.78 };
+// orrery.ts の金の球と同じ値にする
+const SUN = { y: 0.98, r: 0.78 };
 /** 大きい球（名前を出す球）の、名前の幅と高さ */
 const NAMES = { construction: [122, 47], manufacturing: [52, 39], logistics: [140, 39], wholesale: [52, 39], retail: [52, 39], automotive: [148, 39], rental: [137, 39], media: [167, 39], life: [166, 39] };
 const BIG = {}, NAME = {};
@@ -34,10 +34,10 @@ const boxGap = (a, b) => Math.max(Math.max(a[0] - b[2], b[0] - a[2]), Math.max(a
 const ballGap = (box, c) => Math.hypot(Math.max(box[0] - c[0], 0, c[0] - box[2]), Math.max(box[1] - c[1], 0, c[1] - box[3])) - c[2];
 const radius = (i) => BIG[i] ?? SMALL, bigs = Object.keys(BIG).map(Number);
 
-function pose(q, sway) {
+function pose(q) {
   const balls = [], names = [];
   for (let i = 0; i < 24; i++) {
-    const orbit = ORBITS[(i / 6) | 0], a = q.a[i] + (sway * SWAY) / (1 + orbit * 0.2), r = radius(i), x = Math.cos(a) * orbit * STRETCH, z = Math.sin(a) * orbit;
+    const orbit = ORBITS[(i / 6) | 0], a = q.a[i], r = radius(i), x = Math.cos(a) * orbit * STRETCH, z = Math.sin(a) * orbit;
     const p = see(x, standing(r), z), foot = see(x, 0, z), c = [q.ox + p[0] * q.s, q.oy - p[1] * q.s, ((r * F) / p[2]) * q.s], fx = q.ox + foot[0] * q.s, fy = q.oy - foot[1] * q.s;
     balls.push(c);
     if (BIG[i]) { const [w, h] = NAME[i]; names.push(q.side[i] ? [c[0] + c[2] + 12, c[1] - h * 0.62, c[0] + c[2] + 12 + w, c[1] + h * 0.38] : [fx - w / 2, fy + 11, fx + w / 2, fy + 11 + h]); } else names.push([fx - 10, fy + 7, fx + 10, fy + 21]);
@@ -48,26 +48,24 @@ function pose(q, sway) {
 function broken(q) {
   let sum = 0;
   const need = (gap, min) => { if (gap < min) sum += min - gap + 4; };
-  for (const sway of [-1, 0, 1]) {
-    const { balls, names, sun } = pose(q, sway), k = sway ? 0.6 : 1; // 両端では、あいだが少し詰まってもよい
-    for (let i = 0; i < 24; i++) {
-      const c = balls[i], n = names[i], big = !!BIG[i];
-      need(c[0] - c[2] - AREA.l, 0); need(AREA.r - c[0] - c[2], 0); need(c[1] - c[2] - AREA.t, 0); need(AREA.b - c[1] - c[2], 0);
-      need(n[0] - AREA.l, 0); need(AREA.r - n[2], 0); need(AREA.b - n[3], 0);
-      need(Math.hypot(c[0] - sun[0], c[1] - sun[1]) - c[2] - sun[2], i === HERO ? -4 : 10 * k);
-      need(ballGap(n, sun), 9 * k);
-      need(ballGap([sun[0] - 60, sun[1], sun[0] + 60, sun[1] + sun[2] * 1.42], c), i === HERO ? -30 : 0);
-      for (const f of FIXED) { need(ballGap(f, c), 12 * k); need(boxGap(f, n), 12 * k); }
-      for (let j = 0; j < 24; j++) {
-        if (j !== i) need(ballGap(n, balls[j]), 8 * k);
-        if (j > i) { need(Math.hypot(c[0] - balls[j][0], c[1] - balls[j][1]) - c[2] - balls[j][2], (big && BIG[j] ? 20 : big || BIG[j] ? 10 : 22) * k); need(boxGap(n, names[j]), 8 * k); }
-      }
+  const { balls, names, sun } = pose(q);
+  for (let i = 0; i < 24; i++) {
+    const c = balls[i], n = names[i], big = !!BIG[i];
+    need(c[0] - c[2] - AREA.l, 0); need(AREA.r - c[0] - c[2], 0); need(c[1] - c[2] - AREA.t, 0); need(AREA.b - c[1] - c[2], 0);
+    need(n[0] - AREA.l, 0); need(AREA.r - n[2], 0); need(AREA.b - n[3], 0);
+    need(Math.hypot(c[0] - sun[0], c[1] - sun[1]) - c[2] - sun[2], i === HERO ? -4 : 10);
+    need(ballGap(n, sun), 9);
+    need(ballGap([sun[0] - 60, sun[1], sun[0] + 60, sun[1] + sun[2] * 1.42], c), i === HERO ? -30 : 0);
+    for (const f of FIXED) { need(ballGap(f, c), 12); need(boxGap(f, n), 12); }
+    for (let j = 0; j < 24; j++) {
+      if (j !== i) need(ballGap(n, balls[j]), 8);
+      if (j > i) { need(Math.hypot(c[0] - balls[j][0], c[1] - balls[j][1]) - c[2] - balls[j][2], (big && BIG[j] ? 20 : big || BIG[j] ? 10 : 22)); need(boxGap(n, names[j]), 8); }
     }
   }
   return sum;
 }
 function cost(q) {
-  const { balls } = pose(q, 0);
+  const { balls } = pose(q);
   let even = 0, hole = 0, small = 0;
   for (const i of bigs) { let m = 1e9; for (const j of bigs) if (j !== i) m = Math.min(m, Math.hypot(balls[i][0] - balls[j][0], (balls[i][1] - balls[j][1]) * 1.3) - balls[i][2] - balls[j][2]); even += Math.min(m, 70); }
   // 小さい球は固めず、散らす

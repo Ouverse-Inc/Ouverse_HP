@@ -30,7 +30,7 @@ const ICONS = {
 const TITLE: readonly (readonly [letter: string, before: number])[] = [['中', 0], ['小', -0.021], ['企', -0.04], ['業', 0.015], ['D', 0], ['X', -0.063], ['マ', -0.07], ['ッ', -0.118], ['プ', -0.133]];
 function Title() {
   return (
-    <h1 className="dxm-title" aria-label="中小企業DXマップ">
+    <h1 className="dxm-title dxm-io" data-in="sky" aria-label="中小企業DXマップ">
       {TITLE.map(([letter, before]) => <span key={letter} aria-hidden="true" data-latin={/[A-Z]/.test(letter) || undefined} style={before ? { marginLeft: `${before}em` } : undefined}>{letter}</span>)}
     </h1>
   );
@@ -68,7 +68,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const [soundOn, setSoundOn] = useState(false);
 
   const stageRef = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
   const industryLabels = useRef<(HTMLButtonElement | null)[]>([]);
   const jobLabels = useRef<(HTMLButtonElement | null)[]>([]);
@@ -80,21 +82,15 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
 
   const content = view.at === 'sky' ? null : view.content;
   const jobs = content?.jobs;
+  /** 最後に入った業種。入口へ戻る動きの間も、見出しに残す */
+  const [last, setLast] = useState(content);
+  if (content && content !== last) setLast(content);
   const job = view.at === 'screen' ? view.job : -1;
 
   const chooseJob = useCallback((i: number) => {
     if (!jobs?.[i].screens.length) engine.current?.knockJob(i);
-    // 画面は、押した業務の球から広がる
-    const panel = panelRef.current, at = engine.current?.jobAt(i);
-    if (panel && at && view.at === 'industry') {
-      const x = at.x - panel.offsetLeft, y = at.y - panel.offsetTop, { offsetWidth: w, offsetHeight: h } = panel;
-      panel.style.setProperty('--from-x', `${x}px`);
-      panel.style.setProperty('--from-y', `${y}px`);
-      // いちばん遠い角まで届く半径。割合で決めると、離れた業務から開いたときに角が切れて残る
-      panel.style.setProperty('--from-r', `${Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 40}px`);
-    }
     pickJob(i);
-  }, [jobs, view.at, pickJob]);
+  }, [jobs, pickJob]);
   const point = useCallback((i: number, keyboard = false) => { setActive(i); engine.current?.highlight(i, keyboard); }, []);
   const press = useCallback((i: number, down: boolean) => { setPressed(down ? i : -1); engine.current?.press(i, down); }, []);
   /** 一覧: 上下で前後の業種、左右で隣の列 */
@@ -106,6 +102,11 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   };
 
   const { at } = view;
+  /* 盤に出す中身。閉じる動きの間は残し、次の業務へ替えるときは、前の中身が消えてから（onFaded）入れ替える */
+  const [page, setPage] = useState({ view: at === 'screen' ? view : null, open: at === 'screen' });
+  const fading = at === 'screen' && loaded && page.open && page.view?.content === view.content && page.view.job !== view.job;
+  if (at === 'screen' ? page.view !== view && !fading : page.open) setPage({ view: at === 'screen' ? view : page.view, open: at === 'screen' });
+  const turnPage = () => { if (view.at === 'screen') setPage({ view, open: true }); };
   useEffect(() => { if (at === 'sky' && active >= 0) prefetchIndustry(active); }, [at, active]);
   // 業務の札が画面からはみ出すときは、内側へ寄せる
   useLayoutEffect(() => {
@@ -117,8 +118,8 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   }, [at, active]);
 
   // エンジンから呼ばれる最新の関数（エンジンは作り直さない）
-  const handlers = useRef({ pickIndustry, chooseJob, back, onUnavailable });
-  useEffect(() => { handlers.current = { pickIndustry, chooseJob, back, onUnavailable }; });
+  const handlers = useRef({ pickIndustry, chooseJob, back, onUnavailable, turnPage });
+  useEffect(() => { handlers.current = { pickIndustry, chooseJob, back, onUnavailable, turnPage }; });
 
   useEffect(() => {
     let cancelled = false, made: Engine | null = null;
@@ -130,18 +131,19 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     loadEngine().then(({ createEngine }) => {
       if (cancelled) return;
       made = createEngine({
-        stage: stageRef.current!, rail: railRef.current!, ring: ringRef.current!, calm: prefersStill,
+        stage: stageRef.current!, list: railRef.current!, head: headRef.current!, ring: ringRef.current!, panel: panelRef.current!, side: sideRef.current!, calm: prefersStill,
         industries: INDUSTRIES.map((d, i) => ({ id: d.id, ...industryModels(d.id), label: industryLabels.current[i]! })),
         jobs: JOB_KINDS.map((kind, i) => ({ kind, label: jobLabels.current[i]! })),
         onPick: (i) => handlers.current.pickIndustry(i),
         onPickJob: (i) => handlers.current.chooseJob(i),
         onHover: setActive,
         onAway: () => handlers.current.back(),
+        onFaded: () => handlers.current.turnPage(),
         onProgress: wait,
         onReady: () => { clearTimeout(timer); setReady(true); },
         onLost: giveUp,
         onWave: snd.wave,
-        onChime: snd.chime,
+        onHush: snd.hush,
       });
       if (!made) { giveUp(); return; }
       engine.current = made;
@@ -161,31 +163,29 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
 
   const models = useMemo(() => jobs?.map((j) => (j.screens.length ? jobModel(j.screens[0].model) : null)), [jobs]);
   const industry = content?.index ?? -1;
-  useEffect(() => {
+  // 見出しの出し入れ（CSS）と同じコマで始める
+  useLayoutEffect(() => {
     if (!loaded) return;
     engine.current?.setView(!models ? { at: 'sky' } : job >= 0 ? { at: 'screen', industry, jobs: models, job } : { at: 'industry', industry, jobs: models });
   }, [loaded, industry, models, job]);
   useEffect(() => { engine.current?.setPaused(paused); }, [loaded, paused]);
 
-  // フォーカスは、開いた所へ移し、戻ったら元の所へ返す
+  // フォーカスは、開いた所へ移し、戻ったら元の所へ返す。相手が見えて受け取れるようになるまで待つ
   const before = useRef({ at: view.at, job, industry });
   useEffect(() => {
     const prev = before.current;
     before.current = { at: view.at, job, industry };
     if (prev.at === view.at) return;
-    if (view.at === 'screen') panelRef.current?.focus({ preventScroll: true });
-    else if (view.at === 'sky') railButtons.current[prev.industry]?.focus({ preventScroll: true });
-    else if (prev.at === 'screen') {
-      // 業務の名前は、球が開いて見えるようになってから受け取れる
-      const label = jobLabels.current[prev.job], from = document.activeElement;
-      let frame = 0;
-      const wait = () => {
-        label?.focus({ preventScroll: true });
-        if (document.activeElement !== label && [from, document.body].includes(document.activeElement)) frame = requestAnimationFrame(wait);
-      };
-      wait();
-      return () => cancelAnimationFrame(frame);
-    } else backRef.current?.focus({ preventScroll: true });
+    const target = () => (view.at === 'screen' ? panelRef.current?.querySelector<HTMLElement>('.dxm-close') : view.at === 'sky' ? railButtons.current[prev.industry] : prev.at === 'screen' ? jobLabels.current[prev.job] : backRef.current);
+    const from = document.activeElement;
+    let frame = 0;
+    const wait = () => {
+      const el = target();
+      el?.focus({ preventScroll: true });
+      if (document.activeElement !== el && [from, document.body].includes(document.activeElement)) frame = requestAnimationFrame(wait);
+    };
+    wait();
+    return () => cancelAnimationFrame(frame);
   }, [view.at, job, industry]);
 
   useEffect(() => {
@@ -202,30 +202,23 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
 
   return (
     <main className="dxm dxm-stage" data-view={view.at} data-ready={ready || undefined} ref={stageRef}>
-      <header className="dxm-head">
-        {content ? (
-          <>
-            <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /></Link>
-            <button ref={backRef} type="button" className="dxm-back" onClick={() => { back(); if (view.at === 'screen') back(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
-            {/* 画面を開いている間は、幅が狭いので短い名前にする */}
-            <h1 className="dxm-name"><i>{numberOf(content.index)}</i>{view.at === 'screen' ? INDUSTRIES[content.index].name : content.name}</h1>
-            <p>業務を選ぶと、画面の例が見られます</p>
-          </>
-        ) : (
-          <>
-            <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /><span>株式会社オウバース</span></Link>
-            <Title />
-            <p>業種を選ぶと、業務ごとの画面の例が見られます</p>
-          </>
-        )}
+      <header className="dxm-head" ref={headRef}>
+        {/* 入口と業種の見出しを両方置き、場面に合わせて出し入れする（DxMap.css の .dxm-io） */}
+        <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /><span className="dxm-io" data-in="sky">株式会社オウバース</span></Link>
+        <Title />
+        <p className="dxm-io" data-in="sky">業種を選ぶと、業務ごとの画面の例が見られます</p>
+        <button ref={backRef} type="button" className="dxm-back dxm-io" data-in="industry screen" onClick={() => { back(); if (view.at === 'screen') back(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
+        {/* 画面を開いている間は、幅が狭いので短い名前にする */}
+        <h1 className="dxm-name dxm-io" data-in="industry screen">{last && (view.at === 'screen' ? INDUSTRIES[last.index].name : last.name)}</h1>
+        <p className="dxm-io" data-in="industry">業務を選ぶと、画面の例が見られます</p>
       </header>
       <div className="dxm-tools">
         {!prefersStill && <RoundButton icon={paused ? 'play' : 'pause'} label={paused ? '動きを再生する' : '動きを止める'} pressed={paused} onClick={() => setPaused(!paused)} />}
         <RoundButton icon={soundOn ? 'soundOn' : 'soundOff'} label={soundOn ? '音を消す' : '音を出す'} pressed={soundOn} onClick={() => { sound.current?.setOn(!soundOn); setSoundOn(!soundOn); }} />
-        <Link className="dxm-cta" to={CONTACT_PAGE_PATH}>相談する</Link>
+        <Link className="dxm-cta dxm-io" data-in="sky industry" to={CONTACT_PAGE_PATH}>相談する</Link>
       </div>
 
-      <nav className="dxm-rail" aria-label="業種の一覧" ref={railRef}>
+      <nav className="dxm-rail dxm-io" data-in="sky" aria-label="業種の一覧" ref={railRef}>
         {GROUPS.map((g, k) => (
           <section key={g}>
             <h2>{g}</h2>
@@ -265,36 +258,28 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       </div>
 
       <section className="dxm-panel" ref={panelRef} tabIndex={-1} aria-label={jobs && job >= 0 ? `${jobs[job].name}の画面の例` : undefined}>
-        <LastPanel view={view} onScreen={pickScreen} onClose={back} />
+        {page.view && <ScreenPanel job={page.view.content.jobs[page.view.job]} screen={page.view.screen} onScreen={pickScreen} onClose={back} />}
       </section>
-      {jobs && job >= 0 && <JobRail jobs={jobs} current={job} onPick={chooseJob} onMap={back} />}
+      <JobRail nav={sideRef} jobs={jobs} current={at === 'screen' ? view.job : page.view?.job ?? 0} open={at === 'screen'} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
 
       {/* 24 業種の目盛り。入口の一覧を 1 行に畳んだもので、ほかの業種へ直接移れる */}
-      {at === 'industry' && (
-        <nav className="dxm-scale" aria-label="ほかの業種">
+      <nav className="dxm-scale dxm-io" data-in="industry" aria-label="ほかの業種">
+        <div>
           {GROUPS.map((g, k) => (
             <section key={g}>
               <h2>{g}</h2>
               {INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
                 const i = k * PER_GROUP + j;
-                return <button key={d.id} type="button" aria-current={i === industry || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prefetchIndustry(i)}>{numberOf(i)}<span>{d.name}</span></button>;
+                return <button key={d.id} type="button" aria-current={i === last?.index || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prefetchIndustry(i)}>{numberOf(i)}<span>{d.name}</span></button>;
               })}
             </section>
           ))}
-        </nav>
-      )}
+        </div>
+      </nav>
 
       <div className="dxm-notice" role="status" data-on={notice ? '' : undefined}>
         {notice && <><span>{notice.name}</span><ConsultLink what={notice.what} /></>}
       </div>
     </main>
   );
-}
-
-/** 閉じる動きの間も中身を残す */
-function LastPanel({ view, onScreen, onClose }: { view: ReturnType<typeof useMapState>['view']; onScreen(index: number): void; onClose(): void }) {
-  const [last, setLast] = useState(view.at === 'screen' ? view : null);
-  if (view.at === 'screen' && view !== last) setLast(view);
-  if (!last) return null;
-  return <ScreenPanel job={last.content.jobs[last.job]} screen={last.screen} onScreen={onScreen} onClose={onClose} />;
 }
