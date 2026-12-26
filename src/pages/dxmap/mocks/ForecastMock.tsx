@@ -34,10 +34,10 @@ export function ForecastMock(props: MockProps<'forecast'>) {
   const join = (list: ReturnType<typeof plot>, end: typeof last) => (list[0] && list[0].i > end.i ? [end, ...list] : list);
   const path = join(ahead, last), ghost = drawn && steady && !equal(mock.forecast, next.forecast) ? join(plot(mock.forecast), plot(mock.actual).at(-1)!) : [];
   const changed = (p: typeof last, list: Value[]) => (drawn && steady && list[p.i] !== p.v) || undefined;
-  /** 数を、線の通らない側に置く。山は上、谷は下、上り坂は左、下り坂は右 */
+  /** 数を、線の通らない側に置く。山は上、谷と、下ってほぼ平らになる所は下、上り坂は左、下り坂は右 */
   const side = (v: number, before?: number, after?: number) => {
     const falls = before !== undefined && before > v, climbs = after !== undefined && after > v;
-    return falls ? (climbs || after === undefined ? 'down' : 'right') : climbs ? 'left' : 'up';
+    return falls ? (climbs || after === undefined || v - after < (hi - lo) * 0.12 ? 'down' : 'right') : climbs ? 'left' : 'up';
   };
   const wide = Math.max(...labels.map(em)), roomy = Math.max(...coming.map((p) => em(num(p.v))), 0) < 54 / n;
   const skip = Math.ceil((wide * n) / 56), skipSmall = Math.ceil(((wide + 0.5) * n) / 18);

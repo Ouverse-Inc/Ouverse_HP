@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Phrases } from '../../components/legal/JpText';
 import type { BuiltId } from './built';
 import type { Source } from './cases/types';
@@ -41,15 +41,16 @@ export function ScreenPanel({ job, screen, onScreen, onClose }: Props) {
             {job.screens.map((s, i) => <button key={s.id} type="button" aria-pressed={i === screen} onClick={() => onScreen(i)}>{s.title}</button>)}
           </div>
         )}
-        {onClose && <button type="button" className="dxm-close" aria-label="閉じる" onClick={onClose}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button>}
+        {onClose && <button type="button" className="dxm-close" onClick={onClose}>閉じる<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button>}
       </header>
       <Body key={info.id} info={info} />
       <footer className="dxm-facts" data-cases={!info.offer || undefined}>
         <section><h3>今の困りごと</h3><p><Phrases parts={info.trouble} /></p></section>
         <section><h3>こう変わる</h3><p><Phrases parts={info.change} /></p></section>
         <section><h3>使う人</h3><p><Phrases parts={info.users.match(/[^・]+・?/g) ?? []} /></p></section>
-        {info.offer ? <Offer {...info.offer} /> : !!info.sources?.length && <Sources key={info.id} list={info.sources} />}
+        {info.offer && <Offer {...info.offer} />}
         <div className="dxm-facts__go">
+          {!info.offer && !!info.sources?.length && <Sources key={info.id} list={info.sources} />}
           <ConsultLink what="job" />
           {info.offer?.demo && <a className="dxm-line" href={info.offer.demo} target="_blank" rel="noopener">実際のデモを開く<Out /><span className="sr-only">（新しいタブで開きます）</span></a>}
         </div>
@@ -60,16 +61,10 @@ export function ScreenPanel({ job, screen, onScreen, onClose }: Props) {
 
 const Out = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5h6.5V10M12.2 3.8 4 12" /></svg>;
 
-/** 縁の目盛り。左の並びの行の間隔（JobRail の STEP）を 5 つに分け、行の高さだけ長くする。0 は画面の高さの真ん中 */
-const TICK = 11.12, FIRST_ROW = -271;
-const ticks = (long: boolean) => Array.from({ length: 140 }, (_, i) => i - 60).filter((k) => (k % 5 === 0) === long).map((k) => `M0 ${(FIRST_ROW + k * TICK).toFixed(2)}H${long ? 9 : 4}`).join('');
-const SMALL = ticks(false), LONG = ticks(true);
-
-/** 盤の厚み: 側面・奥の面の稜線・縁の光・目盛り */
+/** 盤の厚み: 手前の面と、左の側面 */
 const Slab = () => (
   <div className="dxm-slab" aria-hidden="true">
-    <i className="dxm-slab__side" /><i className="dxm-slab__face" /><i className="dxm-slab__back" /><i className="dxm-slab__rim" />
-    <div className="dxm-slab__scale"><svg viewBox="0 -700 12 1400"><path d={SMALL} /><path d={LONG} /></svg></div>
+    <i className="dxm-slab__side" /><i className="dxm-slab__face" />
   </div>
 );
 
@@ -79,37 +74,57 @@ function Body({ info: { body } }: { info: ScreenInfo }) {
   return <Built />;
 }
 
+/** 「210〜300万円」の、単位の前の数だけを大きく出す */
+function Amount({ children: text }: { children: string }) {
+  const at = text.search(/[^\d.〜～]+$/);
+  return at > 0 ? <><b>{text.slice(0, at)}</b>{text.slice(at)}</> : <>{text}</>;
+}
+
 function Offer({ price, monthly, period }: NonNullable<ScreenInfo['offer']>) {
   if (!monthly) return <section><h3>費用の目安</h3><p className="nw">{price}</p></section>;
   return (
     <section>
       <h3>費用と期間の目安</h3>
       <dl>
-        <dt>初期</dt><dd>{price}</dd>
-        <dt>月額</dt><dd>{monthly}<small>（税別）</small></dd>
-        <dt>期間</dt><dd>{period}</dd>
+        <div><dt>初期</dt><dd><Amount>{price}</Amount></dd></div>
+        <div><dt>月額</dt><dd><Amount>{monthly}</Amount></dd></div>
+        <div><dt>期間</dt><dd><Amount>{period!}</Amount></dd></div>
       </dl>
-      <small>範囲によって変わります</small>
+      <p className="dxm-facts__note">税別。範囲によって変わります</p>
     </section>
   );
 }
 
-/** 参考にした事例。自社の実績と読み違えないように、見出しと公開元の名前で「他社の公開事例」と分かるようにする */
+const Chevron = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 6.2 8 10.8l4.6-4.6" /></svg>;
+
+/** 参考にした他社の公開事例。1 行のボタンに畳み、押すと全件の板が開く。
+    自社の実績と読み違えないように、板の頭に断りを置く */
 function Sources({ list }: { list: readonly Source[] }) {
   const [open, setOpen] = useState(false);
-  const [first] = list;
-  /** short: 公開元の（ ）の中の補足を省く。補足まで読める全部の一覧は、「ほかN件」で開く */
-  const item = (s: Source, short: boolean) => (
-    <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" title={`${s.publisher}「${s.title}」`}>
-      <span><b>{short ? s.publisher.replace(/（.*）$/, '') : s.publisher}</b><span>「{s.title}」</span></span><Out /><span className="sr-only">（新しいタブで開きます）</span>
-    </a>
-  );
+  const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
+  const shut = useCallback(() => { setOpen(false); button.current?.focus(); }, []);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) shut(); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open, shut]);
   return (
-    <section className="dxm-sources" onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}>
-      <h3>参考にした他社の事例</h3>
-      {item(first, true)}
-      {list.length > 1 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '閉じる' : `ほか${list.length - 1}件`}</button>}
-      {open && <div>{list.map((s) => item(s, false))}</div>}
-    </section>
+    // Esc は板だけを閉じる（盤は閉じない）
+    <div className="dxm-sources" ref={box} onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); shut(); } }}>
+      <button ref={button} type="button" aria-expanded={open} onClick={() => (open ? shut() : setOpen(true))}>参考にした公開事例<Chevron /></button>
+      {open && (
+        <div className="dxm-sources__list">
+          <p>他社が公開した事例です。当社の実績ではありません</p>
+          <ul>
+            {list.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer"><span><b>{s.publisher}</b><span>「{s.title}」</span></span><Out /><span className="sr-only">（新しいタブで開きます）</span></a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

@@ -525,7 +525,8 @@ html.motion .mk-sensor__alert { animation: mk-pop .35s var(--ease-out); }
 .mk-timeline li[data-new]::after { border-color: var(--mk-on); background: var(--mk-on); box-shadow: 0 0 0 4px var(--mk-on-mid); }
 .mk-timeline div[data-hit] :is(b, .mk-edit > span) { color: var(--mk-on-ink); }
 html.motion .mk-timeline li[data-new] { animation: mk-stack .7s var(--ease-out); }
-@keyframes mk-stack { from { opacity: 0; transform: translateY(-2.5em); } 40% { opacity: 1; } }
+/* 加わる記録はデータの最後（一番下）なので、下から上がってくる */
+@keyframes mk-stack { from { opacity: 0; transform: translateY(2.5em); } 40% { opacity: 1; } }
 
 /* ---- スマホ（一覧の版）: 高さは自由。表は 1 件ずつの札にする ---- */
 @media (max-width: 900px) {
