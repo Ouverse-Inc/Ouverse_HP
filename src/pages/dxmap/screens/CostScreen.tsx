@@ -3,9 +3,9 @@ import { GoButton, ScreenFrame, num, pct } from './ScreenFrame';
 
 /** 金額は万円。used: 使った原価 / rest: これからの見込み。最終の見込み = used + rest */
 interface Row { name: string; budget: number; used: number; rest: number }
-/** progress: 工事の進み（%） / price: 請負金額 / budget: 実行予算 */
+/** progress: 工事の進み（%）。A現場は、工程表（ScheduleScreen）の進みを日数で重み付けした平均 / price: 請負金額 / budget: 実行予算 */
 const SITES: (Row & { progress: number; price: number })[] = [
-  { name: 'A現場 外壁の改修', progress: 42, price: 1860, budget: 1488, used: 742, rest: 738 },
+  { name: 'A現場 外壁の改修', progress: 49, price: 1860, budget: 1488, used: 742, rest: 738 },
   { name: 'B商店 店舗の改装', progress: 86, price: 920, budget: 745, used: 610, rest: 128 },
   { name: 'C倉庫 新築', progress: 61, price: 8640, budget: 7430, used: 4915, rest: 2560 },
   { name: 'D工場 床の補修', progress: 100, price: 640, budget: 512, used: 505, rest: 0 },
@@ -41,7 +41,7 @@ export function CostScreen() {
   const sites = enter(SITES, SITE, entered).map((r) => ({ ...r, profit: r.price - r.used - r.rest })), detail = enter(DETAIL, ITEM, entered);
   const price = sites.reduce((a, r) => a + r.price, 0), profit = sites.reduce((a, r) => a + r.profit, 0), total = { budget: sum(sites, 'budget'), used: sum(sites, 'used'), rest: sum(sites, 'rest') };
   return (
-    <ScreenFrame title="現場ごとの原価" meta={<><span>3/31時点</span><span>単位は万円</span></>}>
+    <ScreenFrame title="現場ごとの原価" meta={<><span>3/11時点</span><span>単位は万円</span></>}>
       <div className="cost">
         <table className="scr-table cost__table">
           <thead><tr><th>現場</th><th className="num">工事の進み</th><th className="num">請負金額</th><th className="num">実行予算</th><th className="num">使った原価</th><th className="num">これから</th><th>予算に対する最終の見込み</th><th className="num">見込み利益</th><th className="num">利益率</th></tr></thead>

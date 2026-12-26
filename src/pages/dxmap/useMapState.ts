@@ -73,4 +73,4 @@ export function useMapState() {
   };
 }
 /** 触れたときに先に読んでおく。押してから待たせない */
-export const prefetchIndustry = (index: number) => { const { id } = INDUSTRIES[index]; if (hasContent(id)) loadContent(id, index).catch(() => { /* 押したときにもう一度読む */ }); };
+export const prefetchIndustry = (index: number) => { const { id } = INDUSTRIES[index]; return hasContent(id) ? loadContent(id, index) : null; };

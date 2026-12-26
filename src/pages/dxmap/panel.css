@@ -16,6 +16,15 @@
 .dxm-panel .dxm-facts > :nth-child(3) { --p: var(--foot-2); }
 .dxm-panel > .dxm-screen { height: 100%; }
 
+/* 盤の中の文字の段（14・15・16・18px。設計の --t14 など） */
+.dxm-screen {
+  --t-td: 400 max(12.5px, 4px + 10 * var(--u))/1.45 var(--jp);
+  --t-btn: 500 calc(4px + 11 * var(--u))/1 var(--jp);
+  --t-row: 400 calc(4px + 11 * var(--u))/1 var(--jp);
+  --t-name: 500 calc(4px + 12 * var(--u))/1.3 var(--jp);
+  --t-body: 500 calc(4px + 12 * var(--u))/1.6 var(--jp);
+  --t-cardh: 600 calc(4px + 14 * var(--u))/1.35 var(--jp);
+}
 .dxm-screen { position: relative; display: flex; flex-direction: column; padding: 0 calc(var(--u) * 22) calc(var(--u) * 24) calc(var(--u) * 28); color: var(--white); text-autospace: normal; }
 .dxm-screen > .scr { flex: 1; }
 /* 盤の中の数字と英字は、広い書体で出す（文字の段は和文の書体が先なので、ここで順を替える）。引用は、手書きや FAX の書体を使う */
@@ -53,7 +62,7 @@
 .dxm-facts section:nth-child(3) p { letter-spacing: 0; white-space: nowrap; }
 .dxm-facts dl { display: grid; gap: calc(var(--u) * 3) 0; }
 .dxm-facts dl > div { display: flex; align-items: baseline; font: var(--t-row); line-height: 1.3; white-space: nowrap; }
-.dxm-facts dt { width: calc(var(--u) * 42); color: var(--sub); font-size: max(12px, 5px + 9 * var(--u)); }
+.dxm-facts dt { width: calc(var(--u) * 42); color: var(--sub); font-size: max(12.5px, 4px + 10 * var(--u)); }
 .dxm-facts dd { color: #fff; font-feature-settings: "palt"; }
 .dxm-facts dd b { margin-right: .12em; font-size: calc(4px + 16 * var(--u)); font-weight: 500; font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; }
 .dxm-facts p.dxm-facts__note { margin-top: calc(var(--u) * 4); color: var(--sub); font: var(--t-note); line-height: 1.4; letter-spacing: 0; white-space: nowrap; }

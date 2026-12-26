@@ -4,10 +4,11 @@
 
 import * as THREE from 'three';
 import { createArc } from './arc';
+import { Ferry } from './ferry';
 import { Field, TextMask, WAVES, type Box, type Wave } from './field';
 import { buildMechanism } from './mechanism';
 import { createMetals } from './metals';
-import { Holder, createLoader, type Model } from './models';
+import { Holder, createLoader } from './models';
 import { buildOrrery, type Halo } from './orrery';
 import { Pace } from './pace';
 import { DARK_RADIUS, JOB_STRETCH, ORBITS, PLACES, STRETCH, jobPlace, standing, type JobPlace } from './placement';
@@ -62,6 +63,10 @@ export interface Engine {
   setView(view: EngineView): void;
   /** 画面の例の無い業務を押したときの手ごたえ */
   knockJob(index: number): void;
+  /** 業務の名前が替わった。大きさを測り直す */
+  relabel(): void;
+  /** 触れた業種の模型を、押す前に読んで GPU まで送っておく */
+  prepare(industry: number, jobs: readonly (string | null)[]): void;
   /** 一覧や名前で触れているもの（-1 で消す）。keyboard: キーボードで選んでいる（球にも枠を出す） */
   highlight(index: number, keyboard?: boolean): void;
   /** 一覧や名前を押している間のへこみ */
@@ -110,7 +115,7 @@ export function createEngine(o: EngineOptions): Engine | null {
   const scene = new THREE.Scene(), camera = newCamera(), studio = setUpStudio(renderer, scene), metals = createMetals(), field = new Field(), u = field.uniforms, texts = new TextMask(u);
   camera.layers.enable(LAYER.models);
   const { world, ...plate } = buildPlate(renderer, scene, field);
-  const orrery = buildOrrery(scene, world, metals, u, JOB_STRETCH), arc = createArc(scene, metals, u), balls = createBalls(world, camera, metals, u, orrery.sunInGlass), post = new Post(renderer), loader = createLoader(abort.signal);
+  const orrery = buildOrrery(scene, world, metals, u, JOB_STRETCH), arc = createArc(scene, metals, u), balls = createBalls(world, camera, metals, u, orrery.sunInGlass), post = new Post(renderer), loader = createLoader(abort.signal), ferry = new Ferry(renderer);
 
   const newNode = (label: HTMLElement): Node => ({ label, holder: new Holder(world), press: new Track(1), hover: new Track(), name: new Track(), x: 0, y: -9, z: 0, r: 0, shown: false, at: { x: 0, y: 0, r: 0 } });
   const planets: Planet[] = o.industries.map((def, index) => {
@@ -160,6 +165,16 @@ export function createEngine(o: EngineOptions): Engine | null {
     const { x, z, label } = j.place, ball = see(c, s, x, standing(j.radius), z, j.radius), below = label === 'below';
     return { ...(below ? see(c, s, x, 0, z + j.radius * 0.35) : ball), r: below ? 0 : ball.r, at: label, gap: JOB_GAP[label] * unit };
   };
+  /* 大きさを測るのは、次のコマの頭。押した瞬間に測ると、画面の組み直しがそのコマに割り込んで、動き出しが引っかかる */
+  let toMeasure: { frame: number; run(): void }[] = [], frames = 0;
+  const measureSoon = (run: () => void) => { if (calm || !begun) run(); else toMeasure.push({ frame: frames + 1, run }); };
+  function measureNow() {
+    frames++;
+    if (!toMeasure.length || toMeasure[0].frame >= frames) return;
+    const due = toMeasure;
+    toMeasure = [];
+    for (const m of due) m.run();
+  }
   let fixed: Box[] = [];
   /** 見出しと一覧の四角。中身が変わるたびに測る */
   function measureFixed() {
@@ -395,8 +410,12 @@ export function createEngine(o: EngineOptions): Engine | null {
   }
   /** 棒の根元（選んだ業務の名前の右）と高さ */
   function rodTo(t: number, by?: Bounce) {
-    const name = o.side.querySelector('[aria-current] span'), y = jobs[chosen].row.to, x = name ? name.getBoundingClientRect().right - stage.getBoundingClientRect().left + 10 * unit : 300 * unit;
-    for (const [tr, to] of [[T.rodX, x], [T.rodY, y]] as const) if (by) go(tr, to, t, by); else tr.free(t).set(to, t);
+    const y = jobs[chosen].row.to;
+    if (by) go(T.rodY, y, t, by); else T.rodY.free(t).set(y, t);
+    measureSoon(() => {
+      const name = o.side.querySelector('[aria-current] span'), x = name ? name.getBoundingClientRect().right - stage.getBoundingClientRect().left + 10 * unit : 300 * unit;
+      if (by) go(T.rodX, x, t, by); else T.rodX.free(t).set(x, t);
+    });
   }
   /** 次の業務へ。盤は動かさず、棒と留め具が弧に沿って滑り、中身だけが替わる */
   function swap(i: number, t: number) {
@@ -527,11 +546,13 @@ export function createEngine(o: EngineOptions): Engine | null {
 
   /* ---- 時刻 t の姿 ---- */
   let shotNow: Shot = sky;
+  /** これより薄い名前は出さない（大きさも測らない） */
+  const SEEN = 0.02, NOWHERE: Box = [0, 0, 0, 0];
   const styled = new Map<HTMLElement, Record<string, string>>();
   /** 変わったときだけ書く */
   const css = (el: HTMLElement, key: string, value: string) => { let m = styled.get(el); if (!m) styled.set(el, m = {}); if (m[key] === value) return; m[key] = value; el.style.setProperty(key, value); };
   const showLabel = (el: HTMLElement, b: Box, opacity: number, scale = 1) => {
-    const on = opacity > 0.02;
+    const on = opacity > SEEN;
     css(el, 'visibility', on ? 'visible' : 'hidden');
     css(el, 'pointer-events', opacity > 0.4 ? 'auto' : 'none');
     if (!on) return;
@@ -661,7 +682,9 @@ export function createEngine(o: EngineOptions): Engine | null {
         balls.post(place.x, place.z, 0.02 + sunk, Math.max(0, (a > 0.02 ? stem : Math.min(stem + full * 0.1, y - bob - r * 0.9)) - 0.02) * clamp(cart), 0.03);
         if (j.kind === 'common' && j.index >= firstCommon + 2) balls.seat(place.x, mix(-0.05, 0, cart), place.z, full * 0.9);
       }
-      const show = j.name.at(t), b0 = boxOf(sizeOf(j.label), jobSpot(j, camera, shotNow)), drop = (1 - show) * ENTER.nameUp * unit, b: Box = [b0[0], b0[1] + drop, b0[2], b0[3] + drop];
+      const show = j.name.at(t);
+      if (show <= SEEN) { showLabel(j.label, NOWHERE, 0); continue; }
+      const b0 = boxOf(sizeOf(j.label), jobSpot(j, camera, shotNow)), drop = (1 - show) * ENTER.nameUp * unit, b: Box = [b0[0], b0[1] + drop, b0[2], b0[3] + drop];
       showLabel(j.label, b, show * mix(1, 0.62, anyJob * (1 - hot)));
       texts.add(b, show);
     }
@@ -751,6 +774,8 @@ export function createEngine(o: EngineOptions): Engine | null {
     const ms = last ? q - last : 16;
     last = q;
     now += Math.min(50, ms);
+    measureNow();
+    ferry.work();
     while (queue.length && queue[0].at <= now) queue.shift()!.run(now);
     if (!calm && !paused && view.at !== 'screen' && now - Math.max(lastAct, lastPulse, lastTouch) > IDLE.pulse[0]) { lastPulse = now; tap({ x: 0, z: 0 }, now, IDLE.pulse[1]); }
     if (now >= hiddenAt) findHidden();
@@ -784,18 +809,20 @@ export function createEngine(o: EngineOptions): Engine | null {
   }, listen);
 
   /* ---- 模型 ---- */
-  const compile = (what: THREE.Object3D) => { renderer.setRenderTarget(post.scene); const done = renderer.compileAsync(what, camera, scene); renderer.setRenderTarget(null); return done; };
-  async function dress(n: Node, model: Model) { n.holder.dress(model); if (begun) await compile(model.root); }
+  /** 模型を読んで球に入れる。描き始めた後は、コマごとに少しずつ */
+  async function fit(n: Node, url: string, still: () => boolean) {
+    const model = await loader.load(url), put = () => { if (disposed || !still()) return; n.holder.set(model); pace.wake(); };
+    if (begun) ferry.add(model.root, put); else put();
+  }
   /** 業種に入るとき、細かい模型に差し替える */
   function refine(p: Planet) {
     if (p.fine || !p.def.fine) return;
     p.fine = true;
-    loader.load(p.def.fine).then(async (m) => { await dress(p, m); if (!disposed) { p.holder.set(m); pace.wake(); } }).catch(() => { p.fine = false; });
+    fit(p, p.def.fine, () => true).catch(() => { p.fine = false; });
   }
   let furnished: readonly (string | null)[] | null = null;
   /** 業種に合わせて、業務の球の中身を入れ替える */
   function furnish(urls: readonly (string | null)[]) {
-    for (const j of jobs) sizes.delete(j.label);
     if (furnished === urls) return;
     furnished = urls;
     jobs.forEach((j, i) => {
@@ -803,7 +830,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       j.dark = url === null;
       j.radius = j.dark ? DARK_RADIUS : j.place.radius;
       j.holder.set(null);
-      if (url) loader.load(url).then(async (m) => { await dress(j, m); if (disposed || furnished !== urls) return; j.holder.set(m); pace.wake(); lastTouch = now; }).catch(() => { /* 模型が無くても、球と名前で使える */ });
+      if (url) fit(j, url, () => furnished === urls).catch(() => { /* 模型が無くても、球と名前で使える */ });
     });
   }
   let begun = false;
@@ -814,12 +841,16 @@ export function createEngine(o: EngineOptions): Engine | null {
     resize();
     pose(now);
     // 最初のコマで止まらないよう、全部の材質を先に組む
-    const all: [THREE.Object3D, boolean][] = [];
+    const all: [THREE.Object3D, boolean][] = [], primed = [...planets, ...jobs].map((n) => n.holder.prime());
     scene.traverse((x) => { all.push([x, x.visible]); x.visible = true; });
-    await compile(scene);
+    renderer.setRenderTarget(post.scene);
+    const built = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await built;
     if (disposed) return;
     render(true, true);
     for (const [x, was] of all) x.visible = was;
+    for (const undo of primed) undo();
     pose(now);
     pace.pick();
     // 描く準備が GPU で終わるまで見せない（長くて 3 秒）
@@ -835,12 +866,8 @@ export function createEngine(o: EngineOptions): Engine | null {
   T.fixed.set(1, 0);
   Promise.all(planets.map(async (p) => {
     // 1 体が読めなくても、ほかの惑星と文字は出す
-    const model = await loader.load(p.def.model).catch(() => null);
-    if (disposed) return;
-    o.onProgress();
-    if (!model) return;
-    await dress(p, model);
-    if (!disposed && !p.fine) { p.holder.set(model); pace.wake(); }
+    await fit(p, p.def.model, () => !p.fine).catch(() => { /* 球だけを出す */ });
+    if (!disposed) o.onProgress();
   })).then(start);
 
   const observer = new ResizeObserver(resize);
@@ -880,8 +907,17 @@ export function createEngine(o: EngineOptions): Engine | null {
         else if (prev.industry !== next.industry) { if (prev.at === 'screen') close(now); swapIndustry(target, next.jobs, now); }
         if (next.at === 'screen') { if (prev.at === 'screen') swap(next.job, now); else open(next.job, now); } else if (prev.at === 'screen' && prev.industry === next.industry) close(now);
       }
-      if (prev.at !== next.at || next.at !== 'screen') { measureFixed(); T.fixed.free(now).set(0, now).ease(1, now + 60 * K, 200 * K); }
+      if (prev.at !== next.at || next.at !== 'screen') { measureSoon(measureFixed); T.fixed.free(now).set(0, now).ease(1, now + 60 * K, 200 * K); }
       flow(now, next.at === 'screen' ? 300 : undefined);
+    },
+    prepare(i, urls) {
+      if (!begun) return;
+      for (const url of [planets[i].def.fine, ...urls]) if (url) loader.load(url).then(({ root }) => ferry.add(root)).catch(() => { /* 入るときにもう一度読む */ });
+    },
+    relabel() {
+      for (const j of jobs) sizes.delete(j.label);
+      measureSoon(() => { for (const j of jobs) sizeOf(j.label); });
+      pace.wake();
     },
     knockJob(i) { pop(i); act(now); if (view.at !== 'screen') tap(jobs[i].place, now, TAP.closed); },
     highlight(i, keyboard = false) { ringed = keyboard ? i : -1; if (i === listed) return; listed = i; light(); },
@@ -903,7 +939,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       loader.dispose();
       // three.js が全体で共有する DFG LUT を手放す（理由は stage.ts の dispose と同じ。残すと前のレンダラーがメモリに残る）
       (renderer.properties.get(metals.gold) as { uniforms?: { dfgLUT?: { value: THREE.Texture | null } } }).uniforms?.dfgLUT?.value?.dispose();
-      for (const x of [plate, texts, post, studio]) x.dispose();
+      for (const x of [plate, texts, post, studio, ferry]) x.dispose();
       renderer.dispose();
       if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
       canvas.remove();

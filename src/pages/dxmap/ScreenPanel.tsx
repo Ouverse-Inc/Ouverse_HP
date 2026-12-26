@@ -51,8 +51,8 @@ export function ScreenPanel({ job, screen, onScreen, onClose }: Props) {
         {info.offer && <Offer {...info.offer} />}
         <div className="dxm-facts__go">
           {!info.offer && !!info.sources?.length && <Sources key={info.id} list={info.sources} />}
-          <ConsultLink what="job" />
           {info.offer?.demo && <a className="dxm-line" href={info.offer.demo} target="_blank" rel="noopener">実際のデモを開く<Out /><span className="sr-only">（新しいタブで開きます）</span></a>}
+          <ConsultLink what="job" />
         </div>
       </footer>
     </div>
@@ -74,14 +74,14 @@ function Body({ info: { body } }: { info: ScreenInfo }) {
   return <Built />;
 }
 
-/** 「210〜300万円」の、単位の前の数だけを大きく出す */
+/** 「210〜300万円」「1枠2年で50万円」の、単位の前の数だけを大きく出す */
 function Amount({ children: text }: { children: string }) {
-  const at = text.search(/[^\d.〜～]+$/);
-  return at > 0 ? <><b>{text.slice(0, at)}</b>{text.slice(at)}</> : <>{text}</>;
+  const [, lead, value, unit] = text.match(/^(.*?)([\d.〜～]+)([^\d.〜～]+)$/) ?? [];
+  return value ? <>{lead}<b>{value}</b>{unit}</> : <>{text}</>;
 }
 
 function Offer({ price, monthly, period }: NonNullable<ScreenInfo['offer']>) {
-  if (!monthly) return <section><h3>費用の目安</h3><p className="nw">{price}</p></section>;
+  if (!monthly) return <section><h3>費用の目安</h3><dl><div><dd><Amount>{price}</Amount></dd></div></dl></section>;
   return (
     <section>
       <h3>費用と期間の目安</h3>

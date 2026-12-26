@@ -60,8 +60,22 @@ export class Holder {
     this.group.visible = false;
     world.add(this.group);
   }
-  /** 材質を付ける。シェーダーの用意は、このあとに行う */
-  dress({ root }: Model) {
+  /** 3 種の材質を組んでおくための、小さな三角。読み込みの最後に 1 回だけ描き、外す */
+  prime(): () => void {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.001, 0, 0, 0, 0.001, 0], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)).setAttribute('color', new THREE.Uint8BufferAttribute(new Uint8Array(12), 4, true));
+    const bits = KINDS.map((kind) => { const m = new THREE.Mesh(g, this.materials[kind]); m.layers.set(LAYER.models); m.castShadow = kind === 'solid'; m.receiveShadow = true; m.frustumCulled = false; return m; }), was = this.group.visible;
+    this.group.visible = true;
+    this.group.add(...bits);
+    return () => { this.group.remove(...bits); this.group.visible = was; g.dispose(); };
+  }
+  /** 中身を替える。model の写しを作り、この球の材質を付ける */
+  set(model: Model | null) {
+    this.turn.clear();
+    this.solids.length = 0;
+    this.crane = null;
+    if (!model) return;
+    const root = model.root.clone();
     root.traverse((o) => {
       o.layers.set(LAYER.models);
       if (!(o instanceof THREE.Mesh)) return;
@@ -70,18 +84,13 @@ export class Holder {
       o.renderOrder = ORDER[kind];
       o.castShadow = kind === 'solid';
       o.receiveShadow = true;
+      if (kind === 'solid') this.solids.push(o);
     });
-  }
-  set(model: Model | null) {
-    this.turn.clear();
-    this.solids.length = 0;
-    this.crane = model?.root.getObjectByName('crane') ?? null;
-    if (!model) return;
+    this.crane = root.getObjectByName('crane') ?? null;
     this.sink = model.fit.sink;
     this.turn.scale.setScalar(model.fit.scale);
     this.turn.position.y = -this.sink;
-    this.turn.add(model.root);
-    model.root.traverse((o) => { if (o instanceof THREE.Mesh && o.material === this.materials.solid) this.solids.push(o); });
+    this.turn.add(root);
     this.casting = true;
   }
   put(x: number, y: number, z: number, radius: number, turn: number, craneTurn: number, light: number, cast: boolean) {
@@ -98,7 +107,7 @@ export class Holder {
   dispose() { for (const m of Object.values(this.materials)) m.dispose(); }
 }
 
-/** 模型を読む。同じ模型を何度も使えるように、読んだ物を覚えておき、写しを渡す */
+/** 模型を読む。同じ模型を何度も使えるように、読んだ物を覚えておく */
 export function createLoader(signal: AbortSignal) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new Map<string, Promise<Model>>();
   async function read(url: string): Promise<Model> {
@@ -114,11 +123,11 @@ export function createLoader(signal: AbortSignal) {
     return { root: scene, fit: fit ?? { scale: 0.6, sink: 0.42 } };
   }
   return {
-    async load(url: string): Promise<Model> {
+    /** 読んだ元の物。描くのは、Holder が作る写し */
+    load(url: string): Promise<Model> {
       let model = cache.get(url);
       if (!model) { model = read(url); cache.set(url, model); model.catch(() => cache.delete(url)); }
-      const { root, fit } = await model;
-      return { root: root.clone(), fit };
+      return model;
     },
     /** 読んだ形を捨てる */
     dispose() { for (const m of cache.values()) m.then(({ root }) => root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }), () => { /* 読めなかった物 */ }); },

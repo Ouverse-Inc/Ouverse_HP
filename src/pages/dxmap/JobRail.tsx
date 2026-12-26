@@ -35,7 +35,7 @@ export function JobRail({ jobs, current, open, active, nav, onPick, onMap, onPoi
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const ul = list.current, li = ul?.children[on] as HTMLElement | undefined;
-    if (ul && li) ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2;
+    if (ul && li && matchMedia('(max-width: 1199px)').matches) ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2;
   }, [on]);
   return (
     <nav className="dxm-jobs" aria-label="業務の一覧" ref={nav}>

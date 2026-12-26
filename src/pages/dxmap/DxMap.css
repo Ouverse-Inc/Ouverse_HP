@@ -7,7 +7,6 @@ html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
 :where(.dxm) :is(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; }
 :where(.dxm) ul { list-style: none; }
 .dxm :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.dxm-screen :focus-visible { outline-color: var(--cobalt); }
 .dxm:focus, .dxm-panel:focus { outline: none; }
 
 .dxm-btn { min-height: 44px; padding: 0 1.2em; border: 1px solid var(--edge); border-radius: var(--r-pill); background: rgba(10, 24, 46, .72); font-weight: 500; white-space: nowrap; }

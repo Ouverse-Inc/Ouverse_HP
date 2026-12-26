@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KeyboardEventOf } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KeyboardEventOf } from 'react';
 import { Link } from 'react-router-dom';
 import { CONTACT_PAGE_PATH } from '../../components/layout/nav';
 import { Logo } from '../../components/ui/Logo';
@@ -11,7 +11,7 @@ import { JobRail } from './JobRail';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { ScreenPanel } from './ScreenPanel';
 import { createSound, type Sound } from './sound';
-import { prefetchIndustry, useMapState } from './useMapState';
+import { prefetchIndustry, useMapState, type View } from './useMapState';
 
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
@@ -48,6 +48,9 @@ function JobLabel({ job, step }: { job: Job; /** 流れの何番目か。流れ�
   );
 }
 
+/** 業務の球に入れる模型。画面の無い業務は null */
+const modelsOf = (jobs: readonly Job[]) => jobs.map((j) => (j.screens.length ? jobModel(j.screens[0].model) : null));
+
 function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICONS; label: string; pressed: boolean; onClick(): void }) {
   return (
     <button type="button" className="dxm-round" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
@@ -61,8 +64,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const { view, notice, pickIndustry, pickJob, pickScreen, back, hush } = useMapState();
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  /** 触れている業種か業務（球・名前・一覧のどれでも） */
-  const [active, setActive] = useState(-1);
+  /** 触れている業種か業務（球・名前・一覧のどれでも）。場所が変われば、触れていないことにする */
+  const [touch, setTouch] = useState<{ at: View['at']; i: number }>({ at: 'sky', i: -1 });
+  const active = touch.at === view.at ? touch.i : -1;
   const [pressed, setPressed] = useState(-1);
   const [paused, setPaused] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
@@ -91,7 +95,10 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     if (!jobs?.[i].screens.length) engine.current?.knockJob(i);
     pickJob(i);
   }, [jobs, pickJob]);
-  const point = useCallback((i: number, keyboard = false) => { setActive(i); engine.current?.highlight(i, keyboard); }, []);
+  const place = useRef(view.at);
+  useLayoutEffect(() => { place.current = view.at; }, [view.at]);
+  const setActive = useCallback((i: number) => { const at = place.current; setTouch((was) => ((was.at === at ? was.i : -1) === i ? was : { at, i })); }, []);
+  const point = useCallback((i: number, keyboard = false) => { setActive(i); engine.current?.highlight(i, keyboard); }, [setActive]);
   const press = useCallback((i: number, down: boolean) => { setPressed(down ? i : -1); engine.current?.press(i, down); }, []);
   /** 一覧: 上下で前後の業種、左右で隣の列 */
   const onRailKey = (e: KeyboardEventOf<HTMLElement>, i: number) => {
@@ -107,7 +114,11 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const fading = at === 'screen' && loaded && page.open && page.view?.content === view.content && page.view.job !== view.job;
   if (at === 'screen' ? page.view !== view && !fading : page.open) setPage({ view: at === 'screen' ? view : page.view, open: at === 'screen' });
   const turnPage = () => { if (view.at === 'screen') setPage({ view, open: true }); };
-  useEffect(() => { if (at === 'sky' && active >= 0) prefetchIndustry(active); }, [at, active]);
+  /* 盤の中身は細切れに描く（見え始めるのは開いて 160ms 後）。業務を替えるときは、前の中身が消えている間にすぐ入れ替える */
+  const late = useDeferredValue(page), shown = late.open && page.open ? page : late;
+  /** 触れた業種の業務の一覧と模型を、押す前に用意しておく */
+  const prepare = useCallback((i: number) => { prefetchIndustry(i)?.then(({ jobs }) => engine.current?.prepare(i, modelsOf(jobs)), () => { /* 押したときにもう一度読む */ }); }, []);
+  useEffect(() => { if (at === 'sky' && active >= 0) prepare(active); }, [at, active, prepare]);
   // 業務の札が画面からはみ出すときは、内側へ寄せる
   useLayoutEffect(() => {
     const tip = at === 'industry' && active >= 0 ? jobLabels.current[active]?.querySelector<HTMLElement>('.dxm-tip') : null;
@@ -161,13 +172,16 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     };
   }, [prefersStill]);
 
-  const models = useMemo(() => jobs?.map((j) => (j.screens.length ? jobModel(j.screens[0].model) : null)), [jobs]);
+  const models = useMemo(() => jobs && modelsOf(jobs), [jobs]);
   const industry = content?.index ?? -1;
   // 見出しの出し入れ（CSS）と同じコマで始める
   useLayoutEffect(() => {
     if (!loaded) return;
     engine.current?.setView(!models ? { at: 'sky' } : job >= 0 ? { at: 'screen', industry, jobs: models, job } : { at: 'industry', industry, jobs: models });
   }, [loaded, industry, models, job]);
+  /* 業務の名前は、出てくるのが 200ms 後なので、押したコマでは組まない */
+  const named = useDeferredValue(jobs);
+  useLayoutEffect(() => { engine.current?.relabel(); }, [loaded, named]);
   useEffect(() => { engine.current?.setPaused(paused); }, [loaded, paused]);
 
   // フォーカスは、開いた所へ移し、戻ったら元の所へ返す。相手が見えて受け取れるようになるまで待つ
@@ -184,7 +198,8 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       el?.focus({ preventScroll: true });
       if (document.activeElement !== el && [from, document.body].includes(document.activeElement)) frame = requestAnimationFrame(wait);
     };
-    wait();
+    // 押したコマでは動かさない（フォーカスを移すと、画面の組み直しが割り込む）
+    frame = requestAnimationFrame(wait);
     return () => cancelAnimationFrame(frame);
   }, [view.at, job, industry]);
 
@@ -246,7 +261,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
             onPointerDown={() => press(i, true)} onPointerUp={() => press(i, false)}><i>{numberOf(i)}</i><span>{d.name}</span></button>
         ))}
         {JOB_KINDS.map((kind, i) => {
-          const d = jobs?.[i];
+          const d = named?.[i];
           return (
             <button key={i} ref={(el) => { jobLabels.current[i] = el; }} type="button" className="dxm-label dxm-job" data-kind={kind} data-at={JOB_SIDE[i]} data-lit={d?.screens.length ? '' : undefined} data-hot={(at === 'industry' && active === i) || undefined}
               onClick={() => chooseJob(i)} onPointerEnter={() => point(i)} onPointerLeave={() => point(-1)}
@@ -258,9 +273,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       </div>
 
       <section className="dxm-panel" ref={panelRef} tabIndex={-1} aria-label={jobs && job >= 0 ? `${jobs[job].name}の画面の例` : undefined}>
-        {page.view && <ScreenPanel job={page.view.content.jobs[page.view.job]} screen={page.view.screen} onScreen={pickScreen} onClose={back} />}
+        {shown.view && <ScreenPanel job={shown.view.content.jobs[shown.view.job]} screen={shown.view.screen} onScreen={pickScreen} onClose={back} />}
       </section>
-      <JobRail nav={sideRef} jobs={jobs} current={at === 'screen' ? view.job : page.view?.job ?? 0} open={at === 'screen'} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
+      <JobRail nav={sideRef} jobs={named} current={at === 'screen' ? view.job : page.view?.job ?? 0} open={at === 'screen'} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
 
       {/* 24 業種の目盛り。入口の一覧を 1 行に畳んだもので、ほかの業種へ直接移れる */}
       <nav className="dxm-scale dxm-io" data-in="industry" aria-label="ほかの業種">
@@ -270,7 +285,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
               <h2>{g}</h2>
               {INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
                 const i = k * PER_GROUP + j;
-                return <button key={d.id} type="button" aria-current={i === last?.index || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prefetchIndustry(i)}>{numberOf(i)}<span>{d.name}</span></button>;
+                return <button key={d.id} type="button" aria-current={i === last?.index || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prepare(i)}>{numberOf(i)}<span>{d.name}</span></button>;
               })}
             </section>
           ))}

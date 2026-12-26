@@ -23,7 +23,6 @@ const balls = createBalls(world, camera, createMetals(), createUniforms(), { val
 
 async function planet(url: string) {
   const model = await loader.load(url), holder = new Holder(world);
-  holder.dress(model);
   holder.set(model);
   return holder;
 }
