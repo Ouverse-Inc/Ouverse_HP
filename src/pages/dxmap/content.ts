@@ -12,10 +12,10 @@ export interface ScreenInfo {
   change: readonly string[];
   users: string;
   /** 専用に作った画面（建設の 6 つ）だけが持つ */
-  offer?: { /** 開発実績あり */ built: boolean; price: string; /** 費用に添える 2 つ目の文 */ monthly?: string; period?: string; /** 先方の名前が出ないことを確かめた、実際のデモ */ demo?: string };
+  offer?: { /** 開発実績あり */ built: boolean; /** 初期の費用。monthly が無いときは、これだけを出す */ price: string; /** 月額（税別） */ monthly?: string; period?: string; /** 先方の名前が出ないことを確かめた、実際のデモ */ demo?: string };
   sources?: readonly Source[];
   /** 業務の球に入れる模型 */
-  model: MockKind | 'sales' | 'cost' | 'billing';
+  model: MockKind | 'site' | 'sales' | 'cost' | 'billing';
   body: { built: BuiltId } | { mock: CaseScreen };
 }
 
