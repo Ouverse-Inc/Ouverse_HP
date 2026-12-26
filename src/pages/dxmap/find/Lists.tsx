@@ -169,7 +169,7 @@ function None({ text, onSearch }: Pick<Props, 'onSearch'> & { text: string }) {
 function Mine({ say, onShow, ...row }: Props) {
   const { list, borrowed } = useTrip(), [moving, setMoving] = useState(false), items = list.flatMap((id) => finder.screen(id) ?? []), n = items.length;
   const drop = ({ id, title }: Found) => { trip.toggle(id); say({ text: `「${title}」を外しました`, undo: true }); };
-  const clear = () => { trip.clear(); say({ text: `${n}つを全部外し、この端末からも消しました`, undo: true }); };
+  const clear = () => { trip.clear(); say({ text: `${n > 1 ? `${n}つを全部` : ''}外し、この端末からも消しました`, undo: true }); };
   const copy = async () => {
     const link = linkOf(list);
     try { await navigator.clipboard.writeText(link); say({ text: `リンクを写しました。選んだ${n}つの画面がひらきます` }); } catch { say({ text: 'このリンクを写してください', link }); }

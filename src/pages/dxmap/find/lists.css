@@ -65,6 +65,7 @@
 .dxm-rows[data-moving] small span + span { display: none; }
 .dxm-acts { flex: none; display: grid; gap: calc(var(--u) * 9); margin-top: auto; padding-top: calc(var(--u) * 10); }
 .dxm-acts > div { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 9); }
+.dxm-acts > div > :only-child { grid-column: 1 / -1; }
 .dxm-lists :is(.dxm-line, .dxm-go, .dxm-cta) { display: inline-flex; align-items: center; justify-content: center; height: var(--b); padding: 0 calc(var(--u) * 18); border-radius: 99px; font: 500 var(--t15)/1 var(--jp); letter-spacing: .03em; font-feature-settings: "palt"; white-space: nowrap; }
 .dxm-lists .dxm-line { border: 1px solid rgba(214, 226, 246, .6); color: #fff; }
 .dxm-lists .dxm-line:hover { background: rgba(150, 182, 236, .22); }
@@ -84,7 +85,7 @@
 .dxm-none + .dxm-cap { margin-top: calc(var(--u) * 26); }
 
 /* 起きたことの 1 行。盤を開いている間は、押した「うちもこれ」のすぐ上に出す */
-.dxm-said { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 18); max-width: calc(100% - 32px); min-height: var(--b); padding: 0 calc(var(--u) * 20); border-radius: 4px; background: #eef3fa; box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 32) rgba(2, 6, 14, .55); color: var(--pill-ink); font: 500 var(--t15)/1.5 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; visibility: hidden; opacity: 0; transform: translate(-50%, 16px); transition: opacity .2s, transform .28s var(--ease), visibility 0s .28s; }
+.dxm-said { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 18); width: max-content; max-width: calc(100% - 32px); min-height: var(--b); padding: 0 calc(var(--u) * 20); border-radius: 4px; background: #eef3fa; box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 32) rgba(2, 6, 14, .55); color: var(--pill-ink); font: 500 var(--t15)/1.5 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; visibility: hidden; opacity: 0; transform: translate(-50%, 16px); transition: opacity .2s, transform .28s var(--ease), visibility 0s .28s; }
 .dxm-said[data-on] { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity .2s, transform .28s var(--ease); }
 .dxm-stage[data-open] > .dxm-said { left: auto; right: calc(var(--u) * 44); bottom: calc(var(--u) * 192); transform: translateY(16px); }
 .dxm-stage[data-open] > .dxm-said[data-on] { transform: none; }

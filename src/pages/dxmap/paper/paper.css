@@ -77,7 +77,7 @@
 .obj .photo > i { top: calc(var(--u) * -13); width: calc(var(--u) * 74); height: calc(var(--u) * 29); margin-left: calc(var(--u) * -37); }
 .obj .photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.9) contrast(.96); }
 .obj .photo img[data-board] { object-position: 0 72%; }
-.obj .clipped > i { position: absolute; right: calc(var(--u) * 54); top: calc(var(--u) * -15); width: calc(var(--u) * 20); height: calc(var(--u) * 44); background: url(../../../assets/dxmap/paper/gem.webp) center/100% 100% no-repeat; }
+.obj .clipped > i { position: absolute; right: calc(var(--u) * 78); top: calc(var(--u) * -15); width: calc(var(--u) * 20); height: calc(var(--u) * 44); background: url(../../../assets/dxmap/paper/gem.webp) center/100% 100% no-repeat; }
 .obj .memo::before { content: ""; position: absolute; left: -6.8%; top: -7%; width: 117.3%; height: 119.8%; background: url(../../../assets/dxmap/paper/note.webp) center/100% 100% no-repeat; }
 .obj .passbook { border-radius: calc(var(--u) * 3); background: linear-gradient(180deg, #dcebe2, #e8f2ec 12%, #eef5f0); box-shadow: 0 0 0 calc(var(--u) * 3) #2f6f5b, 0 calc(var(--u) * 5) calc(var(--u) * 12) rgba(10, 20, 38, .45); }
 .obj .glow { background: linear-gradient(178deg, transparent 1%, rgba(255, 226, 74, .55) 3% 97%, transparent 99%); }

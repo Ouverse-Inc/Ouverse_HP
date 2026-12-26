@@ -1,6 +1,6 @@
 /* 6 つの専用の画面（built）の決まりより先に読む */
 import './result.css';
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentType, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { WIDE } from '../page';
 import type { Arrival, Progress, ScreenInfo } from '../content';
@@ -56,6 +56,7 @@ export function Result({ info, from, start = START, onProgress, onNext, zoom, gr
   const [said, setSaid] = useState<string | null>(null);
   const [size, setSize] = useState(() => guess(zoom)), { m, u } = size;
   const root = useRef<HTMLDivElement>(null), main = useRef<HTMLButtonElement>(null), opener = useRef<HTMLButtonElement>(null), live = useRef<HTMLParagraphElement>(null);
+  const sayId = useId();
   const tel = done && !!notice && !hidden, w = size.w - (m ? 28 : tel ? 246 * u : 0);
 
   const $ = <E extends Element = HTMLElement>(q: string) => root.current!.querySelector<E>(q);
@@ -221,13 +222,13 @@ export function Result({ info, from, start = START, onProgress, onNext, zoom, gr
       <div className="ground" data-fs="地" />
       <div className="head">
         <div className={cls('tx', !!second && 'two')}>
-          <p className="l1" id="dxm-say"><span className="cur">{flow(said ?? (done ? after.say : act.idle))}</span></p>
+          <p className="l1" id={sayId}><span className="cur">{flow(said ?? (done ? after.say : act.idle))}</span></p>
           <p className={cls('l2', step !== 'reply' && 'from')}>{second}</p>
         </div>
         <div className="bt" data-f="押す">
           {done && doc && <button ref={opener} type="button" className="un open" aria-expanded={open} onClick={() => toggle(!open)}><PaperIcon /><span>{open ? '書類をしまう' : '書類を開く'}</span></button>}
           {/* 2 回続けて押しても、1 回に数える */}
-          <button ref={main} type="button" className={cls('main', done ? 'un' : 'go')} aria-describedby="dxm-say" onClick={(e) => { if (e.detail < 2) change(done ? 'before' : 'done'); }}>{done ? '元に戻す' : <>{notice ? <PhoneIcon /> : doc && <PaperIcon />}<span>{act.touch}</span></>}</button>
+          <button ref={main} type="button" className={cls('main', done ? 'un' : 'go')} aria-describedby={sayId} onClick={(e) => { if (e.detail < 2) change(done ? 'before' : 'done'); }}>{done ? '元に戻す' : <>{notice ? <PhoneIcon /> : doc && <PaperIcon />}<span>{act.touch}</span></>}</button>
         </div>
       </div>
       {done && doc && <Paper doc={doc} open={open} onShut={() => toggle(false)} />}

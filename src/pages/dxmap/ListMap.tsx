@@ -37,6 +37,7 @@ export function ListMap() {
   );
   const open = view.at === 'screen' ? view : null, info = open?.content.jobs[open.job].screens[open.screen], kin = info && kit?.kinOf(info.address);
   const seek = <Field text={text} input={field} onEnter={() => { if (list?.at !== 'find') search(''); }} onSearch={search} onDraft={(t) => { if (t && kit?.finder.search(t)?.hits.length) search(t); }} onDown={() => top.current!.querySelector<HTMLElement>('[data-hit]')?.focus()} />;
+  const finding = list?.at === 'find' && !open, lists = kit && list && <kit.Lists list={list} answer={answer} open={null} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={() => { /* 3D が無い */ }} onUp={() => field.current?.focus()} say={say} onShow={matchMedia(WIDE).matches ? openShow : undefined} />;
   /** 上の 1 行。戻ると、選んだ画面の並び */
   const bar = (to: string) => (
     <div className="dxm-bar">
@@ -54,13 +55,12 @@ export function ListMap() {
           <open.content.Panel job={open.content.jobs[open.job]} screen={open.screen} visit={open.visit} from={open.from} start={open.start} opening={{ by: list || open.from || open.start ? 'screen' : 'paper' }} onScreen={pickScreen} onProgress={mark} onNext={goNext}
             taken={chosen.includes(info.address)} onTake={() => take(info)} kin={list?.at === 'same' ? 0 : kin?.count} onKin={() => { if (kin) showList({ at: 'same', kind: kin.kind }); }} />
         </>
-      ) : list ? (
+      ) : list && !finding ? (
         <>
           {bar('戻る')}
-          {list.at === 'find' && seek}
-          {kit && <kit.Lists list={list} answer={answer} open={null} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={() => { /* 3D が無い */ }} onUp={() => field.current?.focus()} say={say} onShow={matchMedia(WIDE).matches ? openShow : undefined} />}
+          {lists}
         </>
-      ) : view.at === 'industry' ? (
+      ) : view.at === 'industry' && !finding ? (
         <>
           {bar('全業種')}
           <h1>{view.content.name}</h1>
@@ -69,16 +69,18 @@ export function ListMap() {
         </>
       ) : (
         <>
-          <h1>中小企業<i>DX</i>マップ</h1>
-          <p>業種を選ぶと、業務ごとの画面の例が見られます</p>
+          {/* 探す欄は、入口と探す場面で同じ物を使い続ける（作り直すと、打ち始めた所で焦点が外れる） */}
+          {finding ? bar('戻る') : <div className="dxm-list__top"><h1>中小企業<i>DX</i>マップ</h1><p>業種を選ぶと、業務ごとの画面の例が見られます</p></div>}
           {seek}
-          {chosen.length > 0 && <button type="button" className="dxm-btn" onClick={() => showList({ at: 'mine' })}>うちもこれ {chosen.length}</button>}
-          {GROUPS.map((g, k) => (
-            <section key={g}>
-              <h2>{g}</h2>
-              <ul>{INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => row(d.name, 'industry', hasContent(d.id) ? () => pickIndustry(k * PER_GROUP + j) : null))}</ul>
-            </section>
-          ))}
+          {finding ? lists : <>
+            {chosen.length > 0 && <button type="button" className="dxm-btn" onClick={() => showList({ at: 'mine' })}>うちもこれ {chosen.length}</button>}
+            {GROUPS.map((g, k) => (
+              <section key={g}>
+                <h2>{g}</h2>
+                <ul>{INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => row(d.name, 'industry', hasContent(d.id) ? () => pickIndustry(k * PER_GROUP + j) : null))}</ul>
+              </section>
+            ))}
+          </>}
         </>
       )}
       {kit && <kit.Note said={said} onUndo={undo} />}

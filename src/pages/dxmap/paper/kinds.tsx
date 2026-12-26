@@ -122,7 +122,7 @@ const talk: Draw = (r, { u, m, stock }) => {
   const q = r.one('.q')!, title = r.one('h4')!, list = r.rects('li'), out = r.one('.out')!, text = r.lines().filter((x) => within(x, '.tx')), step = text.length > 1 ? text[1].y - text[0].y : 30 * u, last = text[text.length - 1], paper = span([title, ...list]);
   const count = text.length + Math.max(0, Math.floor((out.b - 10 * u - last.y) / step));
   return {
-    pick: (x) => (within(x, 'li i') ? null : within(x, 'h4, .out .h') ? { print: true } : within(x, '.tx') ? { pen: 'pencil' } : /^[\x20-\x7e’]+$/.test(x.s) ? { print: 'type' } : {}),
+    pick: (x) => (within(x, 'li i') ? null : within(x, 'h4, .out .h') ? { print: true } : within(x, '.tx') ? { pen: 'pencil' } : /^[\x20-\x7e’]+$/.test(x.s) ? { print: 'type', max: q.r - x.l } : {}),
     under: [put('伝', grow(q, m ? 0 : 4 * u), stock === 'memo' ? 'memo' : 'sheet'), put('記', grow(paper, m ? 8 : 10 * u, m ? 2 : 6 * u), 'sheet'), put('返', out, 'sheet')],
     lines: [{ d: rules(list) + Array.from({ length: count }, (_, i) => across(text[0].y + step * (i + 0.42), out.l + 18 * u, out.r - 18 * u)).join(''), pen: 'print' }],
     over: list.map((x, i) => tickAt(`記${i}`, area(x.l, x.t, 18 * u, x.h), 17 * u)),
