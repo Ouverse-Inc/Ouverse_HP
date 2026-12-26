@@ -9,7 +9,8 @@ import { Ferry } from './ferry';
 import { Field, TextMask, WAVES, type Box, type Wave } from './field';
 import { buildMechanism } from './mechanism';
 import { createMetals } from './metals';
-import { Holder, createLoader } from './models';
+import { createLoader } from './loader';
+import { Holder } from './models';
 import { UNIT, along, buildGauge, stationOf, tripsOf, type Trip } from './money';
 import { buildOrrery, type Halo } from './orrery';
 import { Pace } from './pace';
@@ -1149,7 +1150,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       if (begun && calm) dissolve();
       hovered = listed = ringed = -1;
       light();
-      // 見出しと一覧の出し入れ（DxMap.css）を、盤が閉じるのに合わせて待たせる
+      // 見出しと一覧の出し入れ（sky-map.css）を、盤が閉じるのに合わせて待たせる
       stage.style.setProperty('--late', !was || is ? '0ms' : prev.at === 'screen' && next.at === 'sky' ? `${SHUT_DOWN.home}ms` : `${SHUT_DOWN.head}ms`);
       o.onHover(-1);
       canvas.style.cursor = 'default';

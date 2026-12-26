@@ -2,7 +2,7 @@
 import { useRef, type CSSProperties, type KeyboardEvent as KeyboardEventOf, type PointerEvent as PointerEventOf, type Ref, type RefObject } from 'react';
 import { SLOTS } from '../../../three/dxmap/placement';
 import { Phrases } from '../../../components/legal/JpText';
-import { jobAt, type IndustryContent, type Look, type ScreenInfo } from '../content';
+import { ROLE, jobAt, type IndustryContent, type Look, type ScreenInfo } from '../content';
 import { INDUSTRIES } from '../data';
 import { flow } from '../result/text';
 import './industry.css';
@@ -11,8 +11,6 @@ export { JobLabel } from './JobLabel';
 
 const NEXT = 'M3 8h9.4M8.6 4.2 12.4 8l-3.8 3.8', OUT = 'M6 3.5h6.5V10M12.2 3.8 4 12', SHUT = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
 const Icon = ({ d }: { d: string }) => <svg className="dxm-ico" viewBox="0 0 16 16" aria-hidden="true"><path d={d} /></svg>;
-/** お金の流れの役の名前 */
-const ROLE = { in: '収入の根拠', bill: '請求', unit: '経営で見る単位', pay: '支払', cost: '費用の根拠' };
 
 /** 触れた・離れた（-1） */
 type Point = (job: number) => void;

@@ -88,7 +88,11 @@ html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #dfe5ee; }
 .a4__own[data-asks] > div > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
 .a4__own[data-asks] p { font-size: 10pt; line-height: 1.55; text-wrap: balance; }
 .a4__own[data-asks='3'] p { font-size: 9pt; }
-.a4__own small { color: var(--mute); font-size: 7.8pt; }
+:is(.a4__own, .a4__measure) small { color: var(--mute); font-size: 7.8pt; }
+.a4__measure small { display: block; font-weight: 400; line-height: 1.4; }
+/* 詰めるときは、業種名を見る数の横に置く */
+.a4[data-tight='2'] .a4__measure:has(small) td:first-child { width: 66mm; }
+.a4[data-tight='2'] .a4__measure small { display: inline; margin-left: 2.5mm; }
 .a4__own[data-asks] .a4__lines { grid-row: 3; }
 
 /* 効果の測り方。「今の数」と「目標」は書き込む */
@@ -146,19 +150,22 @@ html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #dfe5ee; }
   .a4__top figure { display: none; }
   .a4 :is(.a4__top p, .a4__facts td, .a4__many td, .a4__own p, .a4__measure td, footer p, footer p:last-child) { font-size: 16px; }
   .a4 h2 { margin: 30px 0 8px; font-size: 18px; }
-  .a4 :is(h2 span, .a4__own small, .a4__measure th, .a4__facts th, .a4__facts small, .a4__many small, article header p) { font-size: 14px; }
+  .a4 :is(h2 span, .a4__own small, .a4__measure small, .a4__measure th, .a4__facts th, .a4__facts small, .a4__many small, article header p) { font-size: 14px; }
   .a4 :is(h3, [data-one] h3) { font-size: 21px; }
   .a4 article header { grid-template-columns: auto 1fr; row-gap: 4px; }
   .a4 article header p { grid-column: 1 / -1; white-space: normal; }
   .a4 :is(article header, .a4__many) i { width: 32px; height: 32px; border-width: 2px; font-size: 16px; }
   .a4 :is(.a4__two, [data-one] .a4__two) { display: block; }
   .a4 :is([data-few], .a4__big) .dxfig { margin-top: 14px; font-size: 13px; }
-  .a4 .a4__big { padding: 12px; overflow: auto; }
+  .a4 .a4__big { padding: 12px; }
   .a4 .a4__facts :is(th, td) { display: block; width: auto; padding: 0; line-height: 1.6; }
   .a4 .a4__facts th { padding-top: 12px; border: 0; }
   .a4 .a4__facts td { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   .a4 .dxfig .dxfig__map { grid-template-columns: 1fr; }
-  .a4 .dxfig:is([data-kind='board'], [data-kind='forecast']) { padding-bottom: 6px; overflow-x: auto; }
+  .a4 .dxfig { overflow-x: auto; }
+  /* 枠より広い図。まだ隠れている側の縁に影を置く（端まで動かすと消える） */
+  .a4 .dxfig[data-pan] { padding-bottom: 8px; background: linear-gradient(90deg, #fff 40%, #fff0) 0 0 / 36px 100% local, linear-gradient(270deg, #fff 40%, #fff0) 100% 0 / 36px 100% local, linear-gradient(90deg, #13345540, #13345500) 0 0 / 14px 100% scroll, linear-gradient(270deg, #13345540, #13345500) 100% 0 / 14px 100% scroll; background-color: #fff; background-repeat: no-repeat; }
+  .a4 .dxfig[data-pan]::before { content: "← 横に動かして見られます →"; position: sticky; left: 0; display: block; width: max-content; margin-bottom: 6px; color: var(--mute); font-size: 14px; }
   .a4 .dxfig :is(.dxfig__board, .dxfig__plot) { width: auto; min-width: 500px; }
   .a4__many thead { display: none; }
   .a4 :is(.a4__many, .a4__many tbody, .a4__many tr, .a4__many td) { display: block; width: auto; border: 0; }

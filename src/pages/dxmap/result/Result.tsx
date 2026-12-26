@@ -1,8 +1,8 @@
 /* 6 つの専用の画面（built）の決まりより先に読む */
 import './result.css';
-import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentType, type Ref } from 'react';
 import { flushSync } from 'react-dom';
-import { WIDE } from '../page';
+import { Well, scrollerOf } from '../page';
 import type { Arrival, Progress, ScreenInfo } from '../content';
 import { BUILT_VIEWS } from './built';
 import { KINDS } from './kinds';
@@ -19,12 +19,11 @@ const PaperIcon = () => <svg className="ic" viewBox="0 0 18 18" aria-hidden="tru
 
 /** 中身の幅と、1440×810 の 1px が何 px か（result.css・panel.css の --u と同じ式）。m は縦に積む狭い画面 */
 interface Size { w: number; u: number; m: boolean }
-function unit(zoom?: number): Omit<Size, 'w'> {
-  const m = !matchMedia(WIDE).matches;
-  return { m, u: m ? 1 : zoom ? zoom * Math.min(innerWidth / 1440, innerHeight / 810) : innerWidth < 1200 ? Math.min(innerWidth / 1077, innerHeight / 893) : Math.min(innerWidth / 1440, innerHeight / 810) };
-}
+const unit = (well: number, zoom = 1): Omit<Size, 'w'> => ({ m: well > 0, u: well ? 1 : zoom * Math.min(innerWidth / 1440, innerHeight / 810) });
+/** 送っている枠の上の端（窓なら 0） */
+const topOf = (box: Element) => (box === document.scrollingElement ? 0 : box.getBoundingClientRect().top);
 /** 測る前の見当。盤の左右の余白を引く。ほとんどの画面で、測った値と同じになる */
-const guess = (zoom?: number): Size => { const { m, u } = unit(zoom), small = innerWidth < 1200; return { m, u, w: m ? innerWidth - 24 : zoom ? 935 * u : innerWidth - (small ? 78 * Math.min(innerWidth / 1016, innerHeight / 842) : 504 * u) }; };
+const guess = (well: number, zoom?: number): Size => { const { m, u } = unit(well, zoom); return { m, u, w: well || (zoom ? 935 * u : innerWidth - 504 * u) }; };
 
 export interface ResultProps {
   info: ScreenInfo;
@@ -54,7 +53,7 @@ export function Result({ info, from, start = START, onProgress, onNext, zoom, gr
   const [arrived, setArrived] = useState(from);
   /** 作り込みの画面で、つまみを動かした間の帯の文 */
   const [said, setSaid] = useState<string | null>(null);
-  const [size, setSize] = useState(() => guess(zoom)), { m, u } = size;
+  const well = useContext(Well), [size, setSize] = useState(() => guess(well, zoom)), { m, u } = size;
   const root = useRef<HTMLDivElement>(null), main = useRef<HTMLButtonElement>(null), opener = useRef<HTMLButtonElement>(null), live = useRef<HTMLParagraphElement>(null);
   const sayId = useId();
   const tel = done && !!notice && !hidden, w = size.w - (m ? 28 : tel ? 246 * u : 0);
@@ -65,14 +64,14 @@ export function Result({ info, from, start = START, onProgress, onNext, zoom, gr
   const push = useCallback(() => {
     const el = root.current!, phone = el.querySelector<HTMLElement>('.phone');
     el.style.setProperty('--push', '0px');
-    if (phone && !matchMedia(WIDE).matches) el.style.setProperty('--push', `${Math.max(0, Math.ceil(phone.offsetHeight + 18 - el.getBoundingClientRect().top - scrollY))}px`);
-  }, []);
+    if (phone && well) { const box = scrollerOf(el); el.style.setProperty('--push', `${Math.max(0, Math.ceil(phone.offsetTop + phone.offsetHeight + 10 - (el.getBoundingClientRect().top - topOf(box) + box.scrollTop)))}px`); }
+  }, [well]);
 
   // 幅が変わったら、動きをやめて最後の姿で組み直す
   useLayoutEffect(() => {
     const el = root.current!;
     const measure = () => setSize((was) => {
-      const next = { ...unit(zoom), w: el.clientWidth };
+      const next = { ...unit(well, zoom), w: el.clientWidth };
       if (Math.abs(next.w - was.w) < 1 && Math.abs(next.u - was.u) < 0.001 && next.m === was.m) return was;
       stop();
       el.classList.remove('was-on', 'spot');
@@ -82,7 +81,7 @@ export function Result({ info, from, start = START, onProgress, onNext, zoom, gr
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => { watch.disconnect(); stop(); };
-  }, [zoom]);
+  }, [well, zoom]);
   useLayoutEffect(push, [push, size]);
 
   // 前の業務から来たときと、履歴から戻ったとき: 届いた物を見せ、焦点を主ボタンへ移す
@@ -107,8 +106,8 @@ export function Result({ info, from, start = START, onProgress, onNext, zoom, gr
   const seek = () => {
     const hit = $('.body .hit');
     if (!hit) return 0;
-    const r = hit.getBoundingClientRect(), head = $('.head')!.getBoundingClientRect(), phone = $('.phone')?.offsetHeight ?? 0, top = phone ? phone + 16 : 12;
-    const y = r.bottom > innerHeight - 16 ? Math.min(r.bottom - innerHeight + 24, head.top - top) : head.top < top ? head.top - top : 0;
+    const box = scrollerOf(hit), foot = topOf(box) + box.clientHeight, r = hit.getBoundingClientRect(), head = $('.head')!.getBoundingClientRect(), phone = $('.phone'), top = topOf(box) + (phone ? phone.offsetTop + phone.offsetHeight + 8 : parseFloat(getComputedStyle(root.current!).scrollMarginTop) + 12);
+    const y = r.bottom > foot - 16 ? Math.min(r.bottom - foot + 24, head.top - top) : head.top < top ? head.top - top : 0;
     return Math.abs(y) > 4 ? y : 0;
   };
   /** 書類は、上の帯の下から 1 枚すべり出る。しまうときは同じ所へ戻る */
@@ -174,7 +173,7 @@ export function Result({ info, from, start = START, onProgress, onNext, zoom, gr
     if (m) {
       const y = go ? seek() : 0;
       shift(was);
-      if (y) scrollBy({ top: y, behavior: calm() ? 'auto' : 'smooth' });
+      if (y) scrollerOf(el).scrollBy({ top: y, behavior: calm() ? 'auto' : 'smooth' });
     }
   };
 

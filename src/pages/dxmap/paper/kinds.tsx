@@ -45,7 +45,7 @@ const capture: Draw<MockData['capture']> = (r, { u, m, printed }, b) => {
     pick: (x) => (within(x, '.h, .mk') ? null : within(x, 'blockquote') ? (type ? { print: 'type', max: q.r - x.l - 12 * u } : { pen: b.source === '手書き' ? 'pencil' : undefined }) : within(x, '.nm') ? { print: printed } : { pen: within(x, '.row.x') ? 'pencil' : 'blue' }),
     under: [put('元', { ...q, h: m && voice ? src.b - 12 - q.t : h }, b.source === 'FAX' ? 'slip fax' : 'slip', <i style={{ left: '50%' }} />)],
     lines: [{ d: rows.map((x) => across(x.b - x.h * (m ? 0.12 : 0.18), x.l + (m ? 104 : 118 * u), x.r - (m ? 14 : 20 * u))).join('') + (m ? '' : down(src.r, r.body.t, r.body.b)), pen: 'print' }],
-    over: doubt.length ? [put('疑', grow(span(doubt), m ? 13 : 15 * u, m ? 4 : 5 * u), 'pt', <Ring of="疑わしい所" id={Math.round(q.t)} />)] : [],
+    over: doubt.length ? [put('疑', grow(span(doubt), m ? 20 : 15 * u, m ? 6 : 5 * u), 'pt', <Ring of="疑わしい所" id={Math.round(q.t)} />)] : [],
   };
 };
 

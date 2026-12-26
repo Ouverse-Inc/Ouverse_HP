@@ -72,14 +72,16 @@ const Many = ({ items }: { items: Item[] }) => (
 const shared = ({ job, info }: Item) => (job.kind === 'core' || job.kind === 'common') && 'mock' in info.body;
 /** 選んだ画面の業種ごとの話。どの業種でも同じ画面には、業種の問いを出さず、測り方もその業務の物だけにする */
 function talkOf(items: readonly Item[]) {
-  const n = items.length, of = (list: readonly Item[]) => [...new Map(list.flatMap((i) => (i.overview ? [[i.index, i.overview] as const] : [])))], own = of(items.filter((i) => !shared(i))), picked = new Set(items.map((i) => `${i.index}/${i.job.name}`));
+  const n = items.length, of = (list: readonly Item[]) => [...new Map(list.flatMap((i) => (i.overview ? [[i.index, i.overview] as const] : [])))], all = of(items), own = of(items.filter((i) => !shared(i))), picked = new Set(items.map((i) => `${i.index}/${i.job.name}`));
   return {
     /** 問いがどの業種の物かを添えるか */
     named: own.length > 1 || items.some((i) => i.index !== own[0]?.[0] || shared(i)),
     asks: own.slice(0, n > 5 ? 2 : 3).map(([index, { ask }]) => ({ name: INDUSTRIES[index].name, text: ask.text })),
-    // 選んだ業務のものを先に、同じ業種のほかのものを後に
-    measure: of(items).flatMap(([index, { measure }]) => measure.map((m) => ({ ...m, key: `${index}/${m.name}`, hit: picked.has(`${index}/${m.job}`) })).filter((m) => m.hit || own.some(([i]) => i === index)))
-      .sort((a, b) => Number(b.hit) - Number(a.hit)).slice(0, n > 6 ? 2 : n > 2 ? 3 : 4),
+    /** 測り方がどの業種の物かを添えるか */
+    mixed: all.length > 1,
+    // 業種の中では、選んだ業務のものを先に。業種が混ざるときは、問いと同じ順に 1 行ずつ出す（問いを出した業種の測り方が、必ず先に来る）
+    measure: [...own, ...all.filter(([i]) => !own.some(([o]) => o === i))].flatMap(([index, { measure }], order) => measure.map((m) => ({ ...m, owner: INDUSTRIES[index].name, key: `${index}/${m.name}`, hit: picked.has(`${index}/${m.job}`) })).filter((m) => m.hit || order < own.length).sort((a, b) => Number(b.hit) - Number(a.hit)).map((m, turn) => ({ ...m, turn })))
+      .sort((a, b) => a.turn - b.turn).slice(0, n > 6 ? 2 : n > 2 ? 3 : 4),
   };
 }
 const Lines = ({ n }: { n: number }) => <div className="a4__lines">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>;
@@ -101,15 +103,31 @@ function narrow(paper: HTMLElement) {
     for (const k of [0.97, 0.94, 0.92]) { if (f.scrollWidth <= f.clientWidth + 1) break; f.style.fontSize = `${7.8 * k}pt`; }
   }
 }
+/** 1 列に流す幅（sheet.css と同じ） */
+const SMALL = 'screen and (max-width: 859px)';
+/** 狭い画面: 枠より広い図は、欄の間を詰める。それでも広ければ横に動かせる形にして、案内を付ける */
+function pan(paper: HTMLElement) {
+  for (const f of paper.querySelectorAll('.dxfig')) {
+    const over = () => f.scrollWidth > f.clientWidth + 1;
+    f.removeAttribute('data-lean');
+    f.toggleAttribute('data-lean', over());
+    f.toggleAttribute('data-pan', over());
+  }
+}
 function Paper({ items }: { items: Item[] }) {
-  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, named, measure } = talkOf(items);
+  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, named, mixed, measure } = talkOf(items);
   // 字の幅で組み方が決まるので、書体を読み終えてから組む
   useEffect(() => { let left = false; void box.current!.offsetHeight; void document.fonts.ready.then(() => { if (!left) setReady(true); }); return () => { left = true; }; }, []);
   useLayoutEffect(() => {
     if (!ready) return;
     const paper = box.current!, own = paper.querySelector<HTMLElement>('.a4__own')!, room = paper.querySelector<HTMLElement>('.a4__lines')!.getBoundingClientRect().height / MM;
     // 狭い画面で見るときは、1 列に流すので詰めない
-    if (matchMedia('screen and (max-width: 859px)').matches) { setLines(LINE.least); return; }
+    if (matchMedia(SMALL).matches) {
+      setLines(LINE.least);
+      const seen = new ResizeObserver(() => pan(paper));
+      seen.observe(paper);
+      return () => seen.disconnect();
+    }
     narrow(paper);
     const fits = own.scrollHeight <= own.clientHeight + 1 && room >= LINE.gap * LINE.least && paper.scrollHeight <= paper.clientHeight + 1;
     if (!fits && step < FITS.length - 1) setStep(step + 1); else setLines(Math.max(LINE.least, Math.min(LINE.most, Math.floor(room / LINE.gap))));
@@ -138,7 +156,7 @@ function Paper({ items }: { items: Item[] }) {
           <h2>効果の測り方</h2>
           <table>
             <thead><tr><th>見る数</th><th>計算のしかた</th><th>今の数</th><th>目標</th></tr></thead>
-            <tbody>{measure.slice(0, fit.most).map((m) => <tr key={m.key}><td>{flow(m.name.replace(/〈.*?〉/, ''))}</td><td>{flow(m.how.replace(/ ([÷−＋×]) /g, ' $1\u00a0'))}</td><td /><td /></tr>)}</tbody>
+            <tbody>{measure.slice(0, fit.most).map((m) => <tr key={m.key}><td>{flow(m.name.replace(/〈.*?〉/, ''))}{mixed && <small>{m.owner}</small>}</td><td>{flow(m.how.replace(/ ([÷−＋×]) /g, ' $1\u00a0'))}</td><td /><td /></tr>)}</tbody>
           </table>
         </section>
       )}

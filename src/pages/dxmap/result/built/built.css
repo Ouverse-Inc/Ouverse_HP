@@ -241,16 +241,8 @@
 .bill__links path + path { stroke-width: calc(var(--u) * 6.4); stroke-linecap: round; }
 .bill__links .new-line path:first-child { stroke-width: calc(var(--u) * 2.4); }
 
-@media (min-width: 901px) and (max-width: 1199px) {
-  .cost { --u: min(100vw / 1130, 100vh / 1000); }
-  .bids { --u: min(100vw / 1077, 100vh / 960); grid-template-columns: minmax(0, 1fr) calc(var(--u) * 304); }
-  .bill { grid-template-columns: calc(var(--u) * 410) calc(var(--u) * 60) minmax(0, 1fr); }
-  .cost__table td { height: calc(var(--u) * 31); }
-  .cost__table .sum td { height: calc(var(--u) * 32); }
-}
-
 /* ---- 狭い画面: 高さは中身なり ---- */
-@media (max-width: 900px) {
+:where(.dxm-pocket) {
   .res .body > :is(.bids, .daily, .cost, .pay, .bill) { --side: 14px; display: block; font-size: 16px; }
 
   .gantt2 { font-size: 14px; }

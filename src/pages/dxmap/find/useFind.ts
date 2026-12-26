@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ScreenInfo } from '../content';
 import { MAX, listInUrl, trip, useTrip } from '../go/trip';
-import type { List, Said } from './Lists';
+import type { MapHandle } from '../useMapState';
+import type { Said } from './Lists';
 
 /** 起きたことの 1 行を出しておく時間。元に戻せるときと、手で写すリンクがあるときは長くする */
 const SAID_MS = { long: 9000, short: 5000 };
 
-/** 探す・うちもこれ・同じ仕組みに共通の状態。3D の版と一覧の版で使う。want: 一覧の塊（kit）を読んでよいか */
-export function useFind(list: List | null, showList: (list: List) => void, want: boolean) {
+/** 探す・うちもこれ・同じ仕組みに共通の状態。want: 一覧の塊（kit）を読んでよいか */
+export function useFind({ list, showing, showList, present, back }: MapHandle, want: boolean) {
   const { list: chosen } = useTrip();
   const [kit, setKit] = useState<typeof import('./Lists') | null>(null), ask = want || !!list;
   useEffect(() => { if (ask) import('./Lists').then((k) => { trip.prune((id) => !!k.finder.screen(id)); setKit(k); }, () => { /* 開き直したときにもう一度読む */ }); }, [ask]);
@@ -23,12 +24,12 @@ export function useFind(list: List | null, showList: (list: List) => void, want:
     return () => clearTimeout(t);
   }, [said]);
   /** 順番に見せる画面（go/Show.tsx）。並びを開いたときに読み始め、押したら出す */
-  const [show, setShow] = useState<typeof import('../go/Show') | null>(null), mine = list?.at === 'mine';
+  const [show, setShow] = useState<typeof import('../go/Show')>(), mine = list?.at === 'mine';
   useEffect(() => { if (mine) import('../go/Show').catch(() => { /* 押したときにもう一度読む */ }); }, [mine]);
   return {
-    show,
-    openShow: useCallback(() => { import('../go/Show').then(setShow, () => say({ text: '読み込めませんでした。もう一度押してください' })); }, [say]),
-    endShow: useCallback(() => setShow(null), []),
+    show: showing && show,
+    openShow: useCallback(() => { import('../go/Show').then((m) => { setShow(m); present(); }, () => say({ text: '読み込めませんでした。もう一度押してください' })); }, [say, present]),
+    endShow: back,
     kit, chosen, text, answer, said, say,
     search: useCallback((text: string) => showList({ at: 'find', text }), [showList]),
     undo: useCallback(() => { if (trip.undo()) say({ text: '元に戻しました' }); }, [say]),

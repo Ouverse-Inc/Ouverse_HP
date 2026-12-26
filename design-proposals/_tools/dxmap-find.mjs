@@ -7,7 +7,7 @@
 //   said:<大きさ>      24 業種で「うちもこれ」に入れて閉じる・外して閉じると出る知らせが、業種の段の文字と押す所に重ならないか（いちばん長い題でも）
 //   head:<大きさ>      3 つ選んだまま全部の業務を開き、題の帯の部品どうしの重なり
 //   show:<大きさ>      159 画面を順番に見せて、紙・画面・結果の 3 拍で測る
-//   covered:<大きさ>   盤が一覧を隠す幅で、一覧と画面のどちらか片方だけが見え、1 つずつ戻れるか
+//   covered:<大きさ>   スマホ・タブレットの版で、一覧と画面を行き来して、1 つずつ戻れるか
 //   contrast:<大きさ>  文字と地の明るさの比（4.5 未満を出す）
 //   pace               順番に見せる間のコマ落ち
 //   qr                 A4 の 1 枚の QR を読み取って、行き先を確かめる（uv がある所だけ）
@@ -17,19 +17,19 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeIndex } from '../../scripts/dxmap-index.mjs';
 import { makeFinder } from '../../src/pages/dxmap/find/finder.ts';
-import { asked, browser, fail, flush, isBad, measurePaper, measureScreen, only, out, ratios, report, url } from './dxmap-tour.mjs';
+import { INDUSTRY, READY, asked, browser, fail, flush, isBad, isSmall, measure, measurePaper, measureScreen, only, out, ratios, report, tapOn, url } from './dxmap-tour.mjs';
 
-const runs = asked.length ? asked : ['words', 'flow', 'focus', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `industry:${s}`, `said:${s}`, `head:${s}`, `show:${s}`]), 'layout:390x844', 'covered:1000x760', 'covered:390x844', 'contrast:1440x810', 'pace', 'qr'];
+const runs = asked.length ? asked : ['words', 'flow', 'focus', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `industry:${s}`, `said:${s}`, `head:${s}`, `show:${s}`]), 'layout:390x844', 'layout:1180x820', 'covered:390x844', 'covered:768x1024', 'covered:844x390', 'covered:1180x820', 'contrast:1440x810', 'pace', 'qr'];
 mkdirSync(out, { recursive: true });
 const finder = makeFinder(await makeIndex()), wait = (page, ms) => page.waitForTimeout(ms);
 const G3 = 'logistics.map,construction.payables,care.timeline', G8 = 'logistics.map,construction.payables,care.timeline,manufacturing.inspect,food.stock,common.attendance,construction.schedule,retail.forecast';
 
 async function visit(size, { calm = true, go = '', at = '', fine = 1 } = {}) {
-  const [width, height] = size.split('x').map(Number), small = width <= 900, page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: fine, reducedMotion: calm ? 'reduce' : 'no-preference', isMobile: small, hasTouch: small }), errors = [];
+  const [width, height] = size.split('x').map(Number), small = !at && isSmall(size), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: fine, reducedMotion: calm ? 'reduce' : 'no-preference', isMobile: small, hasTouch: small }), errors = [];
   page.on('pageerror', (e) => errors.push(`エラー ${e.message}`));
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(`${m.type()} ${m.text().slice(0, 160)}`); });
   await page.goto(url + (at || (go && `?go=${go}`)));
-  if (!at) await page.waitForSelector(small ? 'main.dxm' : '[data-ready]', { timeout: 30000 });
+  if (!at) await page.waitForSelector(small ? 'main.dxm:not(#dxm-shell *)' : '[data-ready]', { timeout: 30000 });
   return { page, small, errors };
 }
 /** 1 つずつの確かめ */
@@ -200,7 +200,7 @@ async function focusRun() {
     // 窓を縮める
     await page.locator('.dxm-hit').first().click(); await page.waitForSelector('[data-open] .res'); await wait(page, 600);
     await page.setViewportSize({ width: 1000, height: 760 }); await wait(page, 500);
-    ok(`画面を開いたまま窓を縮めると、盤へ移る${w}`, await lands(page, '.dxm-panel *'), await on(page));
+    ok(`画面を開いたまま窓を縮めると、盤へ移る${w}`, await lands(page, '.dxm-panel *, .dxm-pocket h1'), await on(page));
     await page.setViewportSize({ width: 1440, height: 810 }); await wait(page, 300);
     // 探した一覧まで戻る
     await key('Control+k', 400); await page.keyboard.type('配車'); await wait(page, 400);
@@ -214,20 +214,23 @@ async function focusRun() {
     await page.goBack(); await wait(page, 1200);
     ok(`ブラウザで戻ると、探した一覧と言葉まで戻る${w}`, await page.getAttribute('main', 'data-view') === 'find' && (await hits(page)).join() === list && await page.locator('.dxm-seek input').inputValue() === '配車' && await title() === first, `${await page.getAttribute('main', 'data-view')} ${await title()} ${first}`);
     await page.goForward(); await wait(page, 1200);
-    ok(`進むと、次の業務の画面${w}`, await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === second && await page.getAttribute('main', 'data-view') === 'find', second);
+    ok(`進むと、次の業務の画面${w}`, await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === second && await page.getAttribute('main', 'data-view') === 'mine', second);
     ok(`打った言葉は、履歴にも書かない${w}`, !/配車/.test(await page.evaluate(() => JSON.stringify(history.state))));
-    // 読み直して控えが消えた後に、別の言葉で探してから戻る・進む。いまの一覧を、前の画面に付けない
-    const search = async (text) => { await key('Control+k', 400); await page.keyboard.type(text); await wait(page, 400); await page.keyboard.press('ArrowDown'); await key('Enter', 1200); }, onlyScreen = async (h2) => await page.getAttribute('main', 'data-view') === 'screen' && !(await hits(page)).length && await page.locator('.dxm-seek input').inputValue() === '' && await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === h2;
-    await page.goBack(); await wait(page, 1200);
-    const older = await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent);
-    await page.goForward(); await wait(page, 600); await page.reload(); await page.waitForSelector('[data-ready]'); await wait(page, 600);
-    await search('在庫');
-    const both = await page.getAttribute('main', 'data-view') === 'find' && (await hits(page)).length > 1;
+    // 読み直して控えが消えた後も、前の画面へ戻れる。打った言葉は戻らず、いまの一覧を前の画面に付けない
+    const h2 = () => page.evaluate(() => (document.querySelector('main[data-open]') ? document.querySelector('.dxm-panel h2')?.textContent : null)), word = () => page.locator('.dxm-seek input').inputValue();
+    await page.goBack(); await wait(page, 1200); const older = await h2();
+    await page.goForward(); await wait(page, 900); await page.reload(); await page.waitForSelector('[data-open] .res'); await wait(page, 900);
+    ok(`読み直しても、同じ画面${w}`, await h2() === second, await h2());
     await page.goBack(); await wait(page, 1400);
-    ok(`読み直した後に別の言葉で探して戻ると、画面だけに戻る${w}`, both && await onlyScreen(older), `${older} ${await page.getAttribute('main', 'data-view')} ${(await hits(page)).length}`);
-    await search('在庫');
+    ok(`読み直した後に戻ると、前の画面。打った言葉は残らない${w}`, older !== second && await h2() === older && await word() === '' && !(await hits(page)).length, `${older} ${await h2()} ${(await hits(page)).length}`);
     await page.goForward(); await wait(page, 1400);
-    ok(`進んでも、画面だけになる${w}`, await onlyScreen(second), `${second} ${await page.getAttribute('main', 'data-view')} ${(await hits(page)).length}`);
+    ok(`進むと、次の業務の画面のまま${w}`, await h2() === second && await page.getAttribute('main', 'data-view') === 'mine', await h2());
+    await key('Control+k', 400); await page.keyboard.type('在庫'); await wait(page, 400); await page.keyboard.press('ArrowDown'); await key('Enter', 1200);
+    const other = await h2(), many = (await hits(page)).length;
+    await page.goBack(); await wait(page, 1400);
+    ok(`別の言葉で探した画面から戻ると、その一覧だけになる${w}`, many > 1 && await h2() === null && await word() === '在庫' && (await hits(page)).length === many, `${await h2()} ${await word()} ${many}`);
+    await page.goForward(); await wait(page, 1400);
+    ok(`進むと、探した画面${w}`, other !== null && await h2() === other, `${other} ${await h2()}`);
     if (!calm) await page.screenshot({ path: join(out, 'back-after-reload.jpg'), type: 'jpeg', quality: 80 });
     ok(`エラーが出ない${w}`, !errors.length, errors.join());
     await page.close();
@@ -235,45 +238,8 @@ async function focusRun() {
   end();
 }
 
-/** ページの中で動く。画面の例と紙の中身（もう測ってある）を除いた、部品の字を測る */
-function measure(root) {
-  const bad = [], small = innerWidth <= 900, min = innerHeight >= 1080 ? 16 : 12, SKIP = '.res, .dxm-paper, .sr, .sr-only, .dxm-labels, .dxm-title, .dxm-seek input, script, style', g = document.createRange(), cuts = new Intl.Segmenter('ja', { granularity: 'word' }), texts = [], base = document.querySelector(root);
-  const seen = (e) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; } return true; };
-  /** 切り取る親と、送って読む親 */
-  const frame = (e) => { let b = [-1e9, -1e9, 1e9, 1e9], rolls = null; for (let x = e; x && x !== document.body; x = x.parentElement) { const { overflowX: ox, overflowY: oy } = getComputedStyle(x); if (/auto|scroll/.test(oy) && x.scrollHeight > x.clientHeight + 1) rolls ??= x; if (/hidden|clip|auto|scroll/.test(ox + oy)) { const r = x.getBoundingClientRect(); b = [Math.max(b[0], r.left), Math.max(b[1], r.top), Math.min(b[2], r.right), Math.min(b[3], r.bottom)]; } } return { b, rolls }; };
-  const walk = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) {
-    const n = walk.currentNode, t = n.data.trim(), e = n.parentElement;
-    if (!t || e.closest(SKIP) || !seen(e)) continue;
-    g.selectNodeContents(n);
-    const size = parseFloat(getComputedStyle(e).fontSize), name = `「${t.slice(0, 14)}」`, { b, rolls } = frame(e);
-    let lines = [...g.getClientRects()].filter((r) => r.width > 0.5);
-    if (rolls) lines = lines.filter((r) => r.top >= b[1] - 2 && r.bottom <= b[3] + 2);
-    if (!lines.length) continue;
-    const key = e.closest('button, a')?.getBoundingClientRect();
-    if (size < min - 0.05) bad.push(`字が小さい ${size.toFixed(1)}${name}`);
-    for (const r of lines) {
-      const pad = (r.height - size * 0.92) / 2;
-      if (r.left < -0.5 || r.right > innerWidth + 0.5 || (!small && (r.top + pad < 0 || r.bottom - pad > innerHeight))) bad.push(`画面の外${name}`);
-      else if (r.left < b[0] - 1 || r.right > b[2] + 1 || (!rolls && (r.top + pad < b[1] - 1 || r.bottom - pad > b[3] + 1))) bad.push(`切れ${name}`);
-      if (key && (r.left < key.left - 1 || r.right > key.right + 1)) bad.push(`釦に入らない${name}`);
-      texts.push({ t: name, e, l: r.left, r: r.right, a: r.top + pad, b: r.bottom - pad });
-    }
-    if (new Set(lines.map((r) => Math.round(r.top))).size > 1) {
-      const starts = new Set([...cuts.segment(n.data)].map((x) => x.index));
-      let y = null;
-      for (let i = 0; i < n.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); const r = g.getBoundingClientRect(); if (!r.width) continue; if (y !== null && r.top > y + r.height * 0.5 && (!starts.has(i) || /[、。・）」ーゃゅょっをがはにのでと]/.test(n.data[i]))) bad.push(`改行が悪い「${n.data.slice(Math.max(0, i - 5), i)}/${n.data.slice(i, i + 5)}」`); y = r.top; }
-    }
-  }
-  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) { const a = texts[i], b = texts[j]; if (a.e !== b.e && a.l < b.r - 1 && a.r > b.l + 1 && a.a < b.b - 1.5 && a.b > b.a + 1.5) bad.push(`重なり${a.t}×${b.t}`); }
-  // 説明の帯の下線の文字は 2 つ重なるので、広い画面では 24px 以上とする
-  const keys = [...base.querySelectorAll('a, button')].filter((e) => !e.closest('.res, .dxm-paper, .dxm-lever, .dxm-labels, .dxm-rail, .dxm-scale') && seen(e));
-  for (const e of keys) { const r = e.getBoundingClientRect(), after = getComputedStyle(e, '::after'), h = Math.max(r.height, after.content !== 'none' && after.position === 'absolute' ? parseFloat(after.height) || 0 : 0); if (r.width && h < (!small && e.matches('.dxm-more') ? 24 : 43.5)) bad.push(`押す所が低い ${Math.round(h)}「${(e.textContent || e.ariaLabel).trim().slice(0, 10)}」`); }
-  if (document.documentElement.scrollWidth > innerWidth) bad.push(`横にはみ出す ${document.documentElement.scrollWidth}`);
-  return [...new Set(bad)];
-}
 /** 一覧の場面。fn が場面まで進める */
-const type = (text) => async (page, small) => { await page.locator('.dxm-seek input').click(); await page.keyboard.type(text); await wait(page, 500); if (await page.locator('.dxm-seek input').inputValue() !== text) report(text, ['打った字が、欄に入らない']); if (small) await page.evaluate(() => scrollTo(0, 0)); };
+const type = (text) => async (page, small) => { if (small) { await page.waitForFunction(() => !document.getElementById('dxm-shell')); await page.locator('.pk-find').click(); } await page.locator('.dxm-seek input').click(); await page.keyboard.type(text); await wait(page, 500); if (await page.locator('.dxm-seek input').inputValue() !== text) report(text, ['打った字が、欄に入らない']); if (small) await page.evaluate(() => scrollTo(0, 0)); };
 const SCENES = {
   札: { act: type('') }, 二重入力: { act: type('二重入力') }, 運送: { act: type('運送') }, ハンコ: { act: type('ハンコ') }, '0件': { act: type('メタバース') }, 近い言葉: { act: type('量子計算の見積') },
   '1つ': { go: 'logistics.map' }, '3つ': { go: G3 }, '8つ': { go: G8 }, 並べ替え: { go: G8, act: (page) => page.locator('.dxm-link', { hasText: '順番を変える' }).click() }, 外した: { go: G8, act: (page) => page.locator('.dxm-drop').nth(2).click() }, 空: { go: 'logistics.map', act: (page) => page.locator('.dxm-link', { hasText: '全部外す' }).click() },
@@ -296,7 +262,7 @@ async function layout(size) {
       n++;
       await page.locator('.dxm-kin').evaluate((e) => e.click()); await page.waitForSelector('[data-view="same"]'); await look(page, `同じ仕組み-${kind}`);
       await page.keyboard.press('Escape'); await page.waitForSelector('[data-view="mine"]');
-      if (parseInt(size) < 1200) { await page.keyboard.press('Escape'); await page.waitForSelector('[data-view="mine"]:not([data-open])'); }
+      if (small) { await page.keyboard.press('Escape'); await page.waitForSelector('[data-view="mine"]:not([data-open])'); }
     }
     report(`同じ仕組み ${i}`, errors);
     await page.close();
@@ -305,33 +271,34 @@ async function layout(size) {
 }
 
 async function covered(size) {
-  const { ok, end } = sheet(`一覧と画面を片方ずつ ${size}`);
+  // 横に広い形では、画面を開いても左の一覧が残る
+  const [width, height] = size.split('x').map(Number), both = width >= 900 && width / height >= 1.1, SCREEN = both ? '一覧 画面' : '画面', { ok, end } = sheet(`一覧と画面の行き来 ${size}`);
   for (const calm of [true, false]) {
     const w = calm ? '（動きを減らす）' : '', { page, small, errors } = await visit(size, { go: G3, calm }), rest = calm ? 250 : 1200;
     /** いま見えているもの */
     const seen = async () => { await wait(page, rest); return page.evaluate(() => { const on = (q) => [...document.querySelectorAll(q)].some((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })), m = document.querySelector('main'); return `${m.dataset.view}${on('.dxm-hit') ? ' 一覧' : ''}${on('[data-open] .res') ? ' 画面' : ''}${document.activeElement && document.activeElement !== document.body && document.activeElement.checkVisibility({ visibilityProperty: true }) ? '' : ' 焦点なし'}`; }); };
     const step = async (what, want, act) => { await act(); const now = await seen(); ok(`${what}${w}`, now === want, now); }, esc = () => page.keyboard.press('Escape');
     await page.waitForSelector('.dxm-hit');
-    await step('並びの行から、画面だけになる', 'mine 画面', () => page.locator('.dxm-hit').nth(1).click());
+    await step('並びの行から、画面だけになる', `mine ${SCREEN}`, () => page.locator('.dxm-hit').nth(1).click());
     await step('「同じ仕組み」を押すと、一覧だけになる', 'same 一覧', () => page.locator('.dxm-kin').click());
-    await step('そこから、別の業種の画面へ', 'same 画面', () => page.locator('.dxm-hit').nth(2).click());
+    await step('そこから、別の業種の画面へ', `same ${SCREEN}`, () => page.locator('.dxm-hit').nth(2).click());
     await step('戻ると、同じ仕組みの一覧', 'same 一覧', esc);
-    await step('もう一度戻ると、元の画面', 'mine 画面', esc);
+    await step('もう一度戻ると、元の画面', `mine ${SCREEN}`, esc);
     await step('もう一度戻ると、元の並び', 'mine 一覧', esc);
-    if (!small) {
-      await step('画面を開いて', 'mine 画面', () => page.locator('.dxm-hit').first().click());
+    {
+      await step('画面を開いて', `mine ${SCREEN}`, () => page.locator('.dxm-hit').first().click());
       await step('Ctrl+K で、探す場面だけになる', 'find', () => page.keyboard.press('Control+k'));
       ok(`探す欄に打てる${w}`, await page.evaluate(() => document.activeElement?.matches('.dxm-seek input')));
       await page.keyboard.type('配車'); await step('打つと、行が出る', 'find 一覧', () => {});
-      await step('行から、画面だけになる', 'find 画面', () => page.locator('.dxm-hit').first().click());
+      await step('行から、画面だけになる', `find ${SCREEN}`, () => page.locator('.dxm-hit').first().click());
       await step('探す場面から開いた後も、Ctrl+K で探し直せる', 'find', () => page.keyboard.press('Control+k'));
       ok(`また探す欄に打てる${w}`, await page.evaluate(() => document.activeElement?.matches('.dxm-seek input')));
     }
-    await page.goto(url); await page.waitForSelector(small ? '.dxm-row' : '[data-ready]');
-    if (small) await page.locator('.dxm-row').first().click(); else await page.locator('.dxm-rail button').first().click();
+    await page.goto(url); await page.waitForSelector(READY(small), { state: 'attached' });
+    await tapOn(page.locator(INDUSTRY(small)).first());
     await wait(page, rest);
-    await step('業務から開いた画面で「うちもこれ」', 'screen 画面', async () => { if (small) await page.locator('.dxm-row[data-lit]').first().click(); else await page.locator('.dxm-job[data-lit]').first().click(); await page.waitForSelector('[data-open] .res'); await wait(page, 300); await page.locator('.dxm-take').click(); });
-    await step('数の札を押すと、並びだけになる', 'mine 一覧', () => page.locator(small ? '.dxm-bar .dxm-btn:last-child' : '.dxm-trip').click());
+    await step('業務から開いた画面で「うちもこれ」', 'screen 画面', async () => { await tapOn(page.locator(small ? '.pk-row' : '.dxm-job[data-lit]').first()); await page.waitForSelector('[data-open] .res'); await wait(page, 300); await page.locator('.dxm-take').click(); });
+    await step('数の札を押すと、並びだけになる', 'mine 一覧', () => page.locator(small ? '.pk-trip' : '.dxm-trip').click());
     ok(`エラーが無い${w}`, !errors.length, errors.join());
     await page.close();
   }
@@ -452,7 +419,7 @@ async function present(size) {
 async function contrast(size) {
   let least = 99, n = 0;
   const look = async (page, name, root) => { const all = (await ratios(page, root, false)).filter(([t]) => t); n += all.length; for (const [t, r] of all) { least = Math.min(least, r); if (r < 4.5) report(name, [`${r.toFixed(2)}「${t}」`]); } };
-  for (const [name, { go, act }] of Object.entries(SCENES).filter(([k]) => k.includes(only))) { const { page, small } = await visit(size, { go }); if (go) await page.waitForSelector('.dxm-hit'); await act?.(page, small); await wait(page, 500); await look(page, name, !small ? '.dxm-side' : await page.locator('.dxm-list').count() ? '.dxm-list' : '.dxm-bar'); if (!small) await look(page, name, '.dxm-tools'); await page.close(); }
+  for (const [name, { go, act }] of Object.entries(SCENES).filter(([k]) => k.includes(only))) { const { page, small } = await visit(size, { go }); if (go) await page.waitForSelector('.dxm-hit'); await act?.(page, small); await wait(page, 500); await look(page, name, small ? 'main' : '.dxm-side'); if (!small) await look(page, name, '.dxm-tools'); await page.close(); }
   if (!/^\d{3}x/.test(size)) {
     const { page } = await visit(size, { go: G3 }); await page.waitForSelector('.dxm-lists .dxm-go'); await page.locator('.dxm-lists .dxm-go').click(); await page.waitForSelector('.dxm-show .res'); await wait(page, 500);
     for (let i = 0; i < 9; i++) { if (i) { await page.keyboard.press('ArrowRight'); await wait(page, 500); } for (const q of ['.dxm-show__talk', '.dxm-show__head', '.dxm-show__run', '.dxm-show__next', '.dxm-show__back']) await look(page, `見せる ${i + 1}`, q); }
@@ -487,7 +454,7 @@ async function qr() {
     const b = await page.locator('.a4__qr').boundingBox();
     await page.screenshot({ path: file, clip: { x: b.x - 4, y: b.y - 4, width: b.width + 8, height: b.height + 8 } });
     let text;
-    try { text = execFileSync('uv', ['run', '-q', '--with', 'opencv-python-headless', 'python', '-c', 'import cv2,sys; print(cv2.QRCodeDetector().detectAndDecode(cv2.imread(sys.argv[1]))[0])', file], { encoding: 'utf8' }).trim(); } catch (e) { text = `読めない ${e.message.slice(0, 80)}`; }
+    try { text = execFileSync('uv', ['run', '-q', '--with', 'opencv-python-headless', 'python', '-c', 'import cv2,sys; print(cv2.QRCodeDetectorAruco().detectAndDecode(cv2.imread(sys.argv[1]))[0])', file], { encoding: 'utf8' }).trim(); } catch (e) { text = `読めない ${e.message.slice(0, 80)}`; }
     ok(`${go.split(',').length} つの QR が、選んだ画面のリンク`, text.endsWith(`/dx-map?go=${go}`), text);
     await page.close();
   }

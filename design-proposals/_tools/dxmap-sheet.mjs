@@ -107,19 +107,24 @@ for (const mode of modes.filter((m) => SETS[m])) {
   console.log(`${mode}: ${sets.length} 組・だめ ${bad}・一番小さい字(pt) ${JSON.stringify(least)}・詰めた段 ${JSON.stringify(steps)}`);
 }
 if (modes.includes('small')) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), sets = [1, 1, 2, 3, 3, 4, 6, 8].map((n) => pick(n));
-  for (const set of sets) {
-    await page.goto(`${url}?sheet&go=${set.join(',')}`); await page.waitForSelector('.a4[data-done]');
+  const sets = [...chunk(3), ...[1, 1, 2, 4, 6, 8].map((n) => pick(n)), ...all.filter((x) => /\.(board|ledger|stock|forecast)$/.test(x)).map((x) => [x])];
+  await Promise.all(Array.from({ length: 4 }, async (_, k) => {
+    const page = await browser.newPage({ viewport: { width: k % 2 ? 360 : 390, height: 844 }, isMobile: true, hasTouch: true });
+    for (const set of sets.filter((_, i) => i % 4 === k)) {
+      await page.goto(`${url}?sheet&go=${set.join(',')}`); await page.waitForSelector('.a4[data-done]'); await page.waitForTimeout(60);
     const bad = await page.evaluate(() => {
       const out = [], g = document.createRange(), walk = document.createTreeWalker(document.querySelector('.a4'), 4);
       if (document.documentElement.scrollWidth > innerWidth) out.push(`横に ${document.documentElement.scrollWidth - innerWidth}px はみ出す`);
       while (walk.nextNode()) { const e = walk.currentNode.parentElement, t = walk.currentNode.data.trim(); if (!t || e.closest('.dxfig, svg') || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue; g.selectNodeContents(walk.currentNode); const px = parseFloat(getComputedStyle(e).fontSize), r = g.getBoundingClientRect(); if (px < 13.9) out.push(`小さい字 ${px.toFixed(1)}px「${t.slice(0, 10)}」`); if (r.right > innerWidth - 8) out.push(`右「${t.slice(0, 10)}」`); }
+      // 枠より広い図は、横に動かせて、その案内が付いていること
+      for (const f of document.querySelectorAll('.dxfig')) if (f.getClientRects().length && f.scrollWidth > f.clientWidth + 1 && (!f.hasAttribute('data-pan') || getComputedStyle(f).overflowX !== 'auto')) out.push(`図が見切れる: ${f.dataset.kind}`);
       return [...new Set(out)].slice(0, 6);
     });
     if (bad.length) { failed++; console.log(' ', set.length, bad.join(' / ')); }
-  }
+    }
+    await page.close();
+  }));
   console.log(`スマホの幅: ${sets.length} 組`);
-  await page.close();
 }
 if (modes.includes('pdf')) {
   const dir = mkdtempSync(join(tmpdir(), 'dxmap-sheet-'));

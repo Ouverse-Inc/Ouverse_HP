@@ -1,20 +1,24 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import SEO from '../../components/SEO';
 import { hasWebGL } from '../../components/stage/webgl';
-import { ListMap } from './ListMap';
-import { SHELL_ID, WIDE } from './page';
-import { SkyMap } from './SkyMap';
+import { ORRERY } from './page';
+import { useMapState } from './useMapState';
 import './theme.css';
-import './DxMap.css';
-import './panel.css';
+import './base.css';
 
+/** 惑星儀の版を出せるか */
+const orrery = () => window.matchMedia(ORRERY).matches && hasWebGL();
+const loadSky = () => import('./SkyMap'), loadPocket = () => import('./pocket/Pocket');
+const SkyMap = lazy(() => loadSky().then((m) => ({ default: m.SkyMap }))), Pocket = lazy(() => loadPocket().then((m) => ({ default: m.Pocket })));
 const Sheet = lazy(() => import('./go/Sheet'));
+const isSheet = (search: string) => new URLSearchParams(search).has('sheet');
+// 描き始めるのを待たずに、使う方の部品を読み始める
+if (typeof window !== 'undefined' && !isSheet(location.search)) void (orrery() ? loadSky() : loadPocket()).catch(() => { /* 描くときにもう一度読む */ });
 
 /** 中小企業 DX マップ。?sheet が付いていれば、選んだ画面の A4 の 1 枚を出す */
 export default function DxMapPage() {
-  const sheet = new URLSearchParams(useLocation().search).has('sheet');
-  useLayoutEffect(() => { document.getElementById(SHELL_ID)?.remove(); }, []);
+  const sheet = isSheet(useLocation().search);
   return (
     <>
       <SEO path="/dx-map" />
@@ -22,14 +26,16 @@ export default function DxMapPage() {
     </>
   );
 }
-/** 広い画面では 3D の惑星儀、スマホと WebGL の使えない端末では一覧の版を出す */
+/** 広い画面では 3D の惑星儀、スマホ・タブレット・低い窓と WebGL の使えない端末では手のひらの版を出す */
 function MapView() {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-  const [no3d, setNo3d] = useState(() => !hasWebGL());
+  const [wide, setWide] = useState(orrery), pocket = useRef(!wide), map = useMapState(useCallback(() => pocket.current, []));
+  /** 惑星儀の途中で 3D が落ちた */
+  const [lost, setLost] = useState(false), sky = wide && !lost;
+  useLayoutEffect(() => { pocket.current = !sky; });
   useEffect(() => {
-    const mq = window.matchMedia(WIDE), onChange = () => setWide(mq.matches);
+    const mq = window.matchMedia(ORRERY), onChange = () => setWide(orrery());
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  return wide && !no3d ? <SkyMap onUnavailable={() => setNo3d(true)} /> : <ListMap />;
+  return <Suspense>{sky ? <SkyMap map={map} onUnavailable={() => setLost(true)} /> : <Pocket map={map} />}</Suspense>;
 }

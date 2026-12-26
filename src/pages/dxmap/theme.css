@@ -60,4 +60,3 @@
   --focus: 0 0 0 2px var(--ink-0), 0 0 0 4px #fff;
   --ease: cubic-bezier(.32, 0, .1, 1);
 }
-@media (max-width: 900px) { .dxm { --u: 1px; } }

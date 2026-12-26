@@ -1,7 +1,6 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref, type RefObject } from 'react';
+import { useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref, type RefObject } from 'react';
 import { RAIL_BALL, railJobs, railX, railY } from '../../three/dxmap/rail';
 import { JOB_KINDS, type Job } from './content';
-import { covered } from './page';
 import './job-rail.css';
 
 /** 画面の例のボタンに合わせて、台の上の輪を出す */
@@ -50,15 +49,9 @@ export function JobRail({ handle, jobs, names, lit, current, open, active, nav, 
   /** 台の上の輪の場所。球の足元。並びに無い業務は、最後の「ほか」の行 */
   const foot = (row: number, r: number) => { const y = railY(row, all); return { '--x': railX(y).toFixed(1), '--y': (y + r * 0.8).toFixed(1), '--r': r } as CSSProperties; };
   const coming = next.index < 0 ? -1 : rows.includes(next.index) ? rows.indexOf(next.index) : rows.length;
-  /* 上の 1 行（幅 1200px 未満）に入りきらないときは、いまの業務が真ん中に来るまで横へ送る */
-  const list = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    const ul = list.current, li = ul?.children[on] as HTMLElement | undefined;
-    if (ul && li && covered()) ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2;
-  }, [on]);
   return (
     <nav className="dxm-jobs" aria-label="業務の一覧" ref={nav}>
-      <ul ref={list}>
+      <ul>
         {jobs && rows.map((i, row) => (
           <li key={i} style={at(row, jobs[i].screens.length > 0)}>
             <button type="button" data-lit={jobs[i].screens.length ? '' : undefined} data-off={(lit && !lit.includes(i)) || undefined} data-hot={(open && active === i) || undefined} aria-current={i === current || undefined}

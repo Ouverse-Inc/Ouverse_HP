@@ -32,7 +32,7 @@ const HERO = 'construction';
 
 let tool = null;
 /** npx が入れた gltfpack の実体を 1 回だけ探す（1 回ごとに npx を起こすと 3 秒ずつ掛かる） */
-const gltfpack = async (args) => {
+export const gltfpack = async (args) => {
   tool ??= run('npx', ['-y', '-p', 'gltfpack@1.3.0', '-c', 'command -v gltfpack']).then((r) => r.stdout.trim());
   return run(await tool, args, { maxBuffer: 1 << 26 });
 };
@@ -54,7 +54,7 @@ export function readGlb(buf) {
   return { json, bin };
 }
 
-function writeGlb(json, bin) {
+export function writeGlb(json, bin) {
   const pad = (b, fill) => (b.length % 4 ? Buffer.concat([b, Buffer.alloc(4 - (b.length % 4), fill)]) : b);
   const head = (len, type) => { const h = Buffer.alloc(8); h.writeUInt32LE(len, 0); h.writeUInt32LE(type, 4); return h; };
   const j = pad(Buffer.from(JSON.stringify(json), 'utf8'), 0x20), b = pad(bin, 0);
