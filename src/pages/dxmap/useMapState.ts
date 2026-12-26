@@ -136,7 +136,9 @@ export function useMapState(covered: () => boolean) {
   // 住所に業種があれば、そこから始める。業種の段にいる間は、業種と業態を住所に残す
   useEffect(() => { if (link) load(link.index, link.index, (content) => dispatch({ type: 'enter', content, style: content.overview?.styles[link.style - 1] && link.style })); }, [link, load]);
   const { scene } = state, no = scene?.content.index ?? -1, hash = no < 0 ? '' : `#${idOf(no)}${state.styles[no] ? `/${state.styles[no]}` : ''}`;
-  useEffect(() => { if (hash !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + hash); }, [hash]);
+  /** 「戻る」「進む」で移った回数。履歴の住所は移る前の業態のままなので、業種と業態が同じでも書き直す */
+  const [moves, setMoves] = useState(0);
+  useEffect(() => { if (hash !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + hash); }, [hash, moves]);
   // 業種の中では、ページの題に業種の正式な名前を出す
   const name = state.view.at === 'sky' ? null : state.view.content.name;
   useEffect(() => {
@@ -154,7 +156,7 @@ export function useMapState(covered: () => boolean) {
       if (!p) return;
       load(p.industry, p.industry, (content) => {
         // 読み直した後は控えが無い。いま出ている一覧は別の言葉で探したものなので使わず、画面だけに戻す
-        const { job, screen, from, step, open } = p, kept = p.kept ? keeps.get(p.kept) : undefined, go = () => dispatch({ type: 'open', to: { content, job, screen, from, start: { step, open } }, list: null, kept });
+        const { job, screen, from, step, open } = p, kept = p.kept ? keeps.get(p.kept) : undefined, go = () => { setMoves((n) => n + 1); dispatch({ type: 'open', to: { content, job, screen, from, start: { step, open } }, list: null, kept }); };
         const { view, list: now } = here.current;
         // 別の業種の画面を開いているときは、いったん閉じてから移る
         if (view.at === 'screen' && view.content !== content && !now) { dispatch({ type: 'back', covered: covered() }); requestAnimationFrame(go); } else go();

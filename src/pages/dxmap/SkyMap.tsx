@@ -60,7 +60,7 @@ function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICO
 
 export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const { prefersStill } = useMotion();
-  const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = useMapState(covered);
+  const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry: enter, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = useMapState(covered);
   /** 開いている画面の例 */
   const open = view.at === 'screen' ? view : null;
   /** 3D の台。左に一覧を出している間は、開いている画面と別のことがある */
@@ -135,6 +135,13 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   };
   // 光が走っている間に別の操作をしたら、問いの方をやめる
   useEffect(() => () => { stopAsk(); }, [view, list, styleNo, money, about, stopAsk]);
+  // 場所がまだ変わらないうちに分かるもの: 窓の大きさ（光の道が合わなくなる）・ブラウザの「戻る」「進む」・業種を選んだとき（読み終わるまで前の業種にいる）
+  useEffect(() => {
+    const events = ['resize', 'popstate'] as const;
+    for (const e of events) addEventListener(e, stopAsk);
+    return () => { for (const e of events) removeEventListener(e, stopAsk); };
+  }, [stopAsk]);
+  const pickIndustry = useCallback((i: number) => { stopAsk(); enter(i); }, [stopAsk, enter]);
   /** 一覧: 上下で前後の業種、左右で隣の列 */
   const onRailKey = (e: KeyboardEventOf<HTMLElement>, i: number) => {
     const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 2 * PER_GROUP, ArrowLeft: -2 * PER_GROUP }[e.key];
@@ -265,7 +272,11 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   useEffect(() => {
     const prev = before.current, { at, list, address, about, money } = before.current = latest.current;
     // 一覧の行から画面を開いたときは、続けて ↑↓ で選べるように、行に置いたままにする（盤が一覧を隠す幅では、盤へ移す）
-    if (prev.at === at && prev.list === list && prev.about === about) return;
+    if (prev.at === at && prev.list === list && prev.about === about) {
+      // お金の流れをやめると、焦点のあった説明が消える
+      if (prev.money && !money && at === 'industry' && captions.current.includes(document.activeElement as HTMLButtonElement)) moneyButton.current?.focus({ preventScroll: true });
+      return;
+    }
     // 住所から業種へ直に着いたときは、動かさない（枠を出さない）
     if (linked && at === 'industry' && prev.at === 'sky' && document.activeElement === document.body) return;
     const alone = at === 'screen' && (!list || covered());
@@ -290,7 +301,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     // 押したコマでは動かさない（フォーカスを移すと、画面の組み直しが割り込む）
     frame = requestAnimationFrame(wait);
     return () => cancelAnimationFrame(frame);
-  }, [view.at, list?.at, job, industry, about, linked, five]);
+  }, [view.at, list?.at, job, industry, about, money, linked, five]);
 
   // 窓を縮めて盤が一覧を隠したら、一覧に置いてあったフォーカスを盤へ移す
   useEffect(() => {

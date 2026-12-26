@@ -1,7 +1,8 @@
-// /dx-map の業種の段（業態・問い・お金の流れ・目的と測り方）を確かめる。使い方: node design-proposals/_tools/dxmap-industry.mjs <url> <出力フォルダ> [layout:1440x810 tips:1440x810 keys late pace …] [--only=<業種の名前の一部>]
+// /dx-map の業種の段（業態・問い・お金の流れ・目的と測り方）を確かめる。使い方: node design-proposals/_tools/dxmap-industry.mjs <url> <出力フォルダ> [layout:1440x810 tips:1440x810 keys cross late pace …] [--only=<業種の名前の一部>]
 //   layout:<大きさ>  24 業種 × 全部の業態・お金の流れ・目的と測り方で、文字の重なり・球との重なり・はみ出し・語の途中の改行・44px・明るさの比 4.5
 //   tips:<大きさ>    24 業種 × 全部の業態 × 17 の業務に触れて、札が自分の名前・左の欄・画面の端にかからないか
 //   keys             キーボードだけ・Esc の順・焦点の戻り・住所・連打。動きを減らす設定でも
+//   cross            問いの光が走っている間の別の操作・お金の説明からの Esc・ブラウザの「戻る」で、画面が後から開いたり、焦点や住所がずれたりしないか
 //   late             模型がそろう前に業種へ入っても、3D のままでいるか
 //   pace             業態・お金の流れ・問い・測り方の間のコマ落ち
 // 問題があれば終了コード 1
@@ -9,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { asked, browser, fail, flush, isBad, only, open, out, ratios, report, url } from './dxmap-tour.mjs';
 
-const runs = asked.length ? asked : ['keys', 'late', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `tips:${s}`]), 'pace'], PAGES = 4;
+const runs = asked.length ? asked : ['keys', 'cross', 'late', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `tips:${s}`]), 'pace'], PAGES = 4;
 mkdirSync(out, { recursive: true });
 const wait = (page, ms) => page.waitForTimeout(ms), styles = '.dxm-types [role=radio]', money = '.dxm-ways [aria-pressed]', about = '.dxm-ways [aria-expanded]';
 /** 見えなくても押す（場面の外の釦は使わない） */
@@ -182,6 +183,50 @@ async function keys() {
   }
 }
 
+async function cross() {
+  const log = [], ok = (what, good, more = '') => { if (!good) fail(); log.push(`  ${good ? 'OK' : '✗'} ${what}${good ? '' : `｜${more}`}`); };
+  const look = (page) => page.evaluate(() => { const s = document.querySelector('main'), e = document.activeElement; return { at: s.dataset.view, hash: location.hash, no: [...document.querySelectorAll('.dxm-types [role=radio]')].findIndex((e) => e.ariaChecked === 'true'), first: document.querySelector('.dxm-job .dxm-word').textContent, on: e === document.body ? '無し' : e.textContent.trim().slice(0, 12), seen: e !== document.body && getComputedStyle(e).visibility !== 'hidden', opened: window.opened }; });
+  /** 業種の段に着いたページ。画面が一度でも開いたら opened に残す */
+  const enter = async (hash, before) => {
+    const { page, errors } = await open('1440x810', false);
+    await before?.(page); await page.goto('about:blank'); await page.goto(url + hash); await page.waitForSelector('[data-ready]'); await page.waitForSelector('.dxm-stage[data-view=industry]'); await wait(page, 2600);
+    await page.evaluate(() => { window.opened = false; new MutationObserver(() => { if (document.querySelector('main').dataset.view === 'screen') window.opened = true; }).observe(document.querySelector('main'), { attributes: true }); });
+    return { page, errors };
+  };
+  const ask = async (page) => { await page.locator('.dxm-ask').focus(); await page.keyboard.press('Enter'); await wait(page, 70); };
+  const runs = [
+    async () => {
+      const { page, errors } = await enter('#logistics/2');
+      await page.locator(money).focus(); await page.keyboard.press('Enter'); await wait(page, 3000); await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+      const was = await look(page); await page.keyboard.press('Escape'); await wait(page, 1500); const s = await look(page);
+      ok('お金の説明から Esc で戻ると、焦点は「お金の流れを見る」に返る', was.on.startsWith('収入') && s.seen && s.on.startsWith('お金の流れ'), JSON.stringify([was, s])); return errors;
+    },
+    async () => {
+      const { page, errors } = await enter('#logistics');
+      await ask(page); await page.setViewportSize({ width: 1500, height: 860 }); await wait(page, 2600); const s = await look(page);
+      ok('光の途中で窓の大きさを変えると、画面は開かない', s.at === 'industry' && !s.opened, JSON.stringify(s));
+      await ask(page); await wait(page, 2600); ok('その後にもう一度押せば、開く', (await look(page)).at === 'screen'); return errors;
+    },
+    async () => {
+      const { page, errors } = await enter('#logistics', (page) => page.route(/assets\/retail-/, async (route) => { await wait(page, 1800); await route.continue(); }));
+      await ask(page); await press(page, '.dxm-scale button', 7); await wait(page, 5200); const s = await look(page);
+      ok('光の途中で、読むのに時間のかかる業種を選んでも、前の業種の画面は開かない', s.at === 'industry' && s.hash === '#retail' && !s.opened, JSON.stringify(s)); return errors;
+    },
+    async () => {
+      const { page, errors } = await enter('#logistics');
+      await press(page, '.dxm-job'); await page.waitForSelector('[data-open] .res .main'); await wait(page, 1500);
+      await press(page, '.res .main'); await wait(page, 900); await press(page, '.res .next'); await wait(page, 1500);
+      const moved = await page.evaluate(() => !!history.state?.dxm?.from);
+      await page.keyboard.press('Escape'); await wait(page, 1500); await press(page, styles, 2); await wait(page, 1200); const mid = await look(page);
+      await page.goBack(); await wait(page, 1500); const back = await look(page); await press(page, '.dxm-close'); await wait(page, 1500); const s = await look(page);
+      ok('業態を選んでからブラウザの「戻る」で前の画面へ戻っても、住所と業態が合う', moved && mid.hash === '#logistics/2' && back.at === 'screen' && back.hash === '#logistics/2' && s.no === 2 && s.hash === '#logistics/2', JSON.stringify([moved, mid, back, s])); return errors;
+    },
+  ];
+  const errors = (await Promise.all(runs.map((run) => run()))).flat();
+  ok('エラーが出ない', !errors.length, errors.join());
+  console.log(`割り込みと戻り\n${log.join('\n')}`);
+}
+
 async function pace() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
   // 描画の場が失われると一覧の版に替わり、押す所が無くなる。測り直すべき回だと分かるように知らせる
@@ -215,13 +260,13 @@ async function late() {
   await page.waitForSelector('[data-ready][data-view=industry], [data-view=industry] [data-ready], [data-ready] [data-view=industry]');
   const early = !came;
   await wait(page, 24000);
-  const good = early && came && await page.locator('[data-view=industry]').count() === 1;
+  const good = early && came && await page.locator('.dxm-stage[data-ready][data-view=industry]').count() === 1 && !await page.locator('.dxm-list').count();
   if (!good) fail();
   console.log(`  ${good ? 'OK' : '✗'} 模型が遅れて届いても、3D のまま（そろう前に始まった: ${early}）`);
   await page.close();
 }
 
-const RUNS = { layout, tips, keys, late, pace };
+const RUNS = { layout, tips, keys, cross, late, pace };
 for (const r of runs) { const [name, size] = r.split(':'), at = Date.now(); await RUNS[name](size); console.log(`  … ${r} ${Math.round((Date.now() - at) / 1000)} 秒`); }
 await browser.close();
 process.exit(isBad() ? 1 : 0);
