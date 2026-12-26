@@ -148,7 +148,7 @@ async function flat() {
   const { ok, end } = sheet('3D の無い端末');
   await Promise.all(['390x844', '844x390', '1180x820', '1440x900'].map(async (size) => {
     const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: width < 1200 }), errors = [], heavy = [];
-    page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (r) => { if (/\.glbz|sky-|engine/.test(r.url())) heavy.push(r.url().split('/').pop()); });
+    page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (r) => { if (/\.glbz|sky-[^.]*\.js|engine/.test(r.url())) heavy.push(r.url().split('/').pop()); });
     await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return /webgl/.test(kind) ? null : get.call(this, kind, ...a); }; });
     await page.goto(url); await page.waitForSelector(READY(true), { timeout: 20000, state: 'attached' }); await wait(page, 700);
     const f = await finger(page), b = await ball(page), first = await who(page);

@@ -167,12 +167,13 @@ export function useMapState(covered: () => boolean) {
   const here = useRef(state), progress = useRef(START);
   /** 履歴の次の書き方。arrive: 住所から来た所なので、増やさずに置く / next: 「この後」で移ったので、必ず増やす / back: 履歴から戻った所 / going: 履歴を戻している間（着いてから書く） */
   const mode = useRef<'' | 'arrive' | 'next' | 'back' | 'going'>(arriving ? 'arrive' : '');
+  const begun = useRef(false);
   /** 今いる所を、履歴に合わせる */
   const sync = useCallback(() => {
     if (mode.current === 'going') return;
     const s = here.current, { view, list, scene, home } = s, was = saved(), how = mode.current, depth = depthOf(s, covered());
-    // 住所の業種や、履歴の場所を読んでいる間は、まだ書かない
-    if (how === 'arrive' && !depth) return;
+    // 住所の業種や、履歴の場所を読んでいる間は、まだ書かない。途中で別の所を選んだら、そこから書く
+    if (how === 'arrive' && (!depth || (was?.depth && (!begun.current || wanted.current === was.industry)))) return;
     mode.current = '';
     const trail = was?.trail ?? [], up = !!was && how !== 'back' && depth < was.depth;
     if (up) {
@@ -203,8 +204,8 @@ export function useMapState(covered: () => boolean) {
       // 別の業種の画面が開いているときは、いったん閉じてから移る
       if (last && last.job >= 0 && spot.scene && spot.scene.content !== last.content) { mode.current = 'going'; dispatch({ type: 'back', covered: covered() }); requestAnimationFrame(move); } else move();
     };
-    if (known === undefined) { wanted.current = ''; go(); } else load(known, known, go);
-  }, [load, covered]);
+    if (known === undefined) { wanted.current = ''; go(); } else load(known, known, go, () => { if (mode.current === 'arrive') { mode.current = ''; sync(); } });
+  }, [load, covered, sync]);
   useEffect(() => {
     const onPop = () => {
       if (mode.current === 'going') { mode.current = ''; sync(); return; }
@@ -215,7 +216,6 @@ export function useMapState(covered: () => boolean) {
     return () => removeEventListener('popstate', onPop);
   }, [restore, sync]);
   // 読み直しと、ほかのページから戻ったときは、履歴の場所から。住所に業種があれば、その業種から始める
-  const begun = useRef(false);
   useEffect(() => {
     if (begun.current) return;
     begun.current = true;

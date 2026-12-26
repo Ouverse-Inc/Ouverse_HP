@@ -7,7 +7,7 @@
 // 問題があれば終了コード 1。幅 1240px 未満か高さ 700px 未満は、スマホ・タブレットの版で開く
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { INDUSTRY, JOB, READY, asked, browser, fail, flush, isBad, isSmall, measurePaper, named, only, open, out, ratios, report, show, tapOn, tour, url } from './dxmap-tour.mjs';
+import { INDUSTRY, JOB, READY, asked, browser, fail, flush, isBad, isSmall, measurePaper, named, only, open, out, ratios, report, show, tapOn, tour, url, views } from './dxmap-tour.mjs';
 
 const runs = asked.length ? asked : ['layout:1440x810', 'layout:1280x720', 'layout:1920x1080', 'layout:390x844', 'contrast:1440x810', 'keys', 'reach', 'pace'];
 mkdirSync(out, { recursive: true });
@@ -24,7 +24,8 @@ async function layout(size) {
 async function contrast(size) {
   let low = 99, count = 0;
   const n = await tour(size, true, async (page, name) => {
-    const list = await ratios(page, '.dxm-paper');
+    const list = [];
+    if (isSmall(size)) await views(page, async () => list.push(...await ratios(page, '.dxm-paper', false))); else list.push(...await ratios(page, '.dxm-paper'));
     count += list.length;
     for (const [t, r] of list) { low = Math.min(low, r); if (r < 4.5 && t !== '・') report(name, [`${r.toFixed(2)}「${t}」`]); }
   }, 'paper');
@@ -265,7 +266,9 @@ async function reach() {
       const flew = await page.evaluate(() => window.seen.fly);
       if (w.land === 'fly' && !flew) wrong.push('紙が飛ばない');
       if (w.land === 'screen' && flew) wrong.push('飛ばないはずの紙が飛ぶ');
-      if (await at(page) !== 100) wrong.push(`開いた後が ${await at(page)}`);
+      // スマホ・タブレットの版は、いまの紙から見せる。紙が間に合わないときと、一覧から開いたときは、画面から
+      const first = small && !w.net && w.list === undefined ? 0 : 100;
+      if (await at(page) !== first) wrong.push(`開いた後が ${await at(page)}`);
       const knob = page.locator('.dxm-lever button'), k = await knob.boundingBox(), d = await page.locator('.dxm-duo').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
       if (move === '押す') await page.mouse.click(x, y);
       if (move === 'つかむ') { await page.mouse.move(x, y); await page.mouse.down(); for (const to of [0.8, 0.6, 0.4, 0.3]) { await page.mouse.move(d.x + d.width * to, y, { steps: 3 }); await wait(page, 60); } await page.mouse.up(); }
@@ -275,7 +278,7 @@ async function reach() {
       if (move === '横に拭く') { const cdp = await page.context().newCDPSession(page), from = d.x + d.width * 0.8, touch = (type, tx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: tx, y: d.y + d.height / 2 }] }); await touch('touchStart', from); for (let i = 1; i <= 8; i++) await touch('touchMove', from - d.width * 0.07 * i); await touch('touchEnd'); }
       if (w.net === 'late') { await wait(page, 200); if (await at(page) !== 100) wrong.push('紙が届く前に、つまみが動く'); await wait(page, LATE * 1.5); }
       await wait(page, 1300);
-      const want = w.net === 'off' ? 100 : MOVES[move], end = await at(page), empty = await page.evaluate(() => window.seen.empty);
+      const want = w.net === 'off' ? 100 : first ? MOVES[move] : { ...MOVES, '押す': 100, '矢印': 0 }[move], end = await at(page), empty = await page.evaluate(() => window.seen.empty);
       if (end !== want) wrong.push(`動かした後が ${end}（${want} のはず）`);
       if (empty) wrong.push(`紙が無いのに画面から離れたコマが ${empty}`);
       if (w.net !== 'off' && !(await page.locator('.dxm-paper .obj').count())) wrong.push('紙が無い');

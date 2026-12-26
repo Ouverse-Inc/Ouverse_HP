@@ -200,7 +200,7 @@ async function focusRun() {
     // 窓を縮める
     await page.locator('.dxm-hit').first().click(); await page.waitForSelector('[data-open] .res'); await wait(page, 600);
     await page.setViewportSize({ width: 1000, height: 760 }); await wait(page, 500);
-    ok(`画面を開いたまま窓を縮めると、盤へ移る${w}`, await lands(page, '.dxm-panel *'), await on(page));
+    ok(`画面を開いたまま窓を縮めると、盤へ移る${w}`, await lands(page, '.dxm-panel *, .dxm-pocket h1'), await on(page));
     await page.setViewportSize({ width: 1440, height: 810 }); await wait(page, 300);
     // 探した一覧まで戻る
     await key('Control+k', 400); await page.keyboard.type('配車'); await wait(page, 400);
@@ -214,20 +214,23 @@ async function focusRun() {
     await page.goBack(); await wait(page, 1200);
     ok(`ブラウザで戻ると、探した一覧と言葉まで戻る${w}`, await page.getAttribute('main', 'data-view') === 'find' && (await hits(page)).join() === list && await page.locator('.dxm-seek input').inputValue() === '配車' && await title() === first, `${await page.getAttribute('main', 'data-view')} ${await title()} ${first}`);
     await page.goForward(); await wait(page, 1200);
-    ok(`進むと、次の業務の画面${w}`, await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === second && await page.getAttribute('main', 'data-view') === 'find', second);
+    ok(`進むと、次の業務の画面${w}`, await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === second && await page.getAttribute('main', 'data-view') === 'mine', second);
     ok(`打った言葉は、履歴にも書かない${w}`, !/配車/.test(await page.evaluate(() => JSON.stringify(history.state))));
-    // 読み直して控えが消えた後に、別の言葉で探してから戻る・進む。いまの一覧を、前の画面に付けない
-    const search = async (text) => { await key('Control+k', 400); await page.keyboard.type(text); await wait(page, 400); await page.keyboard.press('ArrowDown'); await key('Enter', 1200); }, onlyScreen = async (h2) => await page.getAttribute('main', 'data-view') === 'screen' && !(await hits(page)).length && await page.locator('.dxm-seek input').inputValue() === '' && await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent) === h2;
-    await page.goBack(); await wait(page, 1200);
-    const older = await page.evaluate(() => document.querySelector('.dxm-panel h2')?.textContent);
-    await page.goForward(); await wait(page, 600); await page.reload(); await page.waitForSelector('[data-ready]'); await wait(page, 600);
-    await search('在庫');
-    const both = await page.getAttribute('main', 'data-view') === 'find' && (await hits(page)).length > 1;
+    // 読み直して控えが消えた後も、前の画面へ戻れる。打った言葉は戻らず、いまの一覧を前の画面に付けない
+    const h2 = () => page.evaluate(() => (document.querySelector('main[data-open]') ? document.querySelector('.dxm-panel h2')?.textContent : null)), word = () => page.locator('.dxm-seek input').inputValue();
+    await page.goBack(); await wait(page, 1200); const older = await h2();
+    await page.goForward(); await wait(page, 900); await page.reload(); await page.waitForSelector('[data-open] .res'); await wait(page, 900);
+    ok(`読み直しても、同じ画面${w}`, await h2() === second, await h2());
     await page.goBack(); await wait(page, 1400);
-    ok(`読み直した後に別の言葉で探して戻ると、画面だけに戻る${w}`, both && await onlyScreen(older), `${older} ${await page.getAttribute('main', 'data-view')} ${(await hits(page)).length}`);
-    await search('在庫');
+    ok(`読み直した後に戻ると、前の画面。打った言葉は残らない${w}`, older !== second && await h2() === older && await word() === '' && !(await hits(page)).length, `${older} ${await h2()} ${(await hits(page)).length}`);
     await page.goForward(); await wait(page, 1400);
-    ok(`進んでも、画面だけになる${w}`, await onlyScreen(second), `${second} ${await page.getAttribute('main', 'data-view')} ${(await hits(page)).length}`);
+    ok(`進むと、次の業務の画面のまま${w}`, await h2() === second && await page.getAttribute('main', 'data-view') === 'mine', await h2());
+    await key('Control+k', 400); await page.keyboard.type('在庫'); await wait(page, 400); await page.keyboard.press('ArrowDown'); await key('Enter', 1200);
+    const other = await h2(), many = (await hits(page)).length;
+    await page.goBack(); await wait(page, 1400);
+    ok(`別の言葉で探した画面から戻ると、その一覧だけになる${w}`, many > 1 && await h2() === null && await word() === '在庫' && (await hits(page)).length === many, `${await h2()} ${await word()} ${many}`);
+    await page.goForward(); await wait(page, 1400);
+    ok(`進むと、探した画面${w}`, other !== null && await h2() === other, `${other} ${await h2()}`);
     if (!calm) await page.screenshot({ path: join(out, 'back-after-reload.jpg'), type: 'jpeg', quality: 80 });
     ok(`エラーが出ない${w}`, !errors.length, errors.join());
     await page.close();
@@ -451,7 +454,7 @@ async function qr() {
     const b = await page.locator('.a4__qr').boundingBox();
     await page.screenshot({ path: file, clip: { x: b.x - 4, y: b.y - 4, width: b.width + 8, height: b.height + 8 } });
     let text;
-    try { text = execFileSync('uv', ['run', '-q', '--with', 'opencv-python-headless', 'python', '-c', 'import cv2,sys; print(cv2.QRCodeDetector().detectAndDecode(cv2.imread(sys.argv[1]))[0])', file], { encoding: 'utf8' }).trim(); } catch (e) { text = `読めない ${e.message.slice(0, 80)}`; }
+    try { text = execFileSync('uv', ['run', '-q', '--with', 'opencv-python-headless', 'python', '-c', 'import cv2,sys; print(cv2.QRCodeDetectorAruco().detectAndDecode(cv2.imread(sys.argv[1]))[0])', file], { encoding: 'utf8' }).trim(); } catch (e) { text = `読めない ${e.message.slice(0, 80)}`; }
     ok(`${go.split(',').length} つの QR が、選んだ画面のリンク`, text.endsWith(`/dx-map?go=${go}`), text);
     await page.close();
   }
