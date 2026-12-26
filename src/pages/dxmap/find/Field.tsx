@@ -9,7 +9,7 @@ interface Props {
   onSearch(text: string): void;
   /** 変換の途中。当たるときだけ替える（当たらない間は、前の結果を残す） */
   onDraft(text: string): void;
-  /** 欄に入った */
+  /** 欄を押した。Tab で通っただけでは呼ばない（下の業種の一覧へ進めなくなる） */
   onEnter(): void;
   /** ↓ か Enter。結果の 1 行目へ移る */
   onDown(): void;
@@ -26,7 +26,7 @@ export function Field({ text, input, onSearch, onDraft, onEnter, onDown }: Props
       <label>
         <Glass />
         <input ref={input} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" spellCheck={false} aria-label={NAME} placeholder={NAME} value={typed}
-          onFocus={onEnter}
+          onClick={onEnter}
           onCompositionStart={() => { composing.current = true; }}
           onCompositionEnd={(e) => { composing.current = false; onSearch(e.currentTarget.value); }}
           onChange={(e) => {

@@ -46,19 +46,17 @@
 .dxm-badge { flex: none; display: flex; align-items: center; height: calc(var(--u) * 26); min-height: 22px; padding: 0 calc(var(--u) * 10); border: 1px solid rgba(180, 200, 232, .5); border-radius: 4px; color: #dbe6f6; font: var(--t-tag); line-height: 1; white-space: nowrap; }
 /* 画面が 2 つ以上ある業務。題の代わりに、画面の名前を並べる */
 .dxm-tabs { display: flex; height: var(--b); box-shadow: inset 0 -1px 0 rgba(180, 200, 235, .35); }
-.dxm-tabs button { position: relative; padding: 0 calc(var(--u) * 14); color: var(--sub); font: 500 var(--t16)/1 var(--jp); font-feature-settings: "palt"; letter-spacing: .02em; white-space: nowrap; transition: color .12s; }
+.dxm-tabs button { position: relative; padding: 0 calc(var(--u) * 10); color: var(--sub); font: 500 var(--t16)/1 var(--jp); font-feature-settings: "palt"; letter-spacing: .02em; white-space: nowrap; transition: color .12s; }
 .dxm-tabs button:is(:hover, [aria-pressed='true']) { color: #fff; }
 .dxm-tabs button[aria-pressed='true']::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--gold); }
 .dxm-close { position: absolute; right: 0; top: calc(var(--u) * 8); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); width: calc(var(--u) * 110); height: var(--b); border: 1px solid var(--edge); border-radius: 99px; font: var(--t-btn); letter-spacing: .04em; font-feature-settings: "palt"; transition: background-color .12s; }
 .dxm-close:hover { background: rgba(150, 182, 236, .22); }
 .dxm-close svg { width: calc(var(--u) * 14); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 
-/* ---- 今の紙と、これからの画面の切り替え。右端は、閉じる calc(var(--u) * 110) と、その左の止める・音の 2 つ（.dxm-tools）の分を空ける ---- */
-.dxm-swap { display: flex; gap: calc(var(--u) * 2); height: var(--b); margin-left: auto; margin-right: calc(var(--b) * 2 + var(--u) * 152); }
+/* ---- 今の紙と、これからの画面の切り替え。右端は、閉じる calc(var(--u) * 110) と、その左の音・旗と数の札（うちもこれ）の分を空ける。札が無い間も空けておき、選んだ瞬間に横へずれないようにする ---- */
+.dxm-swap { display: flex; gap: calc(var(--u) * 2); height: var(--b); margin-left: auto; margin-right: calc(var(--b) * 2 + var(--u) * 232); }
 .dxm-tabs + .dxm-swap { margin-left: 0; }
-/* 旗と数の札（うちもこれ）が出ている間は、その分も空ける */
-.dxm-stage:has(.dxm-trip) .dxm-swap { margin-right: calc(var(--b) * 2 + var(--u) * 232); }
-.dxm-swap button { position: relative; display: flex; align-items: center; gap: .6em; padding: 0 calc(var(--u) * 16); box-shadow: inset 0 -1px 0 rgba(180, 200, 235, .35); color: var(--sub); font: var(--t-btn); font-feature-settings: "palt"; letter-spacing: .03em; white-space: nowrap; transition: color .12s; }
+.dxm-swap button { position: relative; display: flex; align-items: center; gap: .6em; padding: 0 calc(var(--u) * 11); box-shadow: inset 0 -1px 0 rgba(180, 200, 235, .35); color: var(--sub); font: var(--t-btn); font-feature-settings: "palt"; letter-spacing: .03em; white-space: nowrap; transition: color .12s; }
 .dxm-swap small { font-size: var(--t13); color: var(--sub); }
 .dxm-swap button:is(:hover, [aria-pressed='true']) { color: #fff; }
 .dxm-swap button[aria-pressed='true'] small { color: #dfe7f5; }

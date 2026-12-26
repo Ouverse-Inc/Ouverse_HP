@@ -133,12 +133,12 @@ html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
 /* 押せる範囲を、名前より少し広げる */
 .dxm-job::before { content: ""; position: absolute; inset: calc(var(--u) * -8) calc(var(--u) * -10); }
 .dxm-label.dxm-job[data-hot] { z-index: 3; color: #fff; }
-/* 名前の下の困りごと。流れの 5 つと芯の 1 つだけに、いつも出す。球との距離は名前だけで決めるので、場所を取らせない */
-.dxm-pain { position: absolute; top: calc(100% + var(--u) * 3); color: #c9d6ea; font: 400 var(--t13)/1.4 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; word-break: keep-all; }
-[data-at='below'] > .dxm-pain { left: 50%; transform: translateX(-50%); }
-:is([data-at='left'], [data-at='right']) > .dxm-pain { width: max-content; max-width: 9.6em; white-space: normal; text-wrap: balance; }
-[data-at='left'] > .dxm-pain { right: 0; }
-[data-at='right'] > .dxm-pain { left: 0; }
+/* 名前の下の困りごと。流れの 5 つと芯の 1 つだけに、いつも出す。左右の名前は、この行も含めて球の中心にそろう */
+.dxm-pain { display: block; margin-top: calc(var(--u) * 3); color: #c9d6ea; font: 400 var(--t13)/1.4 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; }
+[data-at='below'] > .dxm-pain { width: max-content; }
+:is([data-at='left'], [data-at='right']) > .dxm-pain { width: max-content; max-width: 9.6em; white-space: normal; word-break: keep-all; text-wrap: balance; }
+[data-at='left'] > .dxm-pain { margin-left: auto; }
+.dxm-job[data-at='right']:has(> .dxm-pain) { margin-top: calc(var(--u) * 15); }
 [data-hot] > .dxm-pain { color: #fff; }
 /* 探した言葉に当てはまらない業種 */
 .dxm-label[data-off] { color: rgba(180, 196, 220, .42); }
