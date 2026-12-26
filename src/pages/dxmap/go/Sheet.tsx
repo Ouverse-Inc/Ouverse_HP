@@ -1,11 +1,11 @@
 /* 選んだ画面をまとめた A4 の 1 枚（/dx-map?sheet&go=…）。1 つ = 大きい図 / 2〜3 = 表と図の帯 / 4〜8 = 表の行。
-   いつも 1 枚に収め、余った高さは打合せの書き込みに回す。QR は同じ並びの画面を開く */
+   その下に、業種ごとの「打合せで聞くこと」と「効果の測り方」。いつも 1 枚に収め、余った高さは打合せの書き込みに回す。QR は同じ並びの画面を開く */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useLocation } from 'react-router-dom';
 import { CONTACT_PAGE_PATH } from '../../../components/layout/nav';
 import { SITE } from '../../../seo/pages.js';
-import { loadScreen, type Job, type ScreenInfo } from '../content';
+import { loadScreen, type IndustryContent, type Job, type ScreenInfo } from '../content';
 import { INDUSTRIES } from '../data';
 import { finder } from '../find/ready';
 import { em, flow } from '../result/text';
@@ -15,13 +15,13 @@ import { linkOf, listInUrl } from './trip';
 import './sheet.css';
 
 const TITLE = 'うちの困りごとと、画面の例';
-interface Item { n: number; pain: string; where: string; job: Job; info: ScreenInfo; figure: Drawn }
+interface Item { n: number; index: number; overview: IndustryContent['overview']; pain: string; where: string; job: Job; info: ScreenInfo; figure: Drawn }
 
 async function read(list: readonly string[]): Promise<Item[]> {
   const found = (await Promise.all(list.map(loadScreen))).flatMap((at) => at ?? []);
   const crafted = found.some((s) => 'built' in s.info.body) ? (await import('./crafted')).CRAFTED : null;
-  return found.map(({ index, job, info }, i) => ({
-    n: i + 1, job, info, where: INDUSTRIES[index]?.name ?? 'どの業種でも',
+  return found.map(({ index, job, info, overview }, i) => ({
+    n: i + 1, index, job, info, overview, where: INDUSTRIES[index]?.name ?? 'どの業種でも',
     pain: finder.screen(info.address)?.pain ?? info.title,
     figure: 'built' in info.body ? crafted![info.body.built] : info.body.mock,
   }));
@@ -68,10 +68,27 @@ const Many = ({ items }: { items: Item[] }) => (
   </>
 );
 
-/** 1 枚に収めるまで、上から順に試す。z: 字の倍率 / tight: 行の間 / calm: 見守りの図の折れ線を外す / rows: 図の表の行（越えた分は「ほか n 行」と書く） */
-const FITS: { z: number; tight: 0 | 1 | 2; calm: boolean; rows?: number }[] = [
+/** どの業種でも同じ画面か。業種の中から選んでも、番地に業種の名前が付くだけで中身は同じ（建設の作り込んだ画面は別） */
+const shared = ({ job, info }: Item) => (job.kind === 'core' || job.kind === 'common') && 'mock' in info.body;
+/** 選んだ画面の業種ごとの話。どの業種でも同じ画面には、業種の問いを出さず、測り方もその業務の物だけにする */
+function talkOf(items: readonly Item[]) {
+  const n = items.length, of = (list: readonly Item[]) => [...new Map(list.flatMap((i) => (i.overview ? [[i.index, i.overview] as const] : [])))], own = of(items.filter((i) => !shared(i))), picked = new Set(items.map((i) => `${i.index}/${i.job.name}`));
+  return {
+    /** 問いがどの業種の物かを添えるか */
+    named: own.length > 1 || items.some((i) => i.index !== own[0]?.[0] || shared(i)),
+    asks: own.slice(0, n > 5 ? 2 : 3).map(([index, { ask }]) => ({ name: INDUSTRIES[index].name, text: ask.text })),
+    // 選んだ業務のものを先に、同じ業種のほかのものを後に
+    measure: of(items).flatMap(([index, { measure }]) => measure.map((m) => ({ ...m, key: `${index}/${m.name}`, hit: picked.has(`${index}/${m.job}`) })).filter((m) => m.hit || own.some(([i]) => i === index)))
+      .sort((a, b) => Number(b.hit) - Number(a.hit)).slice(0, n > 6 ? 2 : n > 2 ? 3 : 4),
+  };
+}
+const Lines = ({ n }: { n: number }) => <div className="a4__lines">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>;
+
+/** 1 枚に収めるまで、上から順に試す。z: 字の倍率 / tight: 行の間 / calm: 見守りの図の折れ線を外す / most: 測り方の行 / rows: 図の表の行（越えた分は「ほか n 行」と書く） */
+const FITS: { z: number; tight: 0 | 1 | 2; calm: boolean; most?: number; rows?: number }[] = [
   ...[1.14, 1.1, 1.06, 1.03, 1].map((z) => ({ z, tight: 0 as const, calm: false })),
-  { z: 1, tight: 1, calm: false }, { z: 1, tight: 1, calm: true }, { z: 1, tight: 2, calm: true }, { z: 1, tight: 2, calm: true, rows: 4 }, { z: 1, tight: 2, calm: true, rows: 3 },
+  { z: 1, tight: 1, calm: false }, { z: 1, tight: 1, calm: true },
+  { z: 1, tight: 1, calm: true, most: 2 }, { z: 1, tight: 2, calm: true, most: 2 }, { z: 1, tight: 2, calm: true, most: 2, rows: 4 }, { z: 1, tight: 2, calm: true, most: 2, rows: 3 },
 ];
 const MM = 96 / 25.4;
 /** 書き込む線の間（mm）と、引く本数の下限と上限 */
@@ -85,17 +102,17 @@ function narrow(paper: HTMLElement) {
   }
 }
 function Paper({ items }: { items: Item[] }) {
-  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address));
+  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, named, measure } = talkOf(items);
   // 字の幅で組み方が決まるので、書体を読み終えてから組む
   useEffect(() => { let left = false; void box.current!.offsetHeight; void document.fonts.ready.then(() => { if (!left) setReady(true); }); return () => { left = true; }; }, []);
   useLayoutEffect(() => {
     if (!ready) return;
-    const paper = box.current!, own = paper.querySelector<HTMLElement>('.a4__own')!, room = paper.querySelector<HTMLElement>('.a4__lines')!;
+    const paper = box.current!, own = paper.querySelector<HTMLElement>('.a4__own')!, room = paper.querySelector<HTMLElement>('.a4__lines')!.getBoundingClientRect().height / MM;
     // 狭い画面で見るときは、1 列に流すので詰めない
     if (matchMedia('screen and (max-width: 859px)').matches) { setLines(LINE.least); return; }
     narrow(paper);
-    const fits = own.scrollHeight <= own.clientHeight + 1 && room.clientHeight >= LINE.gap * LINE.least * MM - 1 && paper.scrollHeight <= paper.clientHeight + 1;
-    if (!fits && step < FITS.length - 1) setStep(step + 1); else setLines(Math.max(LINE.least, Math.min(LINE.most, Math.floor(room.clientHeight / (LINE.gap * MM)))));
+    const fits = own.scrollHeight <= own.clientHeight + 1 && room >= LINE.gap * LINE.least && paper.scrollHeight <= paper.clientHeight + 1;
+    if (!fits && step < FITS.length - 1) setStep(step + 1); else setLines(Math.max(LINE.least, Math.min(LINE.most, Math.floor(room / LINE.gap))));
   }, [ready, step]);
   return (
     <section className="a4" ref={box} data-n={n} data-tight={fit.tight || undefined} data-done={lines ? '' : undefined} style={{ ['--z' as string]: fit.z }}>
@@ -105,10 +122,26 @@ function Paper({ items }: { items: Item[] }) {
       </header>
       <h2>選んだ画面<span>架空のデータによる画面の例</span></h2>
       {n === 1 ? <One of={items[0]} /> : n < 4 ? <Few items={items} rows={fit.rows} calm={fit.calm} /> : <Many items={items} />}
-      <section className="a4__own">
-        <h2>うちの場合</h2>
-        <div>{['今のやり方', '困っている人', 'いつまでに'].map((t) => <div key={t}><p>{t}</p><div className="a4__lines">{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div></div>)}</div>
-      </section>
+      {asks.length ? (
+        <section className="a4__own" data-asks={asks.length}>
+          <h2>打合せで聞くこと</h2>
+          <div>{asks.map((a) => <div key={a.name}><p>{a.text.map((t, i) => <Fragment key={i}>{t}<wbr /></Fragment>)}</p>{named && <small>{a.name}</small>}<Lines n={lines} /></div>)}</div>
+        </section>
+      ) : (
+        <section className="a4__own">
+          <h2>うちの場合</h2>
+          <div>{['今のやり方', '困っている人', 'いつまでに'].map((t) => <div key={t}><p>{t}</p><Lines n={lines} /></div>)}</div>
+        </section>
+      )}
+      {!!measure.length && (
+        <section className="a4__measure">
+          <h2>効果の測り方</h2>
+          <table>
+            <thead><tr><th>見る数</th><th>計算のしかた</th><th>今の数</th><th>目標</th></tr></thead>
+            <tbody>{measure.slice(0, fit.most).map((m) => <tr key={m.key}><td>{flow(m.name.replace(/〈.*?〉/, ''))}</td><td>{flow(m.how.replace(/ ([÷−＋×]) /g, ' $1\u00a0'))}</td><td /><td /></tr>)}</tbody>
+          </table>
+        </section>
+      )}
       <footer><h2>相談の先</h2><p><b>{SITE.name}</b><span>{SITE.url.replace('https://', '') + CONTACT_PAGE_PATH}</span></p><p>ひとつの業務から<wbr />相談できます。<wbr />この紙を<wbr />そのまま<wbr />お持ちください。</p></footer>
     </section>
   );

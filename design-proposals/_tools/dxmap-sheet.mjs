@@ -1,5 +1,5 @@
 // A4 の 1 枚（/dx-map?sheet&go=…）を、たくさんの組で測る。1 枚に収まるか・はみ出し・重なり・語の途中の改行・一番小さい字・書く線の間。
-// 使い方: node design-proposals/_tools/dxmap-sheet.mjs <ページの URL> [one two few many pdf]（既定は全部）
+// 使い方: node design-proposals/_tools/dxmap-sheet.mjs <ページの URL> [one two few mix many shared small pdf]（既定は全部）
 // 先に npm run build && npx vite preview で、ビルドしたものを出しておく
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,14 +9,17 @@ import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
 import { makeIndex } from '../../scripts/dxmap-index.mjs';
 import { browser } from './dxmap-tour.mjs';
 
-const [url, ...picked] = process.argv.slice(2), modes = picked.length ? picked : ['one', 'two', 'few', 'many', 'pdf'];
+const [url, ...picked] = process.argv.slice(2), modes = picked.length ? picked : ['one', 'two', 'few', 'mix', 'many', 'shared', 'small', 'pdf'];
 const all = makeIndex().screens.map(([i, key]) => `${INDUSTRIES[i]?.id ?? 'common'}.${key}`), chunk = (n) => Array.from({ length: Math.ceil(all.length / n) }, (_, i) => all.slice(i * n, i * n + n));
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (n) => all.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
 const owners = [...new Set(all.map((x) => x.split('.')[0]))];
 const SETS = {
   one: all.map((x) => [x]), two: chunk(2), few: chunk(3),
+  mix: Array.from({ length: 60 }, (_, i) => pick((i % 2) + 2)), // 業種の混ざる 2 つ・3 つ。問いが 2〜3 並び、一番詰まる
   many: [...Array.from({ length: 15 }, (_, i) => pick((i % 5) + 4)), ...owners.map((o) => all.filter((x) => x.startsWith(`${o}.`)).slice(0, 6))],
+  // 業種の中から選んだ、どの業種でも同じ画面。1 つだけ・共通の番地と 2 つ・別の業種の画面と 2 つ
+  shared: INDUSTRIES.flatMap(({ id }, i) => { const keys = Object.values(COMMON_KEYS).filter((k) => !all.includes(`${id}.${k}`)), at = (n) => `${id}.${keys[(i + n) % keys.length]}`; return [[at(0)], [at(1), `common.${keys[(i + 2) % keys.length]}`], [at(3), all[(i * 13) % all.length]]]; }),
 };
 
 /** 図に出るはずの、データの中の日本語の文（もうけの行の添え書き note は、紙には載せない） */
@@ -71,15 +74,17 @@ function measure(words) {
   // 図に、データの文が全部出ているか（途中で切れていないか）
   const told = [...a.querySelectorAll('.dxfig')].map((e) => e.textContent).join('').replace(/\s|\u2060|–/g, '');
   for (const s of words) if (!told.includes(s)) add('図に無い文', s);
+  // 書き込む線は、問いの行数が違っても横にそろう
+  if (new Set([...document.querySelectorAll('.a4__lines')].map((e) => Math.round(e.getBoundingClientRect().top))).size > 1) add('線がそろわない', 1);
   const box = document.querySelector('.a4__lines'), lines = box.children.length, gap = box.firstElementChild.getBoundingClientRect().height / (96 / 25.4);
-  if (gap < 6.6) add('書く線がせまい', gap.toFixed(1));
+  if (gap < 6.995) add('書く線がせまい', gap.toFixed(3));
   if (lines < 2) add('書く線が少ない', lines);
   return { bad: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].slice(0, 5)])), min: +min.toFixed(1), step: `${a.style.getPropertyValue('--z').trim()}${a.dataset.tight ? `/${a.dataset.tight}` : ''}` };
 }
 
 const errors = [];
 let failed = 0;
-for (const mode of modes.filter((m) => m !== 'pdf')) {
+for (const mode of modes.filter((m) => SETS[m])) {
   const sets = SETS[mode], least = {}, steps = {}, queue = [...sets];
   let bad = 0;
   await Promise.all(Array.from({ length: 5 }, async () => {
@@ -90,6 +95,8 @@ for (const mode of modes.filter((m) => m !== 'pdf')) {
       await page.goto(`${url}?sheet&go=${set.join(',')}`);
       await page.waitForSelector('.a4[data-done]');
       const r = await page.evaluate(measure, mode === 'one' ? wordsOf(set[0]) : []);
+      // 同じ画面だけのときは、業種の問いを出さない（出すのは、書き込む共通の 3 つ）
+      if (mode === 'shared' && !set.some((x) => all.includes(x) && !x.startsWith('common.')) && (await page.locator('.a4__own[data-asks]').count())) r.bad.業種の問い = set;
       least[r.min] = (least[r.min] ?? 0) + 1;
       steps[r.step] = (steps[r.step] ?? 0) + 1;
       if (Object.keys(r.bad).length) { bad++; console.log(' ', set.length, set.slice(0, 3).join(','), JSON.stringify(r.bad)); }
@@ -98,6 +105,21 @@ for (const mode of modes.filter((m) => m !== 'pdf')) {
   }));
   failed += bad;
   console.log(`${mode}: ${sets.length} 組・だめ ${bad}・一番小さい字(pt) ${JSON.stringify(least)}・詰めた段 ${JSON.stringify(steps)}`);
+}
+if (modes.includes('small')) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), sets = [1, 1, 2, 3, 3, 4, 6, 8].map((n) => pick(n));
+  for (const set of sets) {
+    await page.goto(`${url}?sheet&go=${set.join(',')}`); await page.waitForSelector('.a4[data-done]');
+    const bad = await page.evaluate(() => {
+      const out = [], g = document.createRange(), walk = document.createTreeWalker(document.querySelector('.a4'), 4);
+      if (document.documentElement.scrollWidth > innerWidth) out.push(`横に ${document.documentElement.scrollWidth - innerWidth}px はみ出す`);
+      while (walk.nextNode()) { const e = walk.currentNode.parentElement, t = walk.currentNode.data.trim(); if (!t || e.closest('.dxfig, svg') || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue; g.selectNodeContents(walk.currentNode); const px = parseFloat(getComputedStyle(e).fontSize), r = g.getBoundingClientRect(); if (px < 13.9) out.push(`小さい字 ${px.toFixed(1)}px「${t.slice(0, 10)}」`); if (r.right > innerWidth - 8) out.push(`右「${t.slice(0, 10)}」`); }
+      return [...new Set(out)].slice(0, 6);
+    });
+    if (bad.length) { failed++; console.log(' ', set.length, bad.join(' / ')); }
+  }
+  console.log(`スマホの幅: ${sets.length} 組`);
+  await page.close();
 }
 if (modes.includes('pdf')) {
   const dir = mkdtempSync(join(tmpdir(), 'dxmap-sheet-'));

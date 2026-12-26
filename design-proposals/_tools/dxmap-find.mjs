@@ -1,5 +1,5 @@
 // /dx-map の「探す・うちもこれ・順番に見せる・相談へ渡す」を確かめる。使い方: node design-proposals/_tools/dxmap-find.mjs <url> <出力フォルダ> [words flow focus layout:1440x810 industry:1440x810 said:1440x810 head:1440x810 show:1440x810 covered:1000x760 contrast:1440x810 pace qr …]
-//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み。お客さんが打ちそうな文は dxmap-find-asks.json（文・先頭 3 件に出るべき画面。探す仕組みを見ずに、画面の題と困りごとだけから作った。more は、言い換え find/ways.json を足した回に、別の担当が画面の題と困りごとだけから作った文。「未」はまだ出せない文で、出せるようになったら外す）
+//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み。お客さんが打ちそうな文は dxmap-find-asks.json（文・先頭 3 件に出るべき画面。探す仕組みを見ずに、画面の題と困りごとだけから作った。more は、言い換え find/ways.json を足した回に、別の担当が画面の題と困りごとだけから作った文。「未」はまだ出せない文で、出せるようになったら外す。first は、打って見て気づいた文で、出た画面の先頭がその中にあること）
 //   flow               探す → 開く → 選ぶ → 並べ替え・外す・戻す → 順番に見せる → リンク → 相談。キーボードと、動きを減らす設定でも同じことができるか。打った言葉が住所にも端末にも残らないか
 //   focus              押した釦が消えても・窓を縮めても・発表の間に Tab を回しても、焦点が外へ落ちないか。ブラウザの「戻る」で、探した一覧まで戻るか
 //   layout:<大きさ>    一覧の場面で、切れ・はみ出し・重なり・語の途中の改行・小さい字・小さい押す所。写しも残す
@@ -60,6 +60,9 @@ function words() {
     const { n, lost, won } = judge(list, good);
     ok(`${what}（${n}/${list.length}。${won.length ? `「未」を外せる: ${won.map(([q]) => q).join('・')}` : `残りは「未」`}）`, !lost.length, lost.map(([q]) => `${q} → ${top(q).join(' ')}`).join(' / '));
   }
+  const strays = asks.first.filter(([q, want]) => !want.split(' ').includes(top(q)[0]) || (want.includes(' ') && !top(q).every((id) => want.split(' ').includes(id))));
+  ok(`打って見て気づいた文も、合う画面が先（${asks.first.length - strays.length}/${asks.first.length}）`, !strays.length, strays.map(([q]) => `${q} → ${top(q).join(' ')}`).join(' / '));
+  ok('「辞めた人」だけなら、担当者まかせの札', search('辞めた人').loose && search('辞めた人').about.join() === '担当者まかせ');
   const people = 'care.board utilities.timeline facility.map facility.board logistics.board manufacturing.board agriculture.board staffing.map'.split(' ');
   for (const q of ['足りない', 'いつも足りなくて困っている', '時間が足りない', '手が足りない', '人が足りない', '人手不足', '人材不足', '人手が足りなくて困っている', '若い人が入ってこない']) ok(`「${q}」は、予定・当番・人手の画面が先`, top(q).length === 3 && top(q).every((id) => people.includes(id)), top(q).join());
   ok('「ドライバーが足りない」は、配車が先', top('ドライバーが足りない')[0] === 'logistics.board', top('ドライバーが足りない').join());

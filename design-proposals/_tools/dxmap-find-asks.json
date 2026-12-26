@@ -122,7 +122,7 @@
     ["今年いくら利益が出そうか早めに知りたい","common.management","未"],
     ["社員から何度も同じことを聞かれる","common.sharing","未"],
     ["契約書の新しいのがどれか分からない","common.documents"],
-    ["辞めた人のパスワードがそのまま","common.security","未"],
+    ["辞めた人のパスワードがそのまま","common.security"],
     ["もうかってるのか分からない","agriculture.margin mining.margin construction.cost manufacturing.margin logistics.margin wholesale.margin retail.margin rental.margin media.margin facility.margin food.margin common.management"],
     ["FAXの注文を手で打ってる","wholesale.capture logistics.capture agriculture.sheet"],
     ["請求もれをなくしたい","logistics.match staffing.ledger","未"],
@@ -363,5 +363,19 @@
     ["いつから使えるの"],
     ["このままじゃまずいと思ってる"],
     ["新しいことに挑戦したい"]
+  ],
+  "first": [
+    ["パスワード","common.security"],
+    ["辞めた人のパスワード","common.security"],
+    ["辞めた人のパスワードがそのまま","common.security"],
+    ["退職した人のパスワードが残っている","common.security"],
+    ["辞めた人のアカウント","common.security"],
+    ["辞めた人のID","common.security"],
+    ["辞めた人のメールがそのまま","common.security"],
+    ["二重予約","food.board realestate.board life.board medical.board rental.board"],
+    ["予約の二重取り","food.board realestate.board life.board medical.board rental.board"],
+    ["予約が二重になる","food.board realestate.board life.board medical.board rental.board"],
+    ["ダブルブッキング","food.board realestate.board life.board medical.board rental.board"],
+    ["部品を二重に発注","automotive.ledger construction.payables common.payables"]
   ]
 }

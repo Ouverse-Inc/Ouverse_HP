@@ -4,7 +4,7 @@
 import type { MockKind } from '../result/types';
 import { INDUSTRIES } from '../data.ts';
 import { ANY } from './keys.ts';
-import { ALONE, PLAIN, SHORT_OF, short } from './plain.ts';
+import { ALONE, PLAIN, restate } from './plain.ts';
 
 /** scripts/dxmap-index.mjs が作る索引 */
 export interface FindIndex {
@@ -66,10 +66,8 @@ const CUE = 0.5, WAY = 0.6, SAY = 0.45, OWN = 1.7, HINT = 1.5, TAGGED = 0.4, LAB
 const FLOOR = 1.7, SHARE = 0.4;
 const pairs = (s: string) => new Set([...s].map((_, i) => s.slice(i, i + 2)).filter((g) => g.length === 2));
 const plain = (s: string) => s.normalize('NFKC').toLowerCase();
-/** 「人が足りない」は、その困りごとを言い直した文に替える */
-const people = (text: string) => plain(text).replace(SHORT_OF, short);
-/** 比べる前にそろえた文。何が足りないかを言わない「足りない」も、人の話とみる（物の不足に当てない） */
-const meant = (text: string) => people(text.replace(ALONE, '人が足りない'));
+/** 比べる前にそろえた文。「人が足りない」のような言い方は、その困りごとを言い直した文に替える。何が足りないかを言わない「足りない」も、人の話とみる（物の不足に当てない） */
+const meant = (text: string) => restate(plain(text).replace(ALONE, '人が足りない'));
 /** 文を、比べられる語にする。漢字の続きは 2 字ずつ、送りがなの付く語は「忘~」の形（忘れる・忘れた・忘れを同じに扱う）、助詞の前の漢字 1 字はそのまま。all: どの困りごとにも付く語も入れる */
 export function parts(text: string, all = false) {
   const out = new Map<string, number>(), put = (k: string, heft: number) => { if (all || !PLAIN.has(k)) out.set(k, Math.max(heft, out.get(k) ?? 0)); };
@@ -113,7 +111,7 @@ export function makeFinder({ pains, same, aka, screens }: FindIndex): Finder {
   /** 文に入れて探せる言葉か。かなだけの短い言葉は、別の言葉の一部になりやすい */
   const within = (t: string, k: string) => (HAN.test(k) ? k.length > 1 : k.length > 3) && t.includes(k);
   /** 札の言葉の、活用で変わらない所（「足りない」と「足りなくて」、「もうからない」と「もうかってる」） */
-  const bare = pains.map(([name, yomi, list]) => [name, ...yomi, ...list].filter((k) => people(k) === plain(k)).map((k) => ({ need: [...parts(k).keys()], kana: /^[ぁ-ん]+$/.test(k) ? k.replace(/(らない|ない|る)$/, '') : '' })).filter((k) => k.need.length || k.kana.length > 2));
+  const bare = pains.map(([name, yomi, list]) => [name, ...yomi, ...list].filter((k) => restate(plain(k)) === plain(k)).map((k) => ({ need: [...parts(k).keys()], kana: /^[ぁ-ん]+$/.test(k) ? k.replace(/(らない|ない|る)$/, '') : '' })).filter((k) => k.need.length || k.kana.length > 2));
 
   /** 1 語が当てはまるもの: 業種ごとの点・画面ごとの点・札 */
   function look(word: string) {
