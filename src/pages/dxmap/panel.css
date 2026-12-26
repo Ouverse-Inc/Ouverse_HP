@@ -101,6 +101,7 @@
 .dxm-lever[data-end='l'] button:hover svg { transform: translateX(calc(var(--u) * -13)) scaleX(1.12); }
 .dxm-lever[data-end='r'] button:hover svg { transform: translateX(calc(var(--u) * 8)) scaleX(1.12); }
 .dxm-duo[data-drag] .dxm-lever svg { transform: scale(.97); }
+.dxm-lever button[data-busy] { cursor: progress; }
 .dxm-lever button:focus-visible { outline: none; }
 .dxm-lever button:focus-visible svg { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 7px var(--ink-0); }
 /* 飛んでいる間は、着いてから走る金の線だけを見せる */

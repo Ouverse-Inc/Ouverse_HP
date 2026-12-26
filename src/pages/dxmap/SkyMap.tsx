@@ -9,7 +9,7 @@ import { JOB_KINDS, nextJob, type Job, type Progress } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from './data';
 import { JobRail, type RailHandle } from './JobRail';
 import type { Route } from './paper/flight';
-import { loadPaper } from './paper/load';
+import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
 import { prefetchIndustry, useMapState, type ScreenView, type View } from './useMapState';
@@ -136,7 +136,8 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const prepare = useCallback((i: number) => { prefetchIndustry(i)?.then(({ jobs }) => engine.current?.prepare(i, modelsOf(jobs)), () => { /* 押したときにもう一度読む */ }); }, []);
   useEffect(() => { if (at === 'sky' && active >= 0) prepare(active); }, [at, active, prepare]);
   // 触れた業務の、紙と手書きの書体を読んでおく
-  useEffect(() => { const info = at !== 'sky' && jobs?.[active]?.screens[0]; if (info) loadPaper(info).catch(() => { /* 開くときにもう一度読む */ }); }, [at, jobs, active]);
+  useEffect(() => { const info = at !== 'sky' && jobs?.[active]?.screens[0]; if (info) void readAhead(info); }, [at, jobs, active]);
+  useReadAhead(jobs);
   // 業務の札が画面からはみ出すときは、内側へ寄せる
   useLayoutEffect(() => {
     const tip = at === 'industry' && active >= 0 ? jobLabels.current[active]?.querySelector<HTMLElement>('.dxm-tip') : null;

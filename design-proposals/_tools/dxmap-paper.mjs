@@ -1,14 +1,15 @@
-// /dx-map の「いまの紙が画面に変わる」を確かめる。使い方: node design-proposals/_tools/dxmap-paper.mjs <url> <出力フォルダ> [layout:1440x810 contrast:1440x810 keys pace …] [--only=業種名の一部]
+// /dx-map の「いまの紙が画面に変わる」を確かめる。使い方: node design-proposals/_tools/dxmap-paper.mjs <url> <出力フォルダ> [layout:1440x810 contrast:1440x810 keys pace …] [--only=業種名（reach では開き方）の一部]
 //   layout:<大きさ>    全部の画面を紙にして、字のはみ出し・重なり・小さすぎる字・金具との重なり・画面に無い字を測る。写しも残す
 //   contrast:<大きさ>  紙の字と地の明るさの比を、画素で測る（4.5 未満を出す）
 //   keys               つまみ（つかむ・押す・矢印・Home・End・Enter・指）、「今｜これから」、飛んでくる動き、途中で触ったとき、履歴、動きを減らす設定、読む物
+//   reach              マウスを乗せない開き方 × つまみの動かし方。紙が無いのに、つまみが画面から離れたコマが 0 か
 //   pace               飛んでくる間と、つまみを動かす間のコマ落ち
 // 問題があれば終了コード 1。幅 900px 以下はスマホの版で開く
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { asked, browser, fail, flush, isBad, open, out, ratios, report, show, tour } from './dxmap-tour.mjs';
+import { asked, browser, fail, flush, isBad, only, open, out, ratios, report, show, tour, url } from './dxmap-tour.mjs';
 
-const runs = asked.length ? asked : ['layout:1440x810', 'layout:1280x720', 'layout:1920x1080', 'layout:390x844', 'contrast:1440x810', 'keys', 'pace'];
+const runs = asked.length ? asked : ['layout:1440x810', 'layout:1280x720', 'layout:1920x1080', 'layout:390x844', 'contrast:1440x810', 'keys', 'reach', 'pace'];
 mkdirSync(out, { recursive: true });
 
 /** ページの中で動く */
@@ -79,9 +80,10 @@ async function keys() {
       page.on('request', (r) => { if (/ov-hand|\/hand\/|paper|kit-|clip|pens|note|light|cord|tape|ring|gem|\/(agriculture|common)[-.].*woff2/.test(r.url())) heavy.push(r.url().split('/').pop()); });
       await wait(page, 500);
       ok('入口では、紙の書体も素材も読まない', heavy.length === 0, heavy.join());
-      await page.locator('.dxm-rail button', { hasText: '農林水産業' }).click(); await wait(page, 1800);
-      const early = heavy.length;
-      ok('業種に入っただけでは、紙の一式を読まない', early === 0, heavy.join());
+      await page.locator('.dxm-rail button', { hasText: '農林水産業' }).click(); await wait(page, 900);
+      ok('業種へ移る動きの間は、紙の一式を読まない', heavy.length === 0, heavy.join());
+      await wait(page, 2400);
+      ok('落ち着いたら、触れなくても、その業種と業種共通の一式を 1 回ずつ読む', ['kit-.*js', 'agriculture', 'common'].every((n) => heavy.filter((f) => new RegExp(`^${n}`).test(f)).length === 1), heavy.join());
       await enterJob(page, '作業計画'); await wait(page, 350);
       ok('球から紙が飛んでくる', await page.evaluate(() => 'fly' in document.querySelector('.dxm-duo').dataset && document.querySelector('.dxm-flown').getAnimations().length > 0));
       ok('飛んでいる間も、大きな球は 1 つ（写真を重ねない）', await page.evaluate(() => document.querySelectorAll('.dxm-paper img').length === 0 && document.querySelectorAll('.dxm canvas').length === 1));
@@ -188,6 +190,131 @@ async function keys() {
   console.log(`操作\n${log.join('\n')}`);
 }
 async function enterJob(page, name) { const e = page.locator('.dxm-job', { hasText: name }).first(); await e.hover(); await wait(page, 700); await e.click(); }
+/** 紙の一式（kit と、業種ごとの手書きの書体） */
+const PAPER_FILES = /\/(kit-[^/]*|(logistics|common)-[^/]*\.woff2)$/, LATE = 4000;
+/** 盤の開き方。どれも、球にマウスを乗せない。land: 開いた後の姿（fly: 紙が飛ぶ / screen: 画面から。無ければ、どちらでもよい） */
+const WAYS = {
+  '指で触る': { touch: true, land: 'fly' },
+  '指で、業種に入ってすぐ触る': { touch: true, soon: true, land: 'fly' },
+  'キーボード': { keyboard: true, land: 'fly' },
+  '「この後」': { then: 'next', land: 'screen' },
+  '「この後」から「戻る」': { then: 'back', land: 'screen' },
+  '動きを減らす設定': { calm: true, land: 'screen' },
+  '幅 1000': { size: '1000x760', land: 'screen' },
+  '遅い回線': { touch: true, soon: true, net: 'late' },
+  '遅い回線・動きを減らす設定': { calm: true, soon: true, net: 'late', land: 'screen' },
+  'データ節約': { save: true, calm: true, land: 'screen' },
+  '紙が読めない': { touch: true, net: 'off', land: 'screen' },
+};
+/** 紙が無いのに、つまみが画面から離れたコマを数える（ページの中で動く） */
+function watchEmpty() {
+  window.seen = { empty: 0, fly: false };
+  const look = () => {
+    const duo = document.querySelector('.dxm-duo');
+    if (duo) { if ('fly' in duo.dataset) window.seen.fly = true; if ((duo.hasAttribute('data-split') || +duo.querySelector('[role=slider]').ariaValueNow < 100) && !document.querySelector('.dxm-paper .obj')) window.seen.empty++; }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+/** 紙の一式が届くまでを遅らせる・止める */
+const slow = (page, net) => page.route(PAPER_FILES, async (r) => { if (net === 'off') return r.abort(); await new Promise((f) => setTimeout(f, LATE)); return r.continue().catch(() => {}); });
+/** 紙を待っている間の、際どい動かし方 */
+async function reachEdges(ok) {
+  await Promise.all([
+    (async () => {
+      const { page, errors } = await open('1440x810', true);
+      await page.evaluate(watchEmpty); await slow(page, 'late');
+      await page.locator('.dxm-rail button', { hasText: '運輸・交通・物流業' }).click(); await page.waitForSelector('.dxm-job[data-lit]'); await page.locator('.dxm-job', { hasText: '配車' }).first().evaluate((e) => e.click()); await page.waitForSelector('.res'); await wait(page, 300);
+      const k = await page.locator('.dxm-lever button').boundingBox(), d = await page.locator('.dxm-duo').boundingBox(), y = k.y + k.height / 2, to = (v) => page.mouse.move(d.x + d.width * v, y, { steps: 4 });
+      await page.mouse.move(k.x + k.width / 2, y); await page.mouse.down(); await to(0.7); await to(0.4); await wait(page, 200);
+      ok('つかんだまま待つ間は、画面のまま', await at(page) === 100, await at(page));
+      await wait(page, LATE + 1500);
+      ok('つかんだまま紙が届くと、手の所まで来る', Math.abs(await at(page) - 40) <= 2, await at(page));
+      await to(0.3);
+      ok('続けて動かすと、付いてくる', Math.abs(await at(page) - 30) <= 2, await at(page));
+      await page.mouse.up(); await wait(page, 300);
+      ok('離すと、紙へ寄る', await at(page) === 0 && await page.evaluate(() => window.seen.empty) === 0 && !errors.length, errors.join());
+      await page.close();
+    })(),
+    (async () => {
+      const { page } = await open('1440x810', true), knob = page.locator('.dxm-lever button');
+      await page.evaluate(watchEmpty); await slow(page, 'off');
+      await page.locator('.dxm-rail button', { hasText: '運輸・交通・物流業' }).click(); await page.waitForSelector('.dxm-job[data-lit]'); await page.locator('.dxm-job', { hasText: '配車' }).first().evaluate((e) => e.click()); await page.waitForSelector('.res'); await wait(page, 300);
+      await knob.focus(); await page.keyboard.press('Home'); await wait(page, 500);
+      ok('読めないときは、画面に戻る', await at(page) === 100 && !(await page.locator('.dxm-lever [data-busy]').count()), await at(page));
+      await page.unroute(PAPER_FILES); await page.keyboard.press('Home'); await wait(page, 1500);
+      ok('回線が戻ってからもう一度動かすと、紙になる', await at(page) === 0 && await page.evaluate(() => window.seen.empty) === 0, await at(page));
+      await page.close();
+    })(),
+    (async () => {
+      const { page, errors } = await open('390x844', false);
+      await page.evaluate(watchEmpty); await slow(page, 'late');
+      await page.locator('.dxm-row', { hasText: '運輸・交通・物流業' }).click(); await page.locator('.dxm-row', { hasText: '配車' }).first().click(); await page.waitForSelector('.res'); await wait(page, 1200);
+      ok('スマホ・遅い回線: 間に合わなければ、画面から見せる', await at(page) === 100 && await page.locator('.dxm-duo').evaluate((e) => getComputedStyle(e).visibility === 'visible'), await at(page));
+      await page.locator('.dxm-swap button').nth(0).evaluate((e) => e.click()); await wait(page, 200);
+      ok('スマホ・遅い回線: 「今」を押しても、届くまで画面のまま', await at(page) === 100, await at(page));
+      await wait(page, LATE + 1500);
+      ok('スマホ・遅い回線: 届いたら紙になる', await at(page) === 0 && await page.evaluate(() => window.seen.empty) === 0 && !errors.length, errors.join());
+      await page.close();
+    })(),
+  ]);
+}
+/** つまみの動かし方と、着く所 */
+const MOVES = { '押す': 0, 'つかむ': 0, '矢印': 90, Home: 0, '横に拭く': 0, '「今」': 0 };
+async function reach() {
+  const log = [], jobs = Object.entries(WAYS).flatMap(([way, w]) => Object.keys(MOVES).filter((m) => w.touch || m !== '横に拭く').map((move) => ({ way, w, move })));
+  const run = async ({ way, w, move }) => {
+    const [width, height] = (w.size ?? '1440x810').split('x').map(Number), page = await browser.newPage({ viewport: { width, height }, hasTouch: !!w.touch, reducedMotion: w.calm ? 'reduce' : 'no-preference' }), errors = [], asks = [], wrong = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('request', (r) => { if (PAPER_FILES.test(r.url())) asks.push(r.url()); });
+    if (w.net) await slow(page, w.net);
+    if (w.save) await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: { saveData: true } }); });
+    await page.addInitScript(watchEmpty);
+    try {
+      await page.goto(url);
+      await page.waitForSelector('[data-ready]', { timeout: 30000 });
+      const industry = page.locator('.dxm-rail button', { hasText: '運輸・交通・物流業' }), job = page.locator('.dxm-job', { hasText: w.net || w.touch ? '車両別収支' : '配車' }).first(), press = async (el) => { if (!w.touch) { await el.evaluate((e) => e.click()); return; } const b = await el.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+      await press(industry);
+      await page.waitForSelector('.dxm-job[data-lit]');
+      await wait(page, w.calm && w.soon ? 100 : w.soon ? 700 : 2600);
+      if (w.save && asks.length) wrong.push('データ節約なのに、先に読んだ');
+      if (w.keyboard) { await job.focus(); await page.keyboard.press('Enter'); } else await press(job);
+      await page.waitForSelector('[data-view="screen"] .res');
+      if (w.then) {
+        await wait(page, 2200); await page.locator('.res .main').evaluate((e) => e.click()); await wait(page, 800); await page.locator('.res .next').evaluate((e) => e.click()); await wait(page, 900);
+        if (w.then === 'back') { await page.goBack(); await wait(page, 700); }
+        await page.evaluate(() => { window.seen.fly = false; });
+      }
+      // 遅い回線は、紙が届く前に動かす
+      await wait(page, w.net === 'late' ? 900 : w.calm ? 400 : 2400);
+      const flew = await page.evaluate(() => window.seen.fly);
+      if (w.land === 'fly' && !flew) wrong.push('紙が飛ばない');
+      if (w.land === 'screen' && flew) wrong.push('飛ばないはずの紙が飛ぶ');
+      if (await at(page) !== 100) wrong.push(`開いた後が ${await at(page)}`);
+      const knob = page.locator('.dxm-lever button'), k = await knob.boundingBox(), d = await page.locator('.dxm-duo').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
+      if (move === '押す') await page.mouse.click(x, y);
+      if (move === 'つかむ') { await page.mouse.move(x, y); await page.mouse.down(); for (const to of [0.8, 0.6, 0.4, 0.3]) { await page.mouse.move(d.x + d.width * to, y, { steps: 3 }); await wait(page, 60); } await page.mouse.up(); }
+      if (move === '矢印') { await knob.focus(); await page.keyboard.press('ArrowLeft'); }
+      if (move === 'Home') { await knob.focus(); await page.keyboard.press('Home'); }
+      if (move === '「今」') await page.locator('.dxm-swap button').nth(0).evaluate((e) => e.click());
+      if (move === '横に拭く') { const cdp = await page.context().newCDPSession(page), from = d.x + d.width * 0.8, touch = (type, tx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: tx, y: d.y + d.height / 2 }] }); await touch('touchStart', from); for (let i = 1; i <= 8; i++) await touch('touchMove', from - d.width * 0.07 * i); await touch('touchEnd'); }
+      if (w.net === 'late') { await wait(page, 200); if (await at(page) !== 100) wrong.push('紙が届く前に、つまみが動く'); await wait(page, LATE * 1.5); }
+      await wait(page, 1300);
+      const want = w.net === 'off' ? 100 : MOVES[move], end = await at(page), empty = await page.evaluate(() => window.seen.empty);
+      if (end !== want) wrong.push(`動かした後が ${end}（${want} のはず）`);
+      if (empty) wrong.push(`紙が無いのに画面から離れたコマが ${empty}`);
+      if (w.net !== 'off' && !(await page.locator('.dxm-paper .obj').count())) wrong.push('紙が無い');
+      if (errors.length) wrong.push(`エラー ${errors[0].slice(0, 120)}`);
+    } catch (e) { wrong.push(`例外 ${e.message.slice(0, 160)}`); }
+    await page.close();
+    if (wrong.length) fail();
+    log.push(`  ${wrong.length ? '✗' : 'OK'} ${way} × ${move}${wrong.length ? `｜${wrong.join(' / ')}` : ''}`);
+  };
+  const queue = jobs.filter(({ way }) => !only || way.includes(only));
+  await Promise.all(Array.from({ length: 5 }, async () => { while (queue.length) await run(queue.shift()); }));
+  if (!only) await reachEdges((what, good, more = '') => { if (!good) fail(); log.push(`  ${good ? 'OK' : '✗'} ${what}${good ? '' : `｜${more}`}`); });
+  console.log(`マウスを乗せない開き方 × つまみの動かし方（${log.length} 件）\n${log.sort().join('\n')}`);
+}
 
 /** 飛んでくる間・つまみを走らせる間の、コマの長さ */
 async function pace() {
@@ -208,7 +335,7 @@ async function pace() {
   console.log(`コマ\n${log.join('\n')}`);
 }
 
-const RUN = { layout, contrast, keys, pace };
+const RUN = { layout, contrast, keys, reach, pace };
 for (const x of runs) {
   const [what, size] = x.split(':'), t0 = Date.now();
   await RUN[what](size);

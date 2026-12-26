@@ -9,7 +9,8 @@ const found = readdirSync(npx).map((d) => join(npx, d, 'node_modules', 'playwrig
 if (!found) throw new Error('playwright が見つかりません。先に npx -y playwright@1.51.1 --version を実行してください');
 const { chromium } = createRequire(import.meta.url)(found);
 
-const args = process.argv.slice(2), only = args.find((a) => a.startsWith('--only='))?.slice(7) ?? '';
+const args = process.argv.slice(2);
+export const only = args.find((a) => a.startsWith('--only='))?.slice(7) ?? '';
 /** url と出力フォルダと、流す検査 */
 export const [url, out, ...asked] = args.filter((a) => !a.startsWith('--'));
 export const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });

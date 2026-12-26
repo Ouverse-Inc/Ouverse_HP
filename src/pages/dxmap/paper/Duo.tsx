@@ -5,7 +5,7 @@ import { Result, type ResultGrip, type ResultProps } from '../result/Result';
 import type { Page } from './compose';
 import { fly, type Ball, type Flight, type Route } from './flight';
 import { makeLever, type Lever, type Side } from './lever';
-import { loadPaper, paperKit, type PaperKit } from './load';
+import { loadPaper, paperKit, readAhead, type PaperKit } from './load';
 import { first } from './once';
 
 /** 盤を開いたときの見せ方。fly: 業務の球から紙が飛んでくる / paper: 紙から / screen: 画面から */
@@ -13,7 +13,7 @@ export type Opening = { by: 'fly'; route: Route; ball(): Ball | null } | { by: '
 export interface DuoGrip { show(side: Side): void }
 export interface DuoProps extends ResultProps { opening: Opening; /** 紙を置く層。盤の窓の外に置く（飛んでいる紙が切れないように） */ layer: HTMLElement | null; onSide(side: Side): void; grip: Ref<DuoGrip> }
 
-/** 紙から見せるときに、書体を待つ一番長い時間 */
+/** 紙から見せるときと、紙が飛んでくるときに、紙の一式を待つ一番長い時間 */
 const WAIT_MS = 700;
 /** 初めての合図（狭い画面）。つまみが少し動いて戻る。端末ごとに 1 回だけ */
 const NUDGED = 'dxm-nudged', NUDGE = { wait: 520, to: 0.18, ms: 450, hold: 160 };
@@ -55,7 +55,12 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
         paper.current!.inert = to === 'screen';
         latest.current.onSide(to);
       },
-      onLeave: () => { home.current!.reset(); write.current(); },
+      onLeave: () => {
+        if (!paperKit(info)) return false;
+        home.current!.reset();
+        return write.current();
+      },
+      paper: { ready: () => !!paperKit(info), load: () => loadPaper(info) },
     });
     /** 紙の層を、画面と同じ場所に合わせる */
     const place = () => {
@@ -78,46 +83,47 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
     document.fonts.addEventListener('loadingdone', () => { stale.current = true; if (!flight.current && handle.p < 1) write.current(); }, { signal });
     watch.observe(box);
 
-    const { opening } = latest.current, ready = () => { if (!write.current()) return false; handle.put(0); return true; };
+    const { opening } = latest.current;
+    /** 紙だけの姿から始める */
+    const lay = () => { if (!write.current()) return false; handle.put(0); return true; };
+    const takeOff = ({ route, ball: where }: Extract<Opening, { by: 'fly' }>) => {
+      const ball = where();
+      if (!ball || !lay()) return;
+      box.dataset.fly = layer.dataset.fly = '';
+      const now = flight.current = fly(route, ball, {
+        paper: flown.current!, shade: shade.current!, gloss: gloss.current!, plain: plain.current!,
+        line: (ms) => { box.dataset.fly = 'line'; handle.go(1, ms); },
+        done: () => { flight.current = null; delete box.dataset.fly; delete layer.dataset.fly; handle.halt(); handle.put(1); },
+      });
+      // 待たずに触ったら、残りを飛ばす。主ボタンの所を押したら、そのまま押したことにする
+      addEventListener('pointerdown', (e) => {
+        if (!flight.current) return;
+        const { ready } = now, { x, y } = e;
+        now.end();
+        if (ready) document.elementsFromPoint(x, y).find((el): el is HTMLButtonElement => el.matches('.res .go'))?.click();
+      }, { signal, capture: true });
+      addEventListener('keydown', () => now.end(), { signal, capture: true });
+      signal.addEventListener('abort', () => now.end());
+    };
+    const fromPaper = () => {
+      if (!lay() || calm() || !home.current!.m || !first('localStorage', NUDGED)) return;
+      nudge.current = window.setTimeout(() => handle.go(NUDGE.to, NUDGE.ms / NUDGE.to, () => { nudge.current = window.setTimeout(() => handle.go(0, NUDGE.ms / NUDGE.to), NUDGE.hold); }), NUDGE.wait);
+      for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => { clearTimeout(nudge.current); }, { signal, capture: true });
+    };
     const open = () => {
-      if (opening.by === 'fly' && !calm()) {
-        const ball = opening.ball();
-        if (ball && ready()) {
-          box.dataset.fly = layer.dataset.fly = '';
-          const now = flight.current = fly(opening.route, ball, {
-            paper: flown.current!, shade: shade.current!, gloss: gloss.current!, plain: plain.current!,
-            line: (ms) => { box.dataset.fly = 'line'; handle.go(1, ms); },
-            done: () => { flight.current = null; delete box.dataset.fly; delete layer.dataset.fly; handle.halt(); handle.put(1); },
-          });
-          // 待たずに触ったら、残りを飛ばす。主ボタンの所を押したら、そのまま押したことにする
-          addEventListener('pointerdown', (e) => {
-            if (!flight.current) return;
-            const { ready } = now, { x, y } = e;
-            now.end();
-            if (ready) document.elementsFromPoint(x, y).find((el): el is HTMLButtonElement => el.matches('.res .go'))?.click();
-          }, { signal, capture: true });
-          addEventListener('keydown', () => now.end(), { signal, capture: true });
-          signal.addEventListener('abort', () => now.end());
-        }
-      } else if (opening.by === 'paper') {
-        const show = () => {
-          if (!ready() || calm() || !home.current!.m || !first('localStorage', NUDGED)) return;
-          nudge.current = window.setTimeout(() => handle.go(NUDGE.to, NUDGE.ms / NUDGE.to, () => { nudge.current = window.setTimeout(() => handle.go(0, NUDGE.ms / NUDGE.to), NUDGE.hold); }), NUDGE.wait);
-          for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => { clearTimeout(nudge.current); }, { signal, capture: true });
-        };
-        if (paperKit(info)) show();
-        else {
-          box.dataset.wait = '';
-          const late = window.setTimeout(() => { delete box.dataset.wait; }, WAIT_MS);
-          const end = () => { clearTimeout(late); if (signal.aborted || !('wait' in box.dataset)) return; delete box.dataset.wait; show(); };
-          loadPaper(info).then(end, end);
-        }
-      }
+      const start = opening.by === 'paper' ? fromPaper : opening.by === 'fly' && !calm() ? () => takeOff(opening) : null;
+      if (!start) return;
+      if (paperKit(info)) { start(); return; }
+      // 紙がまだなら、少しだけ待つ。間に合わなければ、画面から見せる
+      box.dataset.wait = '';
+      const late = window.setTimeout(() => { delete box.dataset.wait; }, WAIT_MS);
+      const end = () => { clearTimeout(late); if (signal.aborted || !('wait' in box.dataset)) return; delete box.dataset.wait; start(); };
+      loadPaper(info).then(end, end);
     };
     // 描き終えた直後（まだ見える前）に始める
     queueMicrotask(() => { if (!signal.aborted) open(); });
-    // 先に書いておくと、つまみに触れたときに待たない
-    const idle = window.setTimeout(() => { if (paperKit(info) && !flight.current && home.current!.fresh) write.current(); }, 1600);
+    // 先に読んで書いておくと、つまみに触れたときに待たない
+    const idle = window.setTimeout(() => { readAhead(info).then(() => { if (!signal.aborted && !flight.current && home.current!.fresh) write.current(); }); }, 1600);
     return () => { stop.abort(); watch.disconnect(); clearTimeout(nudge.current); clearTimeout(idle); lever.current = flight.current = null; };
   }, [layer, info]);
 
@@ -127,10 +133,9 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
       // 紙の用意を待っている間や、合図の前に選んだら、選んだ方のままにする
       delete duo.current!.dataset.wait;
       clearTimeout(nudge.current);
-      if (to === 'screen') { lever.current!.go(1); return; }
-      if (paperKit(info)) lever.current!.go(0); else loadPaper(info).then(() => lever.current?.go(0), () => { /* 読めなければ、画面のまま */ });
+      lever.current!.go(to === 'screen' ? 1 : 0);
     },
-  }), [info]);
+  }), []);
 
   const Sheet = sheet?.kit.Original, Pens = sheet?.kit.Pens;
   return (

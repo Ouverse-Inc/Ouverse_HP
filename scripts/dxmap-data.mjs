@@ -111,7 +111,8 @@ const { common, ...industries } = all;
 shape({ id: one(['common']), screens: many(SCREEN) })(common, 'common');
 for (const [id, d] of Object.entries(industries)) { shape({ ...INDUSTRY, id: one([id]) })(d, id); need(d.flow?.length === 5, id, '流れの業務が 5 つでない'); }
 if (!problems.length) {
-  for (const d of Object.values(all)) for (const s of [...d.screens, ...(d.crafted ?? [])]) screen(s, `${d.id}/${s.id}`);
+  const ids = new Set();
+  for (const d of Object.values(all)) for (const s of [...d.screens, ...(d.crafted ?? [])]) { need(!ids.has(s.id), `${d.id}/${s.id}`, '同じ id の画面が、ほかにもある'); ids.add(s.id); screen(s, `${d.id}/${s.id}`); }
   for (const d of Object.values(industries)) {
     // 業種に入ったときの 17 の業務（content.ts の compose と同じ組み方）。どの業務にも画面があり、「この後」の行き先にも画面がある
     const own = [...d.screens, ...(d.crafted ?? [])], made = new Set((d.crafted ?? []).map((s) => s.job)), names = [...d.flow.map((f) => f.name), d.core.name], jobs = [...names, '会計', ...COMMON];
