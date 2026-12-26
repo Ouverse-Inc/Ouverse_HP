@@ -6,6 +6,13 @@ import { ORBITS, STRETCH } from './placement';
 
 const S = (1 / STRETCH).toFixed(4);
 
+/** 角の丸い窓。c: 中心、X・Y: 向き、hs: 半分の大きさ、rd: 角の丸み */
+export const WINDOW_GLSL = `float win(vec3 p, vec3 d, vec3 c, vec3 X, vec3 Y, vec2 hs, float rd) {
+  vec3 n = cross(X, Y); float t = dot(c - p, n) / dot(d, n); vec3 q = p + d * t - c; vec2 u = vec2(dot(q, X), dot(q, Y)), a = abs(u) - hs + rd;
+  float s = length(max(a, 0.)) + min(max(a.x, a.y), 0.) - rd, e = clamp(fwidth(s) * 1.3, .3, 4.);
+  return t < 0. ? 0. : smoothstep(e, -e, s) * (.62 + .38 * smoothstep(-hs.y, hs.y, u.y));
+}`;
+
 /** sun: 金の球の中心と半径 */
 export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMaterial({
   uniforms: { uSun: sun }, transparent: true, depthWrite: false,
@@ -17,12 +24,7 @@ export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMa
       gl_Position = projectionMatrix * viewMatrix * w;
     }`,
   fragmentShader: `varying vec3 vP, vN, vC; varying float vR, vMir; varying vec2 vHot; uniform vec4 uSun;
-    /** 角の丸い窓。c: 中心、X・Y: 向き、hs: 半分の大きさ、rd: 角の丸み */
-    float win(vec3 p, vec3 d, vec3 c, vec3 X, vec3 Y, vec2 hs, float rd) {
-      vec3 n = cross(X, Y); float t = dot(c - p, n) / dot(d, n); vec3 q = p + d * t - c; vec2 u = vec2(dot(q, X), dot(q, Y)), a = abs(u) - hs + rd;
-      float s = length(max(a, 0.)) + min(max(a.x, a.y), 0.) - rd, e = clamp(fwidth(s) * 1.3, .3, 4.);
-      return t < 0. ? 0. : smoothstep(e, -e, s) * (.62 + .38 * smoothstep(-hs.y, hs.y, u.y));
-    }
+    ${WINDOW_GLSL}
     vec3 room(vec3 p, vec3 d, float key) {
       vec3 c = vec3(.012, .022, .05) + vec3(.05, .085, .17) * smoothstep(.35, -.05, abs(d.y));
       c += vec3(1., 1.02, 1.08) * 3.5 * key * win(p, d, vec3(-10.7, 11., -4.6), vec3(.395, 0., -.919), vec3(.631, .727, .271), vec2(3.9, 4.5), 1.7);

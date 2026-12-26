@@ -4,19 +4,20 @@ import * as THREE from 'three';
 
 const metal = (color: number, metalness: number, roughness: number, envMapIntensity = 1) => new THREE.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity });
 
-/** 中心の金の球。HP の球と同じく、下へ向かって暗く落とす */
-function gold() {
+/** 中心の金の球。HP の球と同じく、下へ向かって暗く落とす。
+    veil: 光のにじみ（post.ts）が無い版で、にじみの代わりに足す明るさ。[影の側, 光の側]（GLSL の色） */
+function gold(veil?: readonly [string, string]) {
   const m = metal(0xffb629, 0.92, 0.24, 2.1);
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
-      vec3 wn = inverseTransformDirection(normalize(normal), viewMatrix); outgoingLight *= mix(vec3(.30, .27, .16), vec3(1.), smoothstep(-.82, .12, wn.y));
+      vec3 wn = inverseTransformDirection(normalize(normal), viewMatrix); outgoingLight *= mix(vec3(.30, .27, .16), vec3(1.), smoothstep(-.82, .12, wn.y));${veil ? ` outgoingLight = outgoingLight * 1.6 + mix(vec3(${veil[0]}), vec3(${veil[1]}), smoothstep(-.9, .7, wn.y));` : ''}
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'dxmap-gold';
+  m.customProgramCacheKey = () => `dxmap-gold${veil ?? ''}`;
   return m;
 }
-export const createMetals = () => ({
-  gold: gold(),
+export const createMetals = (veil?: readonly [string, string]) => ({
+  gold: gold(veil),
   bright: metal(0xd9a03c, 1, 0.28, 1.5),
   brass: metal(0xb98a3e, 1, 0.38),
   steel: metal(0x93a4bd, 1, 0.32),

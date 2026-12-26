@@ -18,6 +18,23 @@ const SOFTBOXES: readonly (readonly [number, number, readonly [number, number, n
   [16, 5, [0, 1.5, 12], '#26406e', 1.2],
 ];
 
+/** 金属とガラスに写り込む、撮影スタジオの絵を作る */
+export function bakeRoom(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+  const room = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer);
+  room.background = new THREE.Color(0x04060a);
+  const panels = SOFTBOXES.map(([w, h, at, color, strength]) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength), side: THREE.DoubleSide }));
+    p.position.set(...at);
+    p.lookAt(0, 0, 0);
+    room.add(p);
+    return p;
+  });
+  const baked = pmrem.fromScene(room, 0.012);
+  pmrem.dispose();
+  for (const p of panels) { p.geometry.dispose(); p.material.dispose(); }
+  return baked;
+}
+
 export interface Studio {
   key: THREE.SpotLight; rim: THREE.DirectionalLight;
   /** 画面の例を開いた時に、左へ並んだ球だけを照らす光 */
@@ -57,19 +74,8 @@ export function setUpStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene): 
   let baked: THREE.WebGLRenderTarget | null = null;
   const light = () => {
     baked?.dispose();
-    const room = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer);
-    room.background = new THREE.Color(0x04060a);
-    const panels = SOFTBOXES.map(([w, h, at, color, strength]) => {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength), side: THREE.DoubleSide }));
-      p.position.set(...at);
-      p.lookAt(0, 0, 0);
-      room.add(p);
-      return p;
-    });
-    baked = pmrem.fromScene(room, 0.012);
+    baked = bakeRoom(renderer);
     scene.environment = baked.texture;
-    pmrem.dispose();
-    for (const p of panels) { p.geometry.dispose(); p.material.dispose(); }
   };
   light();
   return { key, rim, fill, lamp, sparks, light, dispose() { baked?.dispose(); key.dispose(); } };
