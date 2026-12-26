@@ -7,7 +7,7 @@
   --rule: rgba(19, 52, 85, .16); --rule2: rgba(19, 52, 85, .42);
   --card: #fbfcfe;
   --pin: .52em;                                                  /* 前の値が上に浮く間、後の値を下げる量 */
-  font: 400 var(--t14)/1.5 var(--en); font-stretch: 112%; font-synthesis: none; text-autospace: normal; line-break: strict; word-break: normal;
+  font: 400 var(--t14)/1.5 var(--en); font-stretch: 112%; font-synthesis: none; text-autospace: normal; line-break: strict; word-break: normal; overflow-wrap: normal; scroll-margin-top: var(--roof, 0px);
 }
 .res, .res *, .res ::before, .res ::after { box-sizing: border-box; }
 :where(.res) :is(h3, h4, blockquote) { margin: 0; font-size: inherit; font-weight: 400; }

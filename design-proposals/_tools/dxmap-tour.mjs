@@ -20,13 +20,19 @@ let failed = false;
 export const isBad = () => failed;
 export const fail = () => { failed = true; };
 
+/** スマホ・タブレットの版で開く大きさか（src/pages/dxmap/page.ts の ORRERY と同じ境目） */
+export const isSmall = (size) => { const [w, h] = size.split('x').map(Number); return w < 1240 || h < 700; };
+/** 最初の絵と操作がそろった印・業種の行・業務の行（どちらの版か） */
+export const READY = (small) => (small ? '.pk-orb:not(#dxm-shell *)' : '[data-ready]'), INDUSTRY = (small) => (small ? '.pk-orb' : '.dxm-rail button'), JOB = (small) => (small ? '.pk-row' : '.dxm-job');
+/** 押す。スマホの版では、送らないと見えない行や、知らせの帯の下にあるボタンもある */
+export const tapOn = (at) => at.evaluate((e) => e.click());
 export async function open(size, calm) {
-  const [width, height] = size.split('x').map(Number), small = width <= 900, page = await browser.newPage({ viewport: { width, height }, reducedMotion: calm ? 'reduce' : 'no-preference', isMobile: small, hasTouch: small });
+  const [width, height] = size.split('x').map(Number), small = isSmall(size), page = await browser.newPage({ viewport: { width, height }, reducedMotion: calm ? 'reduce' : 'no-preference', isMobile: small, hasTouch: small });
   const errors = [];
   page.on('pageerror', (e) => errors.push(`エラー ${e.message}`));
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(`${m.type()} ${m.text().slice(0, 160)}`); });
   await page.goto(url);
-  await page.waitForSelector(small ? '.dxm-list' : '[data-ready]', { timeout: 30000 });
+  await page.waitForSelector(READY(small), { timeout: 30000, state: 'attached' });
   return { page, small, errors };
 }
 /** 業務の名前で探す。名前の下の困りごとに同じ言葉があっても、そちらには当てない */
@@ -43,16 +49,15 @@ export async function tour(size, calm, fn, side = 'screen') {
     const { page, small, errors } = await open(size, calm);
     for (let i = 0; i < 24; i++) {
       if (i % PAGES !== k) continue;
-      const row = page.locator(small ? '.dxm-row' : '.dxm-rail button').nth(i), industry = (await row.innerText()).replace(/\s+|→/g, '');
+      const row = page.locator(INDUSTRY(small)).nth(i), industry = (await row.textContent()).replace(/\s+|→/g, '');
       if (only && !industry.includes(only)) continue;
-      await row.click();
-      const list = small ? '.dxm-list .dxm-row' : '.dxm-job';
-      await page.waitForSelector(small ? '.dxm-list > .dxm-bar' : '.dxm-job[data-lit]');
+      await tapOn(row);
+      await page.waitForSelector(small ? '[data-at="industry"] .pk-row' : '.dxm-job[data-lit]');
       if (!calm) await page.waitForTimeout(1200);
-      const lit = await page.locator(list).evaluateAll((all) => all.map((e) => e.hasAttribute('data-lit')));
+      const lit = small ? Array(await page.locator('.pk-row').count()).fill(true) : await page.locator('.dxm-job').evaluateAll((all) => all.map((e) => e.hasAttribute('data-lit')));
       for (const [n, on] of lit.entries()) {
         if (!on || (n > 5 && ![0, 2].includes(i))) continue;
-        await page.locator(list).nth(n).click();
+        await tapOn(page.locator(small ? `.pk-row[data-job-at='${n}']` : `.dxm-job >> nth=${n}`));
         await page.waitForSelector('[data-view="screen"] .res');
         const tabs = await page.locator('.dxm-tabs button').count();
         for (let t = 0; t < Math.max(1, tabs); t++) {
@@ -64,11 +69,11 @@ export async function tour(size, calm, fn, side = 'screen') {
           await fn(page, name, `${String(i + 1).padStart(2, '0')}-${String(n + 1).padStart(2, '0')}-${t + 1}`, errors).catch((e) => report(name, [`例外 ${e.message.slice(0, 160)}`]));
           report(name, errors.splice(0));
         }
-        if (small) await page.locator('.dxm-btn', { hasText: '業務の一覧' }).evaluate((e) => e.click()); else await page.evaluate(() => document.querySelector('.dxm-close').click());
+        await tapOn(page.locator(small ? '.pk-back' : '.dxm-close'));
         await page.waitForSelector('[data-view="industry"]');
         if (!calm) await page.waitForTimeout(900);
       }
-      if (small) await page.locator('.dxm-btn', { hasText: '全業種' }).click(); else await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
       await page.waitForSelector('[data-view="sky"]');
       if (!calm) await page.waitForTimeout(1200);
     }
@@ -95,7 +100,7 @@ export async function ratios(page, root = '.dxm', full = true) {
         if (r.width <= 2 || (!full && (r.top < 0 || r.bottom > innerHeight || !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))))) continue;
         const over = [...document.querySelectorAll('.pslot:not([data-shut]) .paper, .phone')].find((x) => !x.contains(e)), b = over?.getBoundingClientRect();
         let right = r.right;
-        if (b && b.top < r.bottom && b.bottom > r.top && b.left < r.right && b.right > r.left) { if (innerWidth <= 900) continue; right = Math.min(right, b.left - 3); if (right - r.left < 6) continue; }
+        if (b && b.top < r.bottom && b.bottom > r.top && b.left < r.right && b.right > r.left) { if (document.querySelector('.dxm-pocket')) continue; right = Math.min(right, b.left - 3); if (right - r.left < 6) continue; }
         list.push({ t: t.slice(0, 16), c: getComputedStyle(e).color, o, x: r.left + (full && scrollX), y: r.top + (full && scrollY) + r.height * 0.2, w: right - r.left, h: r.height * 0.6 });
       }
     }
@@ -126,7 +131,7 @@ export async function ratios(page, root = '.dxm', full = true) {
 
 /** ページの中で動く。root の中の、見えている文を 1 つずつ測る */
 export function measureScreen(root = '.dxm') {
-  const out = [], W = innerWidth, H = innerHeight, small = W <= 900, min = small ? 12 : H >= 1080 ? 16 : 12;
+  const out = [], W = innerWidth, H = innerHeight, small = !!document.querySelector('.dxm-pocket'), min = small ? 12 : H >= 1080 ? 16 : 12;
   const all = (q, e = document) => [...e.querySelectorAll(q)], box = (e) => e.getBoundingClientRect(), words = new Intl.Segmenter('ja', { granularity: 'word' }), texts = [], g = document.createRange();
   const seen = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; } return true; };
   const BOXES = [['.k-board .b', '棒'], ['.row', '行'], ['.k-sen .g', '計器'], ['.k-talk .out', '返事'], ['.k-talk .q', '問い'], ['.k-cap .src', '元'], ['.daily__photos > div', '写真'], ['.bill__in', '左'], ['.bill__out', '右'], ['.pay__page', '紙'], ['.cost__low > section', '下'], ['.body', '中身'], ['.msg', '知らせ'], ['.paper .ce', '欄'], ['.paper .tbl > *', '欄'], ['.paper', '書類'], ['.tx', '文'], ['.strip', '下の帯'], ['.dxm-facts > *', '説明'], ['.dxm-screen__head', '見出し'], ['td', '升']];
@@ -134,7 +139,6 @@ export function measureScreen(root = '.dxm') {
   while (walk.nextNode()) {
     const n = walk.currentNode, t = n.data.trim(), e = n.parentElement;
     if (!t || e.closest('.sr, .sr-only, .old, [aria-hidden] .dxm-label') || !seen(e)) continue;
-    if (W < 1200 && e.closest('.dxm-jobs')) continue; // 横に送って読む、業務の列
     const size = parseFloat(getComputedStyle(e).fontSize);
     g.selectNodeContents(n);
     const lines = [...g.getClientRects()].filter((r) => r.width > 0.5);
@@ -185,12 +189,15 @@ export function measureScreen(root = '.dxm') {
     if (k) { const b = box(k); if (top < b.top - 0.5 || bottom > b.bottom + 0.5) out.push(`前の値が行の線にかかる「${s.textContent}」`); }
     for (const q of all('.bx i, .bx u, .cost__bar i', k ?? e)) { const b = box(q); if (b.width && r.left < b.right && r.right > b.left && top < b.bottom - 0.5 && bottom > b.top + 0.5) out.push(`前の値が棒にかかる「${s.textContent}」`); }
   }
-  const inPaper = (e) => !!e.closest('.pslot'), banner = (e) => small && !!e.closest('.phone');
+  const inPaper = (e) => !!e.closest('.pslot'), banner = (e) => small && !!e.closest('.phone, .pk-bar'); // 上の帯は、送った中身の上に重なる
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
     const a = texts[i], b = texts[j];
     if (inPaper(a.e) !== inPaper(b.e) || banner(a.e) !== banner(b.e) || a.e.closest('.bids__flag') || b.e.closest('.bids__flag')) continue;
     if (a.l < b.r - 1 && a.r > b.l + 1 && a.a < b.b - 1.5 && a.b > b.a + 1.5) out.push(`重なり「${a.t}」×「${b.t}」`);
   }
+  // スマホの版: 押した結果の文が、上の帯や知らせの下に隠れていないか
+  const cur = small && all('.res .head .cur')[0], hit = all('.res .body .hit')[0], roof = Math.max(...all('.pk-bar, .phone .msg').filter(seen).map((e) => box(e).bottom), 0);
+  if (cur && hit && box(cur).top < roof - 1 && box(cur).bottom > roof - 40 && box(hit).top < roof) out.push('押した結果が、上の帯の下に隠れる');
   const presses = all('.head .bt > *, .next, .dxm-gold').filter(seen);
   for (const x of texts) if (!inPaper(x.e) && !banner(x.e)) for (const k of presses) { if (k.contains(x.e)) continue; const b = box(k); if (x.l < b.right + 3 && x.r > b.left - 3 && x.a < b.bottom && x.b > b.top) out.push(`押す所と重なる「${x.t}」`); }
   const paper = all('.pslot:not([data-shut]) .paper')[0];
@@ -231,5 +238,44 @@ export function measurePaper() {
   const OWN = /^(！|良|注意|不良|・|[\d.,]+\D{0,3}(足りない|過ぎている)|範囲[\d.,〜−-]+|架空のデータによる紙の例|[−\d,.]+\D{0,2})$/;
   for (const x of texts) { const s = flat(x.t); if (!x.say && !x.e.closest('.ttl') && !seen.includes(s) && !OWN.test(s)) bad.push(`画面に無い字${name(x)}`); }
   if (texts.length < 12) bad.push(`字が ${texts.length} つしか無い`);
+  return [...new Set(bad)];
+}
+
+/** ページの中で動く。画面の例と紙の中身（もう測ってある）を除いた、部品の字を測る */
+export function measure(root) {
+  const bad = [], small = !!document.querySelector('.dxm-pocket'), min = innerHeight >= 1080 ? 16 : 12, SKIP = '.res, .dxm-paper, .sr, .sr-only, .dxm-labels, .dxm-title, .dxm-seek input, script, style', g = document.createRange(), cuts = new Intl.Segmenter('ja', { granularity: 'word' }), texts = [], base = document.querySelector(root);
+  const seen = (e) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; } return true; };
+  /** 切り取る親と、送って読む親 */
+  const frame = (e) => { let b = [-1e9, -1e9, 1e9, 1e9], rolls = null; for (let x = e; x && x !== document.body; x = x.parentElement) { const { overflowX: ox, overflowY: oy } = getComputedStyle(x); if (/auto|scroll/.test(oy) && x.scrollHeight > x.clientHeight + 1) rolls ??= x; if (/hidden|clip|auto|scroll/.test(ox + oy)) { const r = x.getBoundingClientRect(); b = [Math.max(b[0], r.left), Math.max(b[1], r.top), Math.min(b[2], r.right), Math.min(b[3], r.bottom)]; } } return { b, rolls }; };
+  const walk = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const n = walk.currentNode, t = n.data.trim(), e = n.parentElement;
+    if (!t || e.closest(SKIP) || !seen(e) || (e.offsetWidth === 1 && e.offsetHeight === 1)) continue; // 1px の箱は、読み上げのためだけの字
+    g.selectNodeContents(n);
+    const size = parseFloat(getComputedStyle(e).fontSize), name = `「${t.slice(0, 14)}」`, { b, rolls } = frame(e);
+    let lines = [...g.getClientRects()].filter((r) => r.width > 0.5);
+    if (rolls) lines = lines.filter((r) => r.top >= b[1] - 2 && r.bottom <= b[3] + 2);
+    if (e.closest('.pk-types')) lines = lines.filter((r) => r.left >= b[0] - 1 && r.right <= b[2] + 1); // 横に送って読む札
+    if (!lines.length) continue;
+    const key = e.closest('button, a')?.getBoundingClientRect();
+    if (size < min - 0.05) bad.push(`字が小さい ${size.toFixed(1)}${name}`);
+    for (const r of lines) {
+      const pad = (r.height - size * 0.92) / 2;
+      if (r.left < -0.5 || r.right > innerWidth + 0.5 || (!small && (r.top + pad < 0 || r.bottom - pad > innerHeight))) bad.push(`画面の外${name}`);
+      else if (r.left < b[0] - 1 || r.right > b[2] + 1 || (!rolls && (r.top + pad < b[1] - 1 || r.bottom - pad > b[3] + 1))) bad.push(`切れ${name}`);
+      if (key && (r.left < key.left - 1 || r.right > key.right + 1)) bad.push(`釦に入らない${name}`);
+      texts.push({ t: name, e, l: r.left, r: r.right, a: r.top + pad, b: r.bottom - pad });
+    }
+    if (new Set(lines.map((r) => Math.round(r.top))).size > 1) {
+      const starts = new Set([...cuts.segment(n.data)].map((x) => x.index));
+      let y = null;
+      for (let i = 0; i < n.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); const r = g.getBoundingClientRect(); if (!r.width) continue; if (y !== null && r.top > y + r.height * 0.5 && (!starts.has(i) || /[、。・）」ーゃゅょっをがはにのでと]/.test(n.data[i]))) bad.push(`改行が悪い「${n.data.slice(Math.max(0, i - 5), i)}/${n.data.slice(i, i + 5)}」`); y = r.top; }
+    }
+  }
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) { const a = texts[i], b = texts[j]; if (a.e !== b.e && a.l < b.r - 1 && a.r > b.l + 1 && a.a < b.b - 1.5 && a.b > b.a + 1.5) bad.push(`重なり${a.t}×${b.t}`); }
+  // 説明の帯の下線の文字は 2 つ重なるので、広い画面では 24px 以上とする
+  const keys = [...base.querySelectorAll('a, button')].filter((e) => !e.closest('.res, .dxm-paper, .dxm-lever, .dxm-labels, .dxm-rail, .dxm-scale') && seen(e));
+  for (const e of keys) { const r = e.getBoundingClientRect(), after = getComputedStyle(e, '::after'), h = Math.max(r.height, after.content !== 'none' && after.position === 'absolute' ? parseFloat(after.height) || 0 : 0); if (r.width && h < (!small && e.matches('.dxm-more') ? 24 : 43.5)) bad.push(`押す所が低い ${Math.round(h)}「${(e.textContent || e.ariaLabel).trim().slice(0, 10)}」`); }
+  if (document.documentElement.scrollWidth > innerWidth) bad.push(`横にはみ出す ${document.documentElement.scrollWidth}`);
   return [...new Set(bad)];
 }

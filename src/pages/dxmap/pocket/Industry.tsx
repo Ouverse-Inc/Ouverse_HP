@@ -50,7 +50,7 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
         {ask && (
           <button type="button" className="pk-ask" onClick={(e) => onOpen(jobAt(jobs, ask.job), ask.screen, e.currentTarget)}>
             <span><Phrases parts={ask.text} /></span>
-            <b>{ask.go ?? `${screenOf(ask.screen).info!.title}を見る`}<Icon is="next" /></b>
+            <b>{flow(ask.go ?? `${screenOf(ask.screen).info!.title}を見る`)}<Icon is="next" /></b>
           </button>
         )}
       </header>
@@ -62,7 +62,7 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
         {look.style && (
           <div className="pk-path" key={look.style.name} role="status">
             <ol>{look.style.path.map((p, i) => <li key={p}>{i > 0 && <Icon is="next" />}{p}</li>)}</ol>
-            {first?.info && <button type="button" className="pk-link" onClick={(e) => onOpen(first.job, first.info!.id, e.currentTarget)}>{first.info.title}を見る<Icon is="next" /></button>}
+            {first?.info && <button type="button" className="pk-link" onClick={(e) => onOpen(first.job, first.info!.id, e.currentTarget)}>{flow(`${first.info.title}を見る`)}<Icon is="next" /></button>}
           </div>
         )}
         <h2>仕事の流れ</h2>

@@ -111,12 +111,12 @@ export function Pocket({ map }: { map: MapHandle }) {
   };
   /** 押した部品。画面の例は、ここから丸く開く */
   const pressed = useRef<DOMRect | null>(null);
-  const before = useRef({ under: 'sky', place: 'sky', visit: 0, address: '', first: true });
+  const before = useRef({ under: 'sky', place: 'sky', visit: 0, job: -1, address: '', first: true });
 
   useLayoutEffect(() => {
     const p = before.current, from = p.under, main = root.current!, jump = calm || p.first && arriving, deep = (s: string) => (s === 'sky' ? 0 : s === 'screen' ? 2 : 1), one = <T extends HTMLElement>(q: string) => main.querySelector<T>(q);
     const visit = page.view?.visit ?? 0, info = open && open.content.jobs[open.job].screens[open.screen];
-    before.current = { under, place, visit, address: info?.address ?? p.address, first: p.first && under === 'sky' && !page.view };
+    before.current = { under, place, visit, job: page.view?.job ?? p.job, address: info?.address ?? p.address, first: p.first && under === 'sky' && !page.view };
     if (place !== p.place) {
       const y = deep(place) < deep(p.place) ? scrolls.current.get(place) ?? 0 : 0;
       scrollTo(0, place === 'sky' && y < innerHeight * 0.6 ? 0 : y);
@@ -151,10 +151,10 @@ export function Pocket({ map }: { map: MapHandle }) {
     }
     show();
     /* 画面の例 */
-    const sheet = pane.current;
-    if (!sheet || !page.view) return;
     /** 押した業務か、一覧の行。閉じるときは、ここへ縮む */
-    const row = () => one(list ? `[data-hit='${before.current.address}']` : `.pk-row[data-job-at='${page.view!.job}']`), title = one('.pk-job h1'), area = sheet.getBoundingClientRect();
+    const row = () => one(list ? `[data-hit='${before.current.address}']` : `.pk-row[data-job-at='${before.current.job}']`), sheet = pane.current;
+    if (!sheet || !page.view) { if (p.visit && calm && under !== 'sky') focusOn(row()); return; }
+    const title = one('.pk-job h1'), area = sheet.getBoundingClientRect();
     if (page.phase === 'close') {
       scroll.current!.scrollTop = was.current.pane;
       const to = row();

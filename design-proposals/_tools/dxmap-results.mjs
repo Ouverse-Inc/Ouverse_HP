@@ -3,10 +3,10 @@
 //   contrast:<大きさ>  文字と地の明るさの比を、画素で測る（4.5 未満を出す）
 //   pace:<大きさ>      押してから読めるまでの時間（700ms を超えたら出す）と、transform・opacity のほかを動かしていないか
 //   keys               キーボード・2 回押し・履歴・動きを減らす設定・コマ落ち
-// 問題があれば終了コード 1。幅 900px 以下はスマホの版で開く
+// 問題があれば終了コード 1。幅 1240px 未満か高さ 700px 未満は、スマホ・タブレットの版で開く
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { asked, browser, fail, flush, isBad, measureScreen, named, open, out, ratios, report, show, tour } from './dxmap-tour.mjs';
+import { INDUSTRY, JOB, asked, browser, fail, flush, isBad, measureScreen, named, open, out, ratios, report, show, tapOn, tour } from './dxmap-tour.mjs';
 
 const runs = asked.length ? asked : ['layout:1440x810', 'layout:1280x720', 'layout:1920x1080', 'layout:390x844', 'contrast:1440x810', 'pace:1440x810', 'keys'];
 mkdirSync(out, { recursive: true });
@@ -98,9 +98,9 @@ async function pace(size) {
 
 /** 業種と業務を名前で開く。tab は画面の切り替え */
 async function go(page, small, industry, job, tab) {
-  await page.locator(small ? '.dxm-row' : '.dxm-rail button', { hasText: industry }).click();
+  await tapOn(page.locator(INDUSTRY(small), { hasText: industry }));
   await page.waitForTimeout(1500);
-  await page.locator(small ? '.dxm-row' : '.dxm-job', { hasText: named(job) }).first().click();
+  await tapOn(page.locator(JOB(small), { hasText: named(job) }).first());
   await page.waitForSelector('.res');
   if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).click();
   await show(page, 'screen');
