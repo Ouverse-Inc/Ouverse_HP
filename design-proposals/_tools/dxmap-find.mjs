@@ -1,5 +1,5 @@
 // /dx-map の「探す・うちもこれ・順番に見せる・相談へ渡す」を確かめる。使い方: node design-proposals/_tools/dxmap-find.mjs <url> <出力フォルダ> [words flow focus layout:1440x810 industry:1440x810 head:1440x810 show:1440x810 covered:1000x760 contrast:1440x810 pace qr …]
-//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み。お客さんが打ちそうな文は dxmap-find-asks.json（文・先頭 3 件に出るべき画面。探す仕組みを見ずに、画面の題と困りごとだけから作った。「未」はまだ出せない文で、出せるようになったら外す）
+//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み。お客さんが打ちそうな文は dxmap-find-asks.json（文・先頭 3 件に出るべき画面。探す仕組みを見ずに、画面の題と困りごとだけから作った。more は、言い換え find/ways.json を足した回に、別の担当が画面の題と困りごとだけから作った文。「未」はまだ出せない文で、出せるようになったら外す）
 //   flow               探す → 開く → 選ぶ → 並べ替え・外す・戻す → 順番に見せる → リンク → 相談。キーボードと、動きを減らす設定でも同じことができるか。打った言葉が住所にも端末にも残らないか
 //   focus              押した釦が消えても・窓を縮めても・発表の間に Tab を回しても、焦点が外へ落ちないか。ブラウザの「戻る」で、探した一覧まで戻るか
 //   layout:<大きさ>    一覧の場面で、切れ・はみ出し・重なり・語の途中の改行・小さい字・小さい押す所。写しも残す
@@ -49,16 +49,22 @@ function words() {
   ok('「運送」は、業種 1 つを指す', search('運送').industry === 5, search('運送').industry);
   ok('かな・カナ・全角の違いを見ない', ids('ＦＡＸ').join() === ids('fax').join() && ids('ふぁっくす').length > 0);
   ok('文のままでも見つかる', (search('請求書を作るのに時間がかかって困っている')?.hits.length ?? 0) > 0);
-  ok('無い言葉は 0 件', !ids('ドローン').length && !search('ドローン')?.rest.length);
-  ok('近い言葉は、押すと見つかるものだけ', ['ドローン', '量子', '在庫管理ソフト', '予約アプリ', '日報くん'].every((t) => finder.suggest(t).every((w) => search(w)?.hits.length)));
+  ok('無い言葉は 0 件', !ids('メタバース').length && !search('メタバース')?.rest.length);
+  ok('近い言葉は、押すと見つかるものだけ', ['メタバース', '量子', '在庫管理ソフト', '予約アプリ', '日報くん'].every((t) => finder.suggest(t).every((w) => search(w)?.hits.length)));
   ok('空の言葉は、探さない', search('') === null && search(' 　') === null);
   const asks = JSON.parse(readFileSync(new URL('./dxmap-find-asks.json', import.meta.url), 'utf8')), top = (q) => ids(q).slice(0, 3), met = ([q, want]) => top(q).some((id) => want.split(' ').includes(id));
   const known = new Set(finder.screens.map((s) => s.id)), quiet = ([q]) => !ids(q).length, judge = (list, good) => ({ n: list.filter(good).length, lost: list.filter((a) => !good(a) && a.at(-1) !== '未'), won: list.filter((a) => good(a) && a.at(-1) === '未') });
-  ok('文の組の番地は、どれもある画面', asks.find.every(([, want]) => want.split(' ').every((id) => known.has(id))), asks.find.filter(([, want]) => !want.split(' ').every((id) => known.has(id))).map(([q]) => q).join());
-  for (const [what, list, good] of [['文で打っても、出るべき画面が先頭 3 件に入る', asks.find, met], ['中身の語が無い文は、無理に当てない', asks.none, quiet]]) {
+  ok('文の組の番地は、どれもある画面', [...asks.find, ...asks.more].every(([, want]) => want.split(' ').every((id) => known.has(id))), asks.find.filter(([, want]) => !want.split(' ').every((id) => known.has(id))).map(([q]) => q).join());
+  for (const [what, list, good] of [['文で打っても、出るべき画面が先頭 3 件に入る', asks.find, met], ['別の担当が作った文でも同じ', asks.more, met], ['中身の語が無い文は、無理に当てない', asks.none, quiet]]) {
     const { n, lost, won } = judge(list, good);
     ok(`${what}（${n}/${list.length}。${won.length ? `「未」を外せる: ${won.map(([q]) => q).join('・')}` : `残りは「未」`}）`, !lost.length, lost.map(([q]) => `${q} → ${top(q).join(' ')}`).join(' / '));
   }
+  const people = 'care.board utilities.timeline facility.map facility.board logistics.board manufacturing.board agriculture.board staffing.map'.split(' ');
+  for (const q of ['人が足りない', '人手不足', '人材不足', '人手が足りなくて困っている', '若い人が入ってこない']) ok(`「${q}」は、予定・当番・人手の画面が先`, top(q).length === 3 && top(q).every((id) => people.includes(id)), top(q).join());
+  ok('「ドライバーが足りない」は、配車が先', top('ドライバーが足りない')[0] === 'logistics.board', top('ドライバーが足りない').join());
+  ok('「材料が足りない」は、物の不足のまま', top('材料が足りない')[0].endsWith('.stock') && !search('材料が足りない').about.includes('担当者まかせ'), top('材料が足りない').join());
+  ok('「詳しい人がいない」は、人手の話にしない', !ids('ITに詳しい人がいない').length);
+  ok('業種を名乗れば、その業種の画面が 3 枚は出る', ['採石場で、砕いた石があとどれだけあるか知りたい', 'うちは運送屋で、荷物の写真を残したい'].every((q) => search(q).hits.filter((h) => h.industry === search(q).industry).length >= 3));
   ok('「何から始めればいい」「AIを使いたい」は、困りごとの札と相談を見せる', ['何から始めればいい', 'AIを使いたい'].every((t) => search(t).vague && !search(t).rest.length));
   ok('名乗った業種の画面が先', ['うちは運送屋で配車が大変', '旅館です。チェックインでお待たせしてしまう'].every((t) => search(t).hits[0].industry === search(t).industry));
   const kinds = [...new Set(finder.screens.map((s) => s.kind))];
