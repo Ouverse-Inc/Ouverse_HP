@@ -48,6 +48,14 @@ export function useMapState() {
   /** 最後に選んだ業種。読んでいる間に別の業種を選んだら、後の方だけに入る */
   const wanted = useRef(-1);
   useEffect(() => () => { wanted.current = -1; }, []);
+  // 業種の中では、ページの題に業種の正式な名前を出す
+  const name = state.view.at === 'sky' ? null : state.view.content.name;
+  useEffect(() => {
+    if (!name) return;
+    const before = document.title;
+    document.title = `${name} | 中小企業DXマップ`;
+    return () => { document.title = before; };
+  }, [name]);
   return {
     ...state,
     pickIndustry: useCallback((index: number) => {

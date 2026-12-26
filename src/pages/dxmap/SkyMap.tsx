@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KeyboardEventOf } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { CONTACT_PAGE_PATH } from '../../components/layout/nav';
 import { Logo } from '../../components/ui/Logo';
@@ -173,8 +172,17 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     if (prev.at === view.at) return;
     if (view.at === 'screen') panelRef.current?.focus({ preventScroll: true });
     else if (view.at === 'sky') railButtons.current[prev.industry]?.focus({ preventScroll: true });
-    else if (prev.at === 'screen') jobLabels.current[prev.job]?.focus({ preventScroll: true });
-    else backRef.current?.focus({ preventScroll: true });
+    else if (prev.at === 'screen') {
+      // 業務の名前は、球が開いて見えるようになってから受け取れる
+      const label = jobLabels.current[prev.job], from = document.activeElement;
+      let frame = 0;
+      const wait = () => {
+        label?.focus({ preventScroll: true });
+        if (document.activeElement !== label && [from, document.body].includes(document.activeElement)) frame = requestAnimationFrame(wait);
+      };
+      wait();
+      return () => cancelAnimationFrame(frame);
+    } else backRef.current?.focus({ preventScroll: true });
   }, [view.at, job, industry]);
 
   useEffect(() => {
@@ -196,7 +204,6 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
           <>
             <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /></Link>
             <button ref={backRef} type="button" className="dxm-back" onClick={() => { back(); if (view.at === 'screen') back(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
-            <Helmet><title>{`${content.name} | 中小企業DXマップ`}</title></Helmet>
             {/* 画面を開いている間は、幅が狭いので短い名前にする */}
             <h1 className="dxm-name"><i>{numberOf(content.index)}</i>{view.at === 'screen' ? INDUSTRIES[content.index].name : content.name}</h1>
             <p>業務を選ぶと、画面の例が見られます</p>

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { ConsultLink } from './ConsultLink';
 import { hasContent } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP } from './data';
@@ -40,7 +39,6 @@ export function ListMap() {
       ) : view.at === 'industry' ? (
         <>
           <button type="button" className="dxm-btn" onClick={back}>← 全業種</button>
-          <Helmet><title>{`${view.content.name} | 中小企業DXマップ`}</title></Helmet>
           <h1>{view.content.name}</h1>
           <p>業務を選ぶと、画面の例が開きます</p>
           <ul>{view.content.jobs.map((d, i) => row(d.name, 'job', d.screens.length ? () => pickJob(i) : null, d.sub))}</ul>

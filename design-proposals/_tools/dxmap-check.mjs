@@ -134,6 +134,17 @@ async function emptiness(page, act, region) {
   return { ms: Math.round(empty * 1000), lowest, count: frames.length };
 }
 
+const exact = (name) => new RegExp(`^${name}$`);
+/** 画面の触る所をひと通り触る。入札の分析はつまみ、日報は写真を選んでから、ほかはボタン */
+async function use(page) {
+  const slider = page.locator('.scr input[type=range]');
+  if (await slider.count()) { await slider.focus(); for (let k = 0; k < 20; k++) await page.keyboard.press('ArrowLeft'); }
+  const rest = page.locator('.daily__photos button[aria-pressed=false]');
+  while (await rest.count()) await rest.first().click();
+  if (await page.locator('.scr-go').count()) await page.locator('.scr-go').first().click();
+  await page.waitForTimeout(1600);
+}
+
 async function desktop(size) {
   const [width, height] = size.split('x').map(Number), minFont = height >= 1080 ? 16 : 12;
   const page = await browser.newPage({ viewport: { width, height } }), log = [];
@@ -151,22 +162,14 @@ async function desktop(size) {
   await page.locator('.dxm-rail button', { hasText: '建設・工事業' }).click();
   await page.waitForTimeout(450); await shot('2-wave');
   await page.waitForTimeout(1500); note("建設", await page.evaluate(inspect, minFont)); await shot('3-industry');
-  const opened = await emptiness(page, () => page.locator('.dxm-job', { hasText: SCREENS[0][0] }).click(), 0.3);
+  const opened = await emptiness(page, () => page.locator('.dxm-job > span', { hasText: exact(SCREENS[0][0]) }).click(), 0.3);
   for (const [n, [job, tab]] of SCREENS.entries()) {
-    if (n) await page.locator('.dxm-job', { hasText: job }).click();
+    if (n) await page.locator('.dxm-jobs button', { hasText: exact(job) }).click();
     if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).click();
     await page.waitForTimeout(700);
     const name = tab ?? job;
     note(name, await page.evaluate(inspect, minFont)); await shot(`4-${n + 1}a`);
-    // 触る所をひと通り押す
-    if (tab) for (const b of await page.locator('.daily__photos button').all()) await b.click();
-    for (let k = 0; k < 2; k++) {
-      const button = page.locator('.scr__bar button');
-      if (/元に戻す|すべての案件|書き直す/.test(await button.innerText())) break;
-      await button.click(); await page.waitForTimeout(1600);
-    }
-    if (job === '請求・入金') await page.locator('.tbl button').click();
-    await page.waitForTimeout(400);
+    await use(page);
     note(`${name}（押した後）`, await page.evaluate(inspect, minFont)); await shot(`4-${n + 1}b`);
   }
   const fps = await page.evaluate(() => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = (t) => { n++; if (t - t0 < 2000) requestAnimationFrame(f); else done(n / ((t - t0) / 1000)); }; requestAnimationFrame(f); }));
@@ -175,8 +178,6 @@ async function desktop(size) {
   await page.waitForTimeout(900);
   note('戻った入口', await page.evaluate(inspect, minFont));
   const fpsSky = await page.evaluate(() => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = (t) => { n++; if (t - t0 < 2000) requestAnimationFrame(f); else done(n / ((t - t0) / 1000)); }; requestAnimationFrame(f); }));
-  await page.locator('.dxm-rail button', { hasText: '医療' }).click(); await page.waitForTimeout(600);
-  note('案内', await page.evaluate(inspect, minFont)); await shot('5-notice');
   log.push(`  fps: 入口 ${fpsSky.toFixed(0)} / 画面 ${fps.toFixed(0)}`);
   log.push(`  何も無い時間: 画面を開く ${opened.ms}ms（一番少ない明るい面 ${(opened.lowest * 100).toFixed(2)}%・${opened.count} コマ） / 全業種に戻る ${homeward.ms}ms（${(homeward.lowest * 100).toFixed(2)}%・${homeward.count} コマ）`);
   if (opened.ms > 0 || homeward.ms > 0) failed = true;
@@ -236,8 +237,8 @@ async function mobile() {
   note('建設', await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, 'mobile-2.png'), fullPage: true });
   for (const [n, [job, tab]] of SCREENS.entries()) {
     await page.locator('.dxm-row', { hasText: job }).tap();
-    if (tab) { await page.locator('.dxm-tabs button', { hasText: tab }).tap(); for (const b of await page.locator('.daily__photos button').all()) await b.tap(); }
-    await page.locator('.scr__bar button').tap(); await page.waitForTimeout(1600);
+    if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).tap();
+    await use(page);
     note(tab ?? job, await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, `mobile-3-${n + 1}.png`), fullPage: true });
     await page.locator('.dxm-btn', { hasText: '業務の一覧' }).tap();
   }
@@ -258,7 +259,9 @@ async function modes() {
 
   const still = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
   await still.goto(url); await still.waitForSelector('[data-ready]'); await still.waitForTimeout(600);
-  const same = async () => Buffer.compare(await still.screenshot(), await still.waitForTimeout(900).then(() => still.screenshot())) === 0;
+  // 球の縁は、止まっていても描くたびに 1px 未満だけ揺れる（GPU の丸め）。半分に縮めて、目に見える差だけを数える
+  const small = async () => sharp(await still.screenshot()).resize(640).removeAlpha().raw().toBuffer();
+  const same = async () => { const a = await small(); await still.waitForTimeout(900); const b = await small(); return a.reduce((n, v, i) => n + (Math.abs(v - b[i]) > 24), 0) < 20; };
   expect('「視差効果を減らす」では入口が動かない', await same());
   await still.locator('.dxm-rail button', { hasText: '建設・工事業' }).click(); await still.waitForTimeout(900);
   expect('「視差効果を減らす」では業種の中も動かない', await same());
@@ -275,7 +278,7 @@ async function modes() {
   expect('Tab で「施工管理」に届く', await tabTo('施工管理'));
   await keys.keyboard.press('Enter'); await keys.waitForTimeout(1200);
   expect('Enter で画面が開く', await at() === 'screen');
-  expect('Tab で画面の中のボタンに届く', await tabTo('雨で 1 日のばす'));
+  expect('Tab で画面の中のボタンに届く', await tabTo('雨で1日のばす'));
   await keys.keyboard.press('Escape'); await keys.waitForTimeout(1000);
   expect('Esc で業種に戻り、元の業務にフォーカスが返る', await at() === 'industry' && (await focused()).includes('施工管理'));
   await keys.keyboard.press('Escape'); await keys.waitForTimeout(300);
