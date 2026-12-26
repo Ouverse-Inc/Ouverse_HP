@@ -1,0 +1,1828 @@
+{
+ "id": "common",
+ "screens": [
+  {
+   "id": "common-1",
+   "job": "会計",
+   "title": "仕訳の下書き",
+   "kind": "capture",
+   "trouble": [
+    "領収書と通帳を",
+    "見ながら、",
+    "会計ソフトへ",
+    "手で打っている"
+   ],
+   "change": [
+    "写真と明細から",
+    "仕訳の案ができ、",
+    "確かめるだけで",
+    "月の数字が出る"
+   ],
+   "users": "経理担当・社長",
+   "touch": "前回の科目に直す",
+   "pain": "領収書の束を月末に手で打つ",
+   "pains": [
+    "紙と手書き",
+    "二重入力"
+   ],
+   "paper": "領収書を貼ったノート",
+   "idle": "科目だけ、前回と違う案が出ています",
+   "mock": {
+    "source": "写真",
+    "sourceText": "領収書 12/8 B文具店 コピー用紙ほか 14,850円（税込）",
+    "fields": [
+     {
+      "label": "日付",
+      "value": "12月8日"
+     },
+     {
+      "label": "支払先",
+      "value": "B文具店"
+     },
+     {
+      "label": "金額",
+      "value": "14,850円"
+     },
+     {
+      "label": "消費税",
+      "value": "10%・1,350円"
+     },
+     {
+      "label": "登録番号",
+      "value": "あり・確認済み"
+     },
+     {
+      "label": "科目",
+      "value": "消耗品費？前回は事務用品費"
+     }
+    ],
+    "review": "科目"
+   },
+   "result": "screen",
+   "after": {
+    "say": "前回と同じ事務用品費に直し、12月の帳簿に入れました",
+    "mock": {
+     "source": "写真",
+     "sourceText": "領収書 12/8 B文具店 コピー用紙ほか 14,850円（税込）",
+     "fields": [
+      {
+       "label": "日付",
+       "value": "12月8日"
+      },
+      {
+       "label": "支払先",
+       "value": "B文具店"
+      },
+      {
+       "label": "金額",
+       "value": "14,850円"
+      },
+      {
+       "label": "消費税",
+       "value": "10%・1,350円"
+      },
+      {
+       "label": "登録番号",
+       "value": "あり・確認済み"
+      },
+      {
+       "label": "科目",
+       "value": "事務用品費（前回と同じ）"
+      }
+     ],
+     "review": "科目"
+    }
+   },
+   "next": {
+    "job": "経営管理",
+    "what": "12月の費用"
+   },
+   "rule": {
+    "text": "写真で残して紙の領収書を捨てるには、スキャナ保存の要件を満たす必要があります",
+    "source": "国税庁『スキャナ保存の一問一答』",
+    "url": "https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/r0807scan/02.htm"
+   },
+   "sources": [
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.40（レシートの申請）",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_40/"
+    },
+    {
+     "title": "ここからアプリの事例（銀行の明細からの仕訳）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002d7e.html"
+    },
+    {
+     "title": "ここからアプリの事例（飲食店の伝票と会計）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000hzg.html"
+    },
+    {
+     "title": "ここからアプリの事例（複式簿記への切り替え）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000003rr1.html"
+    },
+    {
+     "title": "ここからアプリの事例（和菓子店のレジと会計と給与）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002duh.html"
+    },
+    {
+     "title": "受注から会計までつないだ野菜の卸の事例",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/cases/ontheslope"
+    }
+   ]
+  },
+  {
+   "id": "common-2",
+   "job": "請求・入金",
+   "title": "入金の消し込み",
+   "kind": "ledger",
+   "trouble": [
+    "入金があるたび、",
+    "通帳と請求書を",
+    "1件ずつ",
+    "見比べている"
+   ],
+   "change": [
+    "入金と請求が",
+    "自動で結びつき、",
+    "合わない分だけ",
+    "手で直す"
+   ],
+   "users": "経理担当・営業担当",
+   "touch": "催促の文を作る",
+   "pain": "通帳と請求書を1件ずつ照合",
+   "pains": [
+    "紙と手書き",
+    "担当者まかせ"
+   ],
+   "paper": "通帳と売掛のノート",
+   "idle": "C設計事務所の88,000円が、期日を過ぎています",
+   "mock": {
+    "cols": [
+     "取引先",
+     "請求額",
+     "入金期日",
+     "入金額",
+     "状態"
+    ],
+    "rows": [
+     [
+      "C設計事務所",
+      "88,000円",
+      "11/30",
+      "まだ",
+      "期日すぎ"
+     ],
+     [
+      "B工業",
+      "486,200円",
+      "11/30",
+      "485,540円",
+      "手数料の差"
+     ],
+     [
+      "A商店",
+      "132,000円",
+      "11/30",
+      "132,000円",
+      "入金済み"
+     ],
+     [
+      "D食品",
+      "264,000円",
+      "12/25",
+      "264,000円",
+      "入金済み"
+     ],
+     [
+      "E運輸",
+      "715,000円",
+      "12/31",
+      "まだ",
+      "期日前"
+     ],
+     [
+      "Fクリニック",
+      "55,000円",
+      "12/31",
+      "まだ",
+      "期日前"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "result": "paper",
+   "after": {
+    "say": "催促の文を作りました。営業が読んでから送ります",
+    "mock": {
+     "cols": [
+      "取引先",
+      "請求額",
+      "入金期日",
+      "入金額",
+      "状態"
+     ],
+     "rows": [
+      [
+       "C設計事務所",
+       "88,000円",
+       "11/30",
+       "まだ",
+       "催促の文を確認中"
+      ],
+      [
+       "B工業",
+       "486,200円",
+       "11/30",
+       "485,540円",
+       "手数料の差"
+      ],
+      [
+       "A商店",
+       "132,000円",
+       "11/30",
+       "132,000円",
+       "入金済み"
+      ],
+      [
+       "D食品",
+       "264,000円",
+       "12/25",
+       "264,000円",
+       "入金済み"
+      ],
+      [
+       "E運輸",
+       "715,000円",
+       "12/31",
+       "まだ",
+       "期日前"
+      ],
+      [
+       "Fクリニック",
+       "55,000円",
+       "12/31",
+       "まだ",
+       "期日前"
+      ]
+     ],
+     "stateCol": 4
+    },
+    "doc": {
+     "title": "お支払いのお願い",
+     "lines": [
+      {
+       "label": "宛先",
+       "value": "C設計事務所 御中"
+      },
+      {
+       "label": "ご請求額",
+       "value": "88,000円"
+      },
+      {
+       "label": "お支払期日",
+       "value": "11月30日"
+      },
+      {
+       "label": "お振込先",
+       "value": "請求書に書いた口座"
+      },
+      {
+       "label": "ひとこと",
+       "value": "行き違いでしたらご容赦ください"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "会計",
+    "what": "入金と手数料の記録"
+   },
+   "sources": [
+    {
+     "title": "「ZEDI」連携ソフト導入事例 1（入金の突き合わせ）",
+     "publisher": "全国銀行資金決済ネットワーク（全銀ネット）",
+     "url": "https://www.zengin-net.jp/zedi/pdf/zedi_jirei.pdf"
+    },
+    {
+     "title": "「ZEDI」連携ソフト導入事例 2（振込と請求の照合）",
+     "publisher": "全国銀行資金決済ネットワーク（全銀ネット）",
+     "url": "https://www.zengin-net.jp/zedi/pdf/zedi_jirei02.pdf"
+    },
+    {
+     "title": "ここからアプリの事例（見積書と請求書の形をそろえる）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f00000040a9.html"
+    },
+    {
+     "title": "ここからアプリの事例（請求書づくりと郵送）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002bj2.html"
+    },
+    {
+     "title": "ここからアプリの事例（請求書の封入と発送）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002cd8.html"
+    },
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.22（手書きの請求書）",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_22/"
+    },
+    {
+     "title": "受注から会計までつないだ野菜の卸の事例",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/cases/ontheslope"
+    }
+   ]
+  },
+  {
+   "id": "common-3",
+   "job": "支払",
+   "title": "請求書の照合",
+   "kind": "match",
+   "trouble": [
+    "届いた請求書を",
+    "注文の控えと",
+    "見比べ、振込は",
+    "手で打っている"
+   ],
+   "change": [
+    "発注と違う行だけ",
+    "先に分かり、",
+    "合った分は",
+    "振込データになる"
+   ],
+   "users": "経理担当・仕入担当",
+   "touch": "仕入先に確かめる",
+   "pain": "注文と違う請求を見落とす",
+   "pains": [
+    "紙と手書き",
+    "二重入力",
+    "電話とFAX"
+   ],
+   "paper": "発注の控えと請求書",
+   "idle": "作業手袋の請求が、発注より2,520円高くなっています",
+   "mock": {
+    "left": "発注",
+    "right": "請求書",
+    "rows": [
+     {
+      "item": "1042 コピー用紙",
+      "left": "29,800円",
+      "right": "29,800円"
+     },
+     {
+      "item": "1043 段ボール箱",
+      "left": "24,000円",
+      "right": "24,000円"
+     },
+     {
+      "item": "1047 作業手袋",
+      "left": "12,600円",
+      "right": "15,120円"
+     },
+     {
+      "item": "1051 梱包テープ",
+      "left": "9,000円",
+      "right": "9,000円"
+     },
+     {
+      "item": "1058 清掃用品",
+      "left": "発注なし",
+      "right": "6,600円"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "作業手袋と清掃用品の2行を、仕入先に確かめています",
+    "mock": {
+     "left": "発注",
+     "right": "請求書",
+     "rows": [
+      {
+       "item": "1042 コピー用紙",
+       "left": "29,800円",
+       "right": "29,800円"
+      },
+      {
+       "item": "1043 段ボール箱",
+       "left": "24,000円",
+       "right": "24,000円"
+      },
+      {
+       "item": "1047 作業手袋",
+       "left": "12,600円",
+       "right": "15,120円（確認中）"
+      },
+      {
+       "item": "1051 梱包テープ",
+       "left": "9,000円",
+       "right": "9,000円"
+      },
+      {
+       "item": "1058 清掃用品",
+       "left": "発注なし",
+       "right": "6,600円（確認中）"
+      }
+     ]
+    },
+    "notice": {
+     "to": "仕入先の担当",
+     "text": "作業手袋の発注は12,600円、清掃用品は発注なしです。ご確認を",
+     "button": "直します",
+     "back": "直した請求書が届きました"
+    }
+   },
+   "next": {
+    "job": "会計",
+    "what": "仕入れの金額と支払日"
+   },
+   "rule": {
+    "text": "取適法（旧下請法）の委託では、受け取った日から60日以内の支払期日が要ります",
+    "source": "公正取引委員会『取適法のよくある質問』",
+    "url": "https://www.jftc.go.jp/toriteki/toriteki_qa.html"
+   },
+   "sources": [
+    {
+     "title": "デジタル化推進ポータルの事例（紙の卸の月末）",
+     "publisher": "東京都中小企業振興公社（デジタル化推進ポータル）",
+     "url": "https://iot-robot.jp/case/toho-paper/"
+    },
+    {
+     "title": "効率的な建設工事の促進事業に係るモデル事業事例集",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/001877689.pdf"
+    },
+    {
+     "title": "「ZEDI」連携ソフト導入事例 2（振込と請求の照合）",
+     "publisher": "全国銀行資金決済ネットワーク（全銀ネット）",
+     "url": "https://www.zengin-net.jp/zedi/pdf/zedi_jirei02.pdf"
+    },
+    {
+     "title": "DX成功への道しるべ vol.21（紙の手形をなくす）",
+     "publisher": "日本商工会議所（月刊石垣）",
+     "url": "https://ab.jcci.or.jp/article/117694/"
+    },
+    {
+     "title": "ここからアプリの事例（交通費の精算）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002cpl.html"
+    },
+    {
+     "title": "社長が1人で打っていた振込を分けた会社の事例",
+     "publisher": "株式会社invox",
+     "url": "https://invox.jp/interview20260323"
+    },
+    {
+     "title": "仕入先の請求書をPDFで受ける鋼材の卸の事例",
+     "publisher": "株式会社invox",
+     "url": "https://invox.jp/interview20220822"
+    }
+   ]
+  },
+  {
+   "id": "common-4",
+   "job": "勤怠",
+   "title": "打刻と残業の表",
+   "kind": "board",
+   "trouble": [
+    "タイムカードを",
+    "月末に集めて、",
+    "打刻もれを",
+    "電話で確かめる"
+   ],
+   "change": [
+    "打刻もれと",
+    "残業の多い人が、",
+    "月の途中で",
+    "分かる"
+   ],
+   "users": "総務・現場責任者",
+   "touch": "打刻もれを聞く",
+   "pain": "打刻もれを月末に電話で聞く",
+   "pains": [
+    "紙と手書き",
+    "電話とFAX"
+   ],
+   "paper": "タイムカード",
+   "idle": "田中さんの火曜の打刻が抜けています",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木",
+     "金",
+     "土",
+     "日"
+    ],
+    "rows": [
+     {
+      "name": "佐藤",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "出勤中",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "日勤",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田中",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 1,
+        "label": "打刻もれ",
+        "state": "warn"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "出勤中",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "有休",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "鈴木",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "残業つづき",
+        "state": "warn"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "出勤中",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "日勤",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "山本",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "直行直帰",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "直行",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "日勤",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "高橋 パート",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "午前",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "午前",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "午前",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "火曜は何時から何時までだったか、田中さんに聞きました",
+    "mock": {
+     "unit": "日",
+     "cols": [
+      "月",
+      "火",
+      "水",
+      "木",
+      "金",
+      "土",
+      "日"
+     ],
+     "rows": [
+      {
+       "name": "佐藤",
+       "bars": [
+        {
+         "from": 0,
+         "span": 3,
+         "label": "日勤",
+         "state": "done"
+        },
+        {
+         "from": 3,
+         "span": 1,
+         "label": "出勤中",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 1,
+         "label": "日勤",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "田中",
+       "bars": [
+        {
+         "from": 0,
+         "span": 1,
+         "label": "日勤",
+         "state": "done"
+        },
+        {
+         "from": 1,
+         "span": 1,
+         "label": "本人に確認中",
+         "state": "now"
+        },
+        {
+         "from": 2,
+         "span": 1,
+         "label": "日勤",
+         "state": "done"
+        },
+        {
+         "from": 3,
+         "span": 1,
+         "label": "出勤中",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 1,
+         "label": "有休",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "鈴木",
+       "bars": [
+        {
+         "from": 0,
+         "span": 3,
+         "label": "残業つづき",
+         "state": "warn"
+        },
+        {
+         "from": 3,
+         "span": 1,
+         "label": "出勤中",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 1,
+         "label": "日勤",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "山本",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "直行直帰",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 1,
+         "label": "日勤",
+         "state": "done"
+        },
+        {
+         "from": 3,
+         "span": 1,
+         "label": "直行",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "日勤",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "高橋 パート",
+       "bars": [
+        {
+         "from": 0,
+         "span": 1,
+         "label": "午前",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 1,
+         "label": "午前",
+         "state": "done"
+        },
+        {
+         "from": 4,
+         "span": 1,
+         "label": "午前",
+         "state": "plan"
+        }
+       ]
+      }
+     ]
+    },
+    "notice": {
+     "to": "田中さん",
+     "text": "火曜の打刻がありません。日勤は何時から何時まででしたか",
+     "button": "8時〜17時",
+     "back": "田中さんが時刻を答えました"
+    }
+   },
+   "next": {
+    "job": "給与",
+    "what": "働いた時間と残業"
+   },
+   "rule": {
+    "text": "残業には36協定の届出が要ります。上限は原則、月45時間・年360時間です",
+    "source": "厚生労働省『時間外労働の上限』",
+    "url": "https://www.startup-roudou.mhlw.go.jp/36_pact.html"
+   },
+   "sources": [
+    {
+     "title": "ここからアプリの事例（靴の販売会社の残業の申請）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002c36.html"
+    },
+    {
+     "title": "ここからアプリの事例（建設会社の本社と現場の打刻）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t600000006vt.html"
+    },
+    {
+     "title": "ここからアプリの事例（介護施設の勤務の型）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/c0jrhq00000000im.html"
+    },
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.7（打刻の機械）",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_7/"
+    },
+    {
+     "title": "ここからアプリの事例（LINEからの打刻）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t600000006gv.html"
+    },
+    {
+     "title": "打刻を週に1回見直す自動車販売店の事例",
+     "publisher": "株式会社SmartHR",
+     "url": "https://smarthr.jp/case/netz-asahikawa/"
+    }
+   ]
+  },
+  {
+   "id": "common-5",
+   "job": "給与",
+   "title": "給与明細の作成",
+   "kind": "sheet",
+   "trouble": [
+    "勤怠を表に写し、",
+    "残業代を計算し、",
+    "給与ソフトへ",
+    "打ち直している"
+   ],
+   "change": [
+    "打刻の記録から",
+    "残業代まで",
+    "計算され、",
+    "明細も",
+    "画面で届く"
+   ],
+   "users": "給与担当・社長",
+   "touch": "明細を本人へ送る",
+   "pain": "勤怠を給与ソフトへ打ち直す",
+   "pains": [
+    "二重入力",
+    "紙と手書き"
+   ],
+   "paper": "手書きの給与明細",
+   "idle": "計算は社長が見ました。まだ本人に届いていません",
+   "mock": {
+    "doc": "給与明細（12月分）",
+    "fields": [
+     {
+      "label": "氏名",
+      "value": "佐藤（パート）"
+     },
+     {
+      "label": "勤務",
+      "value": "14日・118時間"
+     },
+     {
+      "label": "有休の残り",
+      "value": "7日"
+     },
+     {
+      "label": "控除の合計",
+      "value": "27,310円"
+     },
+     {
+      "label": "差引支給額",
+      "value": "145,870円"
+     }
+    ],
+    "lines": [
+     {
+      "name": "基本給（時間）",
+      "qty": 112,
+      "price": 1400,
+      "amount": 156800
+     },
+     {
+      "name": "時間外手当（時間）",
+      "qty": 6,
+      "price": 1750,
+      "amount": 10500
+     },
+     {
+      "name": "通勤手当（日）",
+      "qty": 14,
+      "price": 420,
+      "amount": 5880
+     }
+    ],
+    "total": 173180
+   },
+   "result": "notify",
+   "after": {
+    "say": "佐藤さん本人へ、12月分の明細を送りました",
+    "notice": {
+     "to": "佐藤さん",
+     "text": "12月分の給与明細が届きました。開くと内訳と有休の残りが見られます",
+     "button": "開く",
+     "back": "佐藤さんが明細を開きました"
+    }
+   },
+   "next": {
+    "job": "会計",
+    "what": "給与と社会保険の仕訳"
+   },
+   "rule": {
+    "text": "明細を画面で渡すには本人の承諾が要ります。求められたら紙でも渡します",
+    "source": "国税庁『電子交付のQ&A』",
+    "url": "https://www.nta.go.jp/publication/pamph/hotei/denshikofu-qa/answer.htm"
+   },
+   "sources": [
+    {
+     "title": "ここからアプリの事例（塗装工場の打刻と給与）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002dna.html"
+    },
+    {
+     "title": "ここからアプリの事例（飲食店の給与と振込）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002aot.html"
+    },
+    {
+     "title": "ここからアプリの事例（和菓子店のレジと会計と給与）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002duh.html"
+    },
+    {
+     "title": "ここからアプリの事例（設備工事の給与と有休）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t60000000pyy.html"
+    },
+    {
+     "title": "年末調整手続の電子化の事例（国税庁）",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/users/gensen/nenmatsu/pdf/0025006-115.pdf"
+    },
+    {
+     "title": "勤怠から給与までつないだカー用品店の事例",
+     "publisher": "株式会社SmartHR",
+     "url": "https://smarthr.jp/case/yellowhat-minamikyushu/"
+    },
+    {
+     "title": "給与計算を1人で回す会社の事例",
+     "publisher": "株式会社ヒューマンテクノロジーズ（KING OF TIME）",
+     "url": "https://www.kingoftime.jp/case/youthcommunications/"
+    }
+   ]
+  },
+  {
+   "id": "common-6",
+   "job": "人事・労務",
+   "title": "入社手続きの流れ",
+   "kind": "timeline",
+   "trouble": [
+    "入社や年末調整の",
+    "書類を紙で集め、",
+    "書きもれのたびに",
+    "差し戻している"
+   ],
+   "change": [
+    "本人がスマホで",
+    "答えた内容が、",
+    "そのまま届け出と",
+    "名簿に入る"
+   ],
+   "users": "総務・人事担当",
+   "touch": "社会保険を届け出る",
+   "pain": "入社書類の書きもれで差し戻し",
+   "pains": [
+    "紙と手書き",
+    "二重入力"
+   ],
+   "paper": "入社書類の入った封筒",
+   "idle": "社会保険は入社から5日以内。下書きはできています",
+   "mock": {
+    "subject": "佐藤さん（4月入社）",
+    "events": [
+     {
+      "date": "3/10",
+      "title": "入力のお願い",
+      "detail": "本人のスマホに案内を送った"
+     },
+     {
+      "date": "3/14",
+      "title": "本人が入力",
+      "detail": "住所・口座・扶養・通勤の経路"
+     },
+     {
+      "date": "3/14",
+      "title": "足りない所の知らせ",
+      "detail": "口座番号が1けた足りず、本人が直した"
+     },
+     {
+      "date": "3/16",
+      "title": "雇用契約に同意",
+      "detail": "画面で契約書を読んで署名"
+     },
+     {
+      "date": "4/1",
+      "title": "入社・名簿に登録",
+      "detail": "入力した内容がそのまま入る"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "佐藤さんの社会保険を、年金事務所に電子で届け出ました",
+    "mock": {
+     "subject": "佐藤さん（4月入社）",
+     "events": [
+      {
+       "date": "3/10",
+       "title": "入力のお願い",
+       "detail": "本人のスマホに案内を送った"
+      },
+      {
+       "date": "3/14",
+       "title": "本人が入力",
+       "detail": "住所・口座・扶養・通勤の経路"
+      },
+      {
+       "date": "3/14",
+       "title": "足りない所の知らせ",
+       "detail": "口座番号が1けた足りず、本人が直した"
+      },
+      {
+       "date": "3/16",
+       "title": "雇用契約に同意",
+       "detail": "画面で契約書を読んで署名"
+      },
+      {
+       "date": "4/1",
+       "title": "入社・名簿に登録",
+       "detail": "入力した内容がそのまま入る"
+      },
+      {
+       "date": "4/2",
+       "title": "社会保険の届け出",
+       "detail": "年金事務所へ電子で送った。控えも保存"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "給与",
+    "what": "扶養と通勤の経路"
+   },
+   "rule": {
+    "text": "労働条件をメールなどで示せるのは、本人が希望し、紙に印刷できる場合に限ります",
+    "source": "厚生労働省『労働条件の明示』",
+    "url": "https://www.mhlw.go.jp/bunya/roudoukijun/faq_kijyunhou_4.html"
+   },
+   "sources": [
+    {
+     "title": "年末調整手続の電子化の事例（国税庁）",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/users/gensen/nenmatsu/pdf/0025006-115.pdf"
+    },
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.13（入退社の届け）",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_13/"
+    },
+    {
+     "title": "ここからアプリの事例（設備工事の給与と有休）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t60000000pyy.html"
+    },
+    {
+     "title": "ここからアプリの事例（土産物店の社会保険の書類）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000hte.html"
+    },
+    {
+     "title": "DX成功への道しるべ vol.21（紙の手形をなくす）",
+     "publisher": "日本商工会議所（月刊石垣）",
+     "url": "https://ab.jcci.or.jp/article/117694/"
+    },
+    {
+     "title": "入社の書類をスマホで集める物流会社の事例",
+     "publisher": "株式会社SmartHR",
+     "url": "https://smarthr.jp/case/kubotalogistics/"
+    }
+   ]
+  },
+  {
+   "id": "common-7",
+   "job": "総務",
+   "title": "社内申請の進み具合",
+   "kind": "ledger",
+   "trouble": [
+    "紙の申請書が",
+    "誰の机で",
+    "止まっているか、",
+    "電話で",
+    "聞いて回る"
+   ],
+   "change": [
+    "止まっている所が",
+    "画面で分かり、",
+    "承認する人に",
+    "催促が届く"
+   ],
+   "users": "社員全員・承認者・総務",
+   "touch": "承認をお願いする",
+   "pain": "申請書が誰かの机で止まる",
+   "pains": [
+    "紙と手書き",
+    "電話とFAX"
+   ],
+   "paper": "はんこを回す申請書",
+   "idle": "社用車の修理が、社長の所で4日止まっています",
+   "mock": {
+    "cols": [
+     "申請",
+     "出した人",
+     "今の担当",
+     "待ち",
+     "状態"
+    ],
+    "rows": [
+     [
+      "社用車の修理",
+      "佐藤",
+      "社長",
+      "4日",
+      "止まっている"
+     ],
+     [
+      "ノートPC 2台",
+      "鈴木",
+      "総務部長",
+      "1日",
+      "承認待ち"
+     ],
+     [
+      "取引先へ出張",
+      "高橋",
+      "営業課長",
+      "当日",
+      "承認待ち"
+     ],
+     [
+      "休日出勤 12/20",
+      "伊藤",
+      "本人",
+      "2日",
+      "差し戻し"
+     ],
+     [
+      "名刺の増刷",
+      "田中",
+      "なし",
+      "なし",
+      "承認済み"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "result": "notify",
+   "after": {
+    "say": "社長に、社用車の修理の承認をお願いしました",
+    "mock": {
+     "cols": [
+      "申請",
+      "出した人",
+      "今の担当",
+      "待ち",
+      "状態"
+     ],
+     "rows": [
+      [
+       "社用車の修理",
+       "佐藤",
+       "社長",
+       "4日",
+       "社長にお願い中"
+      ],
+      [
+       "ノートPC 2台",
+       "鈴木",
+       "総務部長",
+       "1日",
+       "承認待ち"
+      ],
+      [
+       "取引先へ出張",
+       "高橋",
+       "営業課長",
+       "当日",
+       "承認待ち"
+      ],
+      [
+       "休日出勤 12/20",
+       "伊藤",
+       "本人",
+       "2日",
+       "差し戻し"
+      ],
+      [
+       "名刺の増刷",
+       "田中",
+       "なし",
+       "なし",
+       "承認済み"
+      ]
+     ],
+     "stateCol": 4
+    },
+    "notice": {
+     "to": "社長",
+     "text": "社用車の修理の申請が、4日止まっています。承認をお願いします",
+     "button": "承認する",
+     "back": "社長が承認しました 15:20"
+    }
+   },
+   "next": {
+    "job": "支払",
+    "what": "承認の済んだ修理代"
+   },
+   "sources": [
+    {
+     "title": "ここからアプリの事例（申請書の承認と催促）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f00000065m6.html"
+    },
+    {
+     "title": "DX成功への道しるべ vol.26（稟議の知らせ）",
+     "publisher": "日本商工会議所（月刊石垣・日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/122965/"
+    },
+    {
+     "title": "月刊石垣の記事（紙の稟議をやめた会社）",
+     "publisher": "日本商工会議所（月刊石垣・日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/90665/"
+    },
+    {
+     "title": "紙とFAXの申請をスマホに移した運送会社の事例",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/line-works/cases/akijuki/"
+    },
+    {
+     "title": "紙の回覧をやめたNPOの決裁の事例",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/line-works/cases/toride2016/"
+    }
+   ]
+  },
+  {
+   "id": "common-8",
+   "job": "経営管理",
+   "title": "今期の着地見込み",
+   "kind": "forecast",
+   "trouble": [
+    "売上の見込みは",
+    "社長の勘で、",
+    "実績の集計を",
+    "待つ間に",
+    "手を打つのが",
+    "遅れる"
+   ],
+   "change": [
+    "実績と",
+    "見込み案件から",
+    "期末の着地が",
+    "出て、",
+    "早めに",
+    "手を打てる"
+   ],
+   "users": "社長・部門長・経理",
+   "touch": "見込み案件を足す",
+   "pain": "今期の着地は社長の勘",
+   "pains": [
+    "もうけが見えない",
+    "担当者まかせ"
+   ],
+   "paper": "社長の手帳の売上メモ",
+   "idle": "このままだと、計画に1,100万円届きません",
+   "mock": {
+    "unit": "万円",
+    "labels": [
+     "4月",
+     "5月",
+     "6月",
+     "7月",
+     "8月",
+     "9月",
+     "10月",
+     "11月",
+     "12月",
+     "1月",
+     "2月",
+     "3月"
+    ],
+    "actual": [
+     2780,
+     2420,
+     2650,
+     2910,
+     2380,
+     3050,
+     2740,
+     2690,
+     null,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     2750,
+     2500,
+     2700,
+     2850,
+     2450,
+     3100,
+     2850,
+     2800,
+     3120,
+     2310,
+     2480,
+     3370
+    ],
+    "note": "着地は3億2,900万円、計画まで1,100万円"
+   },
+   "result": "screen",
+   "after": {
+    "say": "2月に700万円の案件を足し、計画まであと400万円です",
+    "mock": {
+     "unit": "万円",
+     "labels": [
+      "4月",
+      "5月",
+      "6月",
+      "7月",
+      "8月",
+      "9月",
+      "10月",
+      "11月",
+      "12月",
+      "1月",
+      "2月",
+      "3月"
+     ],
+     "actual": [
+      2780,
+      2420,
+      2650,
+      2910,
+      2380,
+      3050,
+      2740,
+      2690,
+      null,
+      null,
+      null,
+      null
+     ],
+     "forecast": [
+      2750,
+      2500,
+      2700,
+      2850,
+      2450,
+      3100,
+      2850,
+      2800,
+      3120,
+      2310,
+      3180,
+      3370
+     ],
+     "note": "着地は3億3,600万円、計画まで400万円"
+    }
+   },
+   "next": {
+    "job": "情報共有",
+    "what": "今期の着地と残りの額"
+   },
+   "sources": [
+    {
+     "title": "ここからアプリの事例（売上の記録からの見通し）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/farmage.html"
+    },
+    {
+     "title": "ここからアプリの事例（案件の進み具合と売上の予想）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004ir9.html"
+    },
+    {
+     "title": "島根県の事例紹介（部門別の売上の画面）",
+     "publisher": "島根県",
+     "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r6_dxjirei_saninyakuruto.pdf"
+    },
+    {
+     "title": "岐阜県のスマート産業支援 事例21（資金繰り表）",
+     "publisher": "ソフトピアジャパン（岐阜県のスマート産業支援機関連携会議）",
+     "url": "https://www.softopia.or.jp/wp-content/uploads/CASE21.pdf"
+    },
+    {
+     "title": "売上の数字を社員に開いたホームセンター（J-Net21）",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20220411.html"
+    },
+    {
+     "title": "デジタル化推進ポータルの事例（案件ごとの費用）",
+     "publisher": "東京都中小企業振興公社（デジタル化推進ポータル）",
+     "url": "https://iot-robot.jp/case/i-tharc/"
+    }
+   ]
+  },
+  {
+   "id": "common-9",
+   "job": "情報共有",
+   "title": "社内の質問への返事",
+   "kind": "talk",
+   "trouble": [
+    "口頭の連絡が",
+    "全員に届かず、",
+    "同じ質問に",
+    "何度も",
+    "答えている"
+   ],
+   "change": [
+    "お知らせと",
+    "手順書をもとに",
+    "返事の下書きが",
+    "でき、見直して",
+    "返せる"
+   ],
+   "users": "社員全員・回答担当",
+   "touch": "この答えを返す",
+   "pain": "同じ質問に毎回答えている",
+   "pains": [
+    "担当者まかせ",
+    "電話とFAX"
+   ],
+   "paper": "机に残した伝言メモ",
+   "idle": "締め日の質問が、今週だけで3人から来ています",
+   "mock": {
+    "from": "現場の佐藤さん",
+    "message": "経費の締め日が変わったと聞きました。今月分は、いつまでに、どうやって出せばいいですか。",
+    "draft": "12月分から、締め日が月末から25日に変わりました。今月分は25日の17時までに、スマホの申請画面で、領収書の写真を付けて出してください。",
+    "refs": [
+     "11/20のお知らせ",
+     "経費精算の手順書"
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "お知らせの日付を確かめて、佐藤さんに返しました",
+    "notice": {
+     "to": "佐藤さん",
+     "text": "今月分は25日17時までに、スマホから領収書の写真付きで出してください",
+     "button": "わかりました",
+     "back": "佐藤さんが読みました"
+    }
+   },
+   "next": {
+    "job": "文書管理",
+    "what": "直した経費精算の手順書"
+   },
+   "sources": [
+    {
+     "title": "ここからアプリの事例（口頭をやめた社内のお知らせ）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004c9e.html"
+    },
+    {
+     "title": "ここからアプリの事例（工場の回覧と手順書）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004epb.html"
+    },
+    {
+     "title": "ここからアプリの事例（病院の院内のお知らせ）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t600000008ak.html"
+    },
+    {
+     "title": "ここからアプリの事例（交代勤務の連絡と資料）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004unx.html"
+    },
+    {
+     "title": "問い合わせの返事をAIが下書きする窓口の事例",
+     "publisher": "JAPAN AI株式会社",
+     "url": "https://japan-ai.co.jp/case-study/25-03-25/"
+    },
+    {
+     "title": "社内の規定をAIで調べる素材メーカーの事例",
+     "publisher": "JAPAN AI株式会社",
+     "url": "https://japan-ai.co.jp/case-study/26-10-07/"
+    },
+    {
+     "title": "過去の資料をAIで引く会計事務所の事例",
+     "publisher": "デジライズ",
+     "url": "https://digirise.ai/case/yamashitakaikeijimusyosama/"
+    },
+    {
+     "title": "社内の質問箱に答えを残すメーカーの事例",
+     "publisher": "NotePM",
+     "url": "https://notepm.jp/blog/6167"
+    },
+    {
+     "title": "会社の連絡を社内のページに移した会社の事例",
+     "publisher": "NotePM",
+     "url": "https://notepm.jp/blog/3881"
+    }
+   ]
+  },
+  {
+   "id": "common-10",
+   "job": "文書管理",
+   "title": "契約書と覚書の経緯",
+   "kind": "timeline",
+   "trouble": [
+    "書類が各自の",
+    "パソコンに",
+    "散らばり、",
+    "どれが最新か",
+    "分からない"
+   ],
+   "change": [
+    "名前や日付で",
+    "すぐ探せて、",
+    "今の版と",
+    "これまでの",
+    "経緯が",
+    "並んで開く"
+   ],
+   "users": "営業・経理・総務",
+   "touch": "今の契約を開く",
+   "pain": "どれが最新の書類か分からない",
+   "pains": [
+    "担当者まかせ",
+    "紙と手書き"
+   ],
+   "paper": "棚の契約書ファイル",
+   "idle": "1月31日を過ぎると、そのまま1年更新されます",
+   "mock": {
+    "subject": "A社 取引基本契約書",
+    "events": [
+     {
+      "date": "2023/4",
+      "title": "契約を結ぶ",
+      "detail": "期間は1年。申し出がなければ自動で更新"
+     },
+     {
+      "date": "2024/10",
+      "title": "単価の覚書を追加",
+      "detail": "紙の原本は総務の棚3番"
+     },
+     {
+      "date": "2026/4",
+      "title": "支払条件の覚書を追加",
+      "detail": "月末締め・翌月末払いに変更"
+     },
+     {
+      "date": "2026/12",
+      "title": "営業が内容を確認",
+      "detail": "続けるかどうかを社長と相談中"
+     },
+     {
+      "date": "2027/1",
+      "title": "更新を断る期限",
+      "detail": "1/31まで。過ぎると4月から1年更新"
+     }
+    ]
+   },
+   "result": "paper",
+   "after": {
+    "say": "A社との今の契約を、覚書2通と並べて開きました",
+    "doc": {
+     "title": "A社との今の契約",
+     "lines": [
+      {
+       "label": "期間",
+       "value": "2027年3月末まで"
+      },
+      {
+       "label": "単価",
+       "value": "2024年10月の覚書のとおり"
+      },
+      {
+       "label": "支払条件",
+       "value": "月末締め・翌月末払い"
+      },
+      {
+       "label": "更新",
+       "value": "断る期限は1月31日"
+      },
+      {
+       "label": "紙の原本",
+       "value": "総務の棚3番"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "請求・入金",
+    "what": "今の単価と支払条件"
+   },
+   "rule": {
+    "text": "メールやクラウドで交わした契約書は、電子データのまま残す決まりがあります",
+    "source": "国税庁『電子取引の一問一答』",
+    "url": "https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/r0807denshi/01.htm"
+   },
+   "sources": [
+    {
+     "title": "堺市産業振興センター DX推進事例集（書類の最新版）",
+     "publisher": "堺市産業振興センター",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/sakaidxshindan.files/jireisyu.pdf"
+    },
+    {
+     "title": "書類の置き場をまとめた建設会社の記事（J-Net21）",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20230306.html"
+    },
+    {
+     "title": "岐阜県のスマート産業支援 事例25（図面を探す）",
+     "publisher": "ソフトピアジャパン（岐阜県のスマート産業支援機関連携会議）",
+     "url": "https://www.softopia.or.jp/wp-content/uploads/CASE25.pdf"
+    },
+    {
+     "title": "ここからアプリの事例（税理士事務所の紙の書類）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004ifp.html"
+    },
+    {
+     "title": "DX成功への道しるべ vol.3（指示書の配り直し）",
+     "publisher": "日本商工会議所（月刊石垣・日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/95738/"
+    },
+    {
+     "title": "ここからアプリの事例（社内の資料の差し替え）",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000005wni.html"
+    },
+    {
+     "title": "契約の経緯を次の担当に残す施設管理会社の事例",
+     "publisher": "NotePM",
+     "url": "https://notepm.jp/blog/45892"
+    },
+    {
+     "title": "窓口で契約の中身を開く産廃処分会社の事例",
+     "publisher": "あさかわシステムズ",
+     "url": "https://keiryo.jp/case/08.html"
+    }
+   ]
+  },
+  {
+   "id": "common-11",
+   "job": "セキュリティ",
+   "title": "月に一度の安全点検",
+   "kind": "inspect",
+   "trouble": [
+    "対策は",
+    "担当者まかせで、",
+    "何が足りないか",
+    "社長にも",
+    "分からない"
+   ],
+   "change": [
+    "更新の漏れや",
+    "消し忘れの",
+    "IDが、",
+    "毎月の点検で",
+    "見つかる"
+   ],
+   "users": "社長・総務・IT担当",
+   "touch": "IDを止める",
+   "pain": "退職者のIDが残ったまま",
+   "pains": [
+    "点検と見回り",
+    "担当者まかせ"
+   ],
+   "paper": "パソコンの点検表",
+   "idle": "先月辞めた人のIDが、まだ使えるままです",
+   "mock": {
+    "target": "パソコン24台と共有フォルダ",
+    "items": [
+     {
+      "name": "パソコンの更新",
+      "value": "22／24台",
+      "result": "注意"
+     },
+     {
+      "name": "ウイルス対策ソフト",
+      "value": "24／24台",
+      "result": "良"
+     },
+     {
+      "name": "データの控え",
+      "value": "昨夜2時に完了",
+      "result": "良"
+     },
+     {
+      "name": "控えから戻す試し",
+      "value": "12/5 成功",
+      "result": "良"
+     },
+     {
+      "name": "退職した人のID",
+      "value": "1件残り",
+      "result": "不良"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "辞めた人のIDを止め、共有フォルダに入れなくしました",
+    "mock": {
+     "target": "パソコン24台と共有フォルダ",
+     "items": [
+      {
+       "name": "パソコンの更新",
+       "value": "22／24台",
+       "result": "注意"
+      },
+      {
+       "name": "ウイルス対策ソフト",
+       "value": "24／24台",
+       "result": "良"
+      },
+      {
+       "name": "データの控え",
+       "value": "昨夜2時に完了",
+       "result": "良"
+      },
+      {
+       "name": "控えから戻す試し",
+       "value": "12/5 成功",
+       "result": "良"
+      },
+      {
+       "name": "退職した人のID",
+       "value": "残りなし",
+       "result": "良"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "総務",
+    "what": "更新が止まったパソコン2台"
+   },
+   "sources": [
+    {
+     "title": "5分でできる！情報セキュリティ自社診断",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_3.pdf"
+    },
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.32（データの控え）",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_32/"
+    },
+    {
+     "title": "サイバーセキュリティ懇談会 開催回別事例集",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/reports/sme/tbl5kb0000007l82-att/23_kondankai_case.pdf"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例（控えを3か所に置く）",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol05.html"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例（社員を装ったメール）",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol03.html"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例（お助け隊の利用）",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol04.html"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例（在宅勤務中の感染）",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol01.html"
+    }
+   ]
+  }
+ ]
+}

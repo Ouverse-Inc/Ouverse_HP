@@ -1,0 +1,888 @@
+{
+ "id": "wholesale",
+ "name": "卸売業",
+ "page": {
+  "title": "卸・問屋の受注・発注・検品・得意先別の粗利の画面の例",
+  "desc": "毎朝、FAXの注文を打ち直す。欠品が怖くて多めに仕入れる。売っているのに残らない得意先がある。業務用食材の問屋を例に、注文書、出荷伝票、得意先の台帳が画面になった姿を見られます。酒・建材・部品の卸の方にも。",
+  "lead": "「トマト缶 2」は、2缶か、2ケースか。卸の朝は、こうした小さな確かめ直しで過ぎていきます。業務用食材の問屋を例に、注文から仕入れ、入荷の検品、出荷、配送、得意先ごとの粗利までを6つの画面にしました。"
+ },
+ "flow": [
+  {
+   "name": "受注",
+   "sub": "電話・FAX・メールの注文",
+   "pain": "毎朝、FAXの山を打ち直す"
+  },
+  {
+   "name": "仕入・発注",
+   "sub": "発注の量、仕入先の納期",
+   "pain": "欠品が怖くて多めに頼む"
+  },
+  {
+   "name": "入荷・在庫",
+   "sub": "入荷の検品、棚と期限",
+   "pain": "帳簿の数と棚の数が合わない"
+  },
+  {
+   "name": "出荷",
+   "sub": "ピッキング、出荷前の検品",
+   "pain": "ケースとバラを取り違える"
+  },
+  {
+   "name": "配送",
+   "sub": "便と回る順番、納品",
+   "pain": "裏口や鍵は運転手しか知らない"
+  }
+ ],
+ "core": {
+  "name": "粗利管理",
+  "sub": "得意先・商品ごとのもうけ",
+  "pain": "売っても残らない先がある"
+ },
+ "screens": [
+  {
+   "id": "wholesale-1",
+   "job": "受注",
+   "title": "朝のFAX注文",
+   "kind": "capture",
+   "trouble": [
+    "朝いちばんに、",
+    "たまったFAXの",
+    "注文を手で",
+    "打ち直している"
+   ],
+   "change": [
+    "夜のうちに",
+    "届いたFAXが",
+    "注文データに",
+    "なり、",
+    "朝は迷う欄を",
+    "見るだけで済む"
+   ],
+   "users": "受注担当",
+   "touch": "缶かケースか聞く",
+   "pains": [
+    "電話とFAX",
+    "二重入力"
+   ],
+   "paper": "夜に届いた注文FAX",
+   "idle": "「トマト缶 2」が、缶かケースか読み切れません",
+   "mock": {
+    "source": "FAX",
+    "sourceText": "木曜の朝 トマト缶 2、揚げ油 1、ポテト 1箱 レストランB",
+    "fields": [
+     {
+      "label": "得意先",
+      "value": "レストランB"
+     },
+     {
+      "label": "納品",
+      "value": "木曜 朝便"
+     },
+     {
+      "label": "トマト缶",
+      "value": "1号缶 2ケース？"
+     },
+     {
+      "label": "揚げ油",
+      "value": "サラダ油 16.5kg 1缶"
+     },
+     {
+      "label": "ポテト",
+      "value": "冷凍 1kg×10 1ケース"
+     }
+    ],
+    "review": "トマト缶"
+   },
+   "result": "notify",
+   "after": {
+    "say": "2缶か2ケースか、レストランBに聞いています",
+    "mock": {
+     "source": "FAX",
+     "sourceText": "木曜の朝 トマト缶 2、揚げ油 1、ポテト 1箱 レストランB",
+     "fields": [
+      {
+       "label": "得意先",
+       "value": "レストランB"
+      },
+      {
+       "label": "納品",
+       "value": "木曜 朝便"
+      },
+      {
+       "label": "トマト缶",
+       "value": "1号缶 得意先に確認中"
+      },
+      {
+       "label": "揚げ油",
+       "value": "サラダ油 16.5kg 1缶"
+      },
+      {
+       "label": "ポテト",
+       "value": "冷凍 1kg×10 1ケース"
+      }
+     ],
+     "review": "トマト缶"
+    },
+    "notice": {
+     "to": "レストランB",
+     "text": "トマト缶の「2」は、2缶ですか、2ケースですか。木曜の朝便で届けます",
+     "button": "2缶です",
+     "back": "レストランBは2缶と返事"
+    }
+   },
+   "next": {
+    "job": "出荷",
+    "what": "木曜朝便の品と数"
+   },
+   "sources": [
+    {
+     "title": "届いた注文書の読み取りを始めた機械部品商社の記事",
+     "publisher": "日本商工会議所（日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/114289/"
+    },
+    {
+     "title": "電話とFAXの受注を取引先のスマホに移した卸の資料",
+     "publisher": "島根県",
+     "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r4dx-joseikin-yoshitorashoten.pdf"
+    },
+    {
+     "title": "FAXの注文書を読み取る厨房器具の卸の事例",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/paperon/case/ebematsushoji/"
+    },
+    {
+     "title": "書式の違う注文のPDFを読み取る業務用食材の卸の事例",
+     "publisher": "ユーザックシステム（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000230.000012889.html"
+    }
+   ]
+  },
+  {
+   "id": "wholesale-2",
+   "job": "仕入・発注",
+   "title": "発注の見込み表",
+   "kind": "stock",
+   "trouble": [
+    "欠品が",
+    "怖くて",
+    "多めに頼み、",
+    "倉庫の奥で",
+    "期限の切れる",
+    "品が出る"
+   ],
+   "change": [
+    "在庫の減り方から、",
+    "なくなる日が",
+    "先に分かり、",
+    "発注に間に合う"
+   ],
+   "users": "仕入担当",
+   "touch": "注文書を作る",
+   "pains": [
+    "在庫と発注",
+    "担当者まかせ"
+   ],
+   "paper": "棚札と発注ノート",
+   "idle": "トマト缶は木曜、薄力粉は土曜に切れます",
+   "mock": {
+    "rows": [
+     {
+      "name": "ホールトマト 1号缶",
+      "now": 9,
+      "min": 15,
+      "unit": "ケース",
+      "out": "木曜に切れる"
+     },
+     {
+      "name": "薄力粉 25kg",
+      "now": 18,
+      "min": 20,
+      "unit": "袋",
+      "out": "土曜に切れる"
+     },
+     {
+      "name": "サラダ油 16.5kg",
+      "now": 42,
+      "min": 30,
+      "unit": "缶",
+      "out": "来週火曜まで"
+     },
+     {
+      "name": "冷凍ポテト 1kg",
+      "now": 64,
+      "min": 40,
+      "unit": "ケース",
+      "out": "来週金曜まで"
+     },
+     {
+      "name": "ロースハム 1kg",
+      "now": 36,
+      "min": 12,
+      "unit": "本",
+      "out": "期限 1/20"
+     }
+    ]
+   },
+   "result": "paper",
+   "after": {
+    "say": "切れる前の水曜に届くよう、2品の注文書を作りました",
+    "mock": {
+     "rows": [
+      {
+       "name": "ホールトマト 1号缶",
+       "now": 9,
+       "min": 15,
+       "unit": "ケース",
+       "out": "注文書に12ケース"
+      },
+      {
+       "name": "薄力粉 25kg",
+       "now": 18,
+       "min": 20,
+       "unit": "袋",
+       "out": "注文書に10袋"
+      },
+      {
+       "name": "サラダ油 16.5kg",
+       "now": 42,
+       "min": 30,
+       "unit": "缶",
+       "out": "来週火曜まで"
+      },
+      {
+       "name": "冷凍ポテト 1kg",
+       "now": 64,
+       "min": 40,
+       "unit": "ケース",
+       "out": "来週金曜まで"
+      },
+      {
+       "name": "ロースハム 1kg",
+       "now": 36,
+       "min": 12,
+       "unit": "本",
+       "out": "期限 1/20"
+      }
+     ]
+    },
+    "doc": {
+     "title": "注文書",
+     "lines": [
+      {
+       "label": "注文先",
+       "value": "食品商社F"
+      },
+      {
+       "label": "トマト缶",
+       "value": "1号缶 12ケース"
+      },
+      {
+       "label": "薄力粉",
+       "value": "25kg 10袋"
+      },
+      {
+       "label": "希望納期",
+       "value": "水曜の午前"
+      },
+      {
+       "label": "担当",
+       "value": "仕入 田中"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "支払",
+    "what": "食品商社Fに頼んだ2品"
+   },
+   "sources": [
+    {
+     "title": "酒の卸が経営改善に取り組んだ例の調査報告書（発注）",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/taxes/sake/koka/jirei/05.htm"
+    },
+    {
+     "title": "全拠点の在庫を見られるようにしたねじの専門商社の記事",
+     "publisher": "東京都中小企業振興公社（デジタル化推進ポータル）",
+     "url": "https://iot-robot.jp/case/ozeki-joitech/"
+    },
+    {
+     "title": "売れ行きの予測から発注の数を出す食品卸の記事",
+     "publisher": "IT Leaders（インプレス）",
+     "url": "https://it.impress.co.jp/articles/-/26759"
+    },
+    {
+     "title": "出荷の見込みから発注点を決める食品問屋の事例",
+     "publisher": "内田洋行",
+     "url": "https://www.uchida.co.jp/system/report/20170016.html"
+    }
+   ]
+  },
+  {
+   "id": "wholesale-3",
+   "job": "出荷",
+   "title": "出荷前の検品",
+   "kind": "match",
+   "trouble": [
+    "似た品や、",
+    "ケースとバラの",
+    "取り違えが、",
+    "納品先で見つかる"
+   ],
+   "change": [
+    "違う品を",
+    "読み取ると",
+    "音が鳴り、",
+    "箱に",
+    "詰める前に",
+    "取り直せる"
+   ],
+   "users": "倉庫担当・パート",
+   "touch": "品物を取り直す",
+   "pains": [
+    "担当者まかせ",
+    "紙と手書き"
+   ],
+   "paper": "注文書と出荷伝票",
+   "idle": "しょうゆとポテトが、注文と違っています",
+   "mock": {
+    "left": "注文",
+    "right": "棚から取った品",
+    "rows": [
+     {
+      "item": "ホールトマト 1号缶",
+      "left": "2缶",
+      "right": "2缶"
+     },
+     {
+      "item": "しょうゆ 1.8L",
+      "left": "濃口 6本",
+      "right": "薄口 6本"
+     },
+     {
+      "item": "サラダ油 16.5kg",
+      "left": "1缶",
+      "right": "1缶"
+     },
+     {
+      "item": "冷凍ポテト 1kg",
+      "left": "1ケース",
+      "right": "1袋"
+     },
+     {
+      "item": "薄力粉 25kg",
+      "left": "1袋",
+      "right": "1袋"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "薄口を濃口に、1袋を1ケースに取り直しました",
+    "mock": {
+     "left": "注文",
+     "right": "棚から取った品",
+     "rows": [
+      {
+       "item": "ホールトマト 1号缶",
+       "left": "2缶",
+       "right": "2缶"
+      },
+      {
+       "item": "しょうゆ 1.8L",
+       "left": "濃口 6本",
+       "right": "濃口 6本"
+      },
+      {
+       "item": "サラダ油 16.5kg",
+       "left": "1缶",
+       "right": "1缶"
+      },
+      {
+       "item": "冷凍ポテト 1kg",
+       "left": "1ケース",
+       "right": "1ケース"
+      },
+      {
+       "item": "薄力粉 25kg",
+       "left": "1袋",
+       "right": "1袋"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "配送",
+    "what": "そろった箱と納品先"
+   },
+   "sources": [
+    {
+     "title": "注文の受付から出荷の検品までつなげた食材の卸の記事",
+     "publisher": "東京都中小企業振興公社（デジタル化推進ポータル）",
+     "url": "https://iot-robot.jp/case/canawholesale/"
+    },
+    {
+     "title": "デジタル化による商品管理の取組（物流セミナー資料）",
+     "publisher": "鳥取県",
+     "url": "https://www.pref.tottori.lg.jp/secure/1277187/butsuryuseminar_2.pdf"
+    },
+    {
+     "title": "推進事例集 ～事例から学ぶ中小企業のDXの進め方～",
+     "publisher": "堺市産業振興センター",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/sakaidxshindan.files/jireisyu.pdf"
+    }
+   ]
+  },
+  {
+   "id": "wholesale-4",
+   "job": "配送",
+   "title": "配送の順番表",
+   "kind": "map",
+   "trouble": [
+    "納品先の道順と",
+    "決まりごとを、",
+    "長く回っている",
+    "運転手しか",
+    "知らない"
+   ],
+   "change": [
+    "回る順番と",
+    "納品先の注意が、",
+    "運転手の",
+    "手元の画面に",
+    "並ぶ"
+   ],
+   "users": "配送担当・運転手",
+   "touch": "順番を入れ替える",
+   "pains": [
+    "担当者まかせ",
+    "予定が組めない"
+   ],
+   "paper": "運転手の手帳と地図",
+   "idle": "このままだと、レストランBの10時に遅れます",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "倉庫",
+      "x": 50,
+      "y": 86,
+      "state": "done",
+      "note": "7:30 出発"
+     },
+     {
+      "name": "A給食センター",
+      "x": 20,
+      "y": 68,
+      "state": "done",
+      "note": "8:05 納品済み"
+     },
+     {
+      "name": "D保育園",
+      "x": 16,
+      "y": 32,
+      "state": "now",
+      "note": "裏門から入る"
+     },
+     {
+      "name": "Cホテル",
+      "x": 62,
+      "y": 14,
+      "state": "plan",
+      "note": "地下の搬入口へ"
+     },
+     {
+      "name": "レストランB",
+      "x": 48,
+      "y": 44,
+      "state": "warn",
+      "note": "10時必着 遅れ気味"
+     },
+     {
+      "name": "E居酒屋",
+      "x": 82,
+      "y": 62,
+      "state": "plan",
+      "note": "預かった鍵で入る"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "レストランBを先に入れ替え、10時に間に合います",
+    "mock": {
+     "route": true,
+     "points": [
+      {
+       "name": "倉庫",
+       "x": 50,
+       "y": 86,
+       "state": "done",
+       "note": "7:30 出発"
+      },
+      {
+       "name": "A給食センター",
+       "x": 20,
+       "y": 68,
+       "state": "done",
+       "note": "8:05 納品済み"
+      },
+      {
+       "name": "D保育園",
+       "x": 16,
+       "y": 32,
+       "state": "now",
+       "note": "裏門から入る"
+      },
+      {
+       "name": "レストランB",
+       "x": 48,
+       "y": 44,
+       "state": "plan",
+       "note": "9:40着 間に合う"
+      },
+      {
+       "name": "Cホテル",
+       "x": 62,
+       "y": 14,
+       "state": "plan",
+       "note": "地下の搬入口へ"
+      },
+      {
+       "name": "E居酒屋",
+       "x": 82,
+       "y": 62,
+       "state": "plan",
+       "note": "預かった鍵で入る"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "粗利管理",
+    "what": "1軒ごとの配送の手間"
+   },
+   "sources": [
+    {
+     "title": "酒の卸が経営改善に取り組んだ例の調査報告書（配送）",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/taxes/sake/koka/jirei/05.htm"
+    },
+    {
+     "title": "納品先の注意を配送の予定に載せた建材の卸の事例",
+     "publisher": "ODIN 配送計画（オンラインコンサルタント）",
+     "url": "https://delivery-planning.com/customer_feedback/significant-cost-reduction/"
+    },
+    {
+     "title": "運転手が直せる配送順を組む食品販売会社の事例",
+     "publisher": "ODIN 配送計画（オンラインコンサルタント）",
+     "url": "https://delivery-planning.com/customer_feedback/2021/02/16/mundial-foods/"
+    }
+   ]
+  },
+  {
+   "id": "wholesale-5",
+   "job": "粗利管理",
+   "title": "得意先別の粗利",
+   "kind": "margin",
+   "trouble": [
+    "少量の",
+    "配達が増え、",
+    "売上は",
+    "あるのに",
+    "もうけの無い",
+    "得意先が",
+    "まぎれている"
+   ],
+   "change": [
+    "得意先ごとに",
+    "粗利と配送費が",
+    "並び、",
+    "赤字の取引から",
+    "見直せる"
+   ],
+   "users": "社長・営業責任者",
+   "touch": "配送日をまとめる",
+   "pains": [
+    "もうけが見えない"
+   ],
+   "paper": "月末の得意先台帳",
+   "idle": "F喫茶店は週5回の配達で、月8千円の赤字です",
+   "mock": {
+    "unit": "千円",
+    "parts": [
+     "仕入",
+     "配送"
+    ],
+    "rows": [
+     {
+      "name": "F喫茶店",
+      "sales": 148,
+      "costs": [
+       118,
+       38
+      ],
+      "note": "週5回の少量配達"
+     },
+     {
+      "name": "E居酒屋",
+      "sales": 314,
+      "costs": [
+       283,
+       26
+      ],
+      "note": "売値が据え置き"
+     },
+     {
+      "name": "D保育園",
+      "sales": 260,
+      "costs": [
+       206,
+       13
+      ]
+     },
+     {
+      "name": "レストランB",
+      "sales": 583,
+      "costs": [
+       475,
+       31
+      ]
+     },
+     {
+      "name": "A給食センター",
+      "sales": 865,
+      "costs": [
+       753,
+       34
+      ]
+     },
+     {
+      "name": "Cホテル",
+      "sales": 908,
+      "costs": [
+       772,
+       52
+      ]
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "配送日を週2回にまとめると、1万5千円残ります",
+    "mock": {
+     "unit": "千円",
+     "parts": [
+      "仕入",
+      "配送"
+     ],
+     "rows": [
+      {
+       "name": "F喫茶店",
+       "sales": 148,
+       "costs": [
+        118,
+        15
+       ],
+       "note": "週2回にする案"
+      },
+      {
+       "name": "E居酒屋",
+       "sales": 314,
+       "costs": [
+        283,
+        26
+       ],
+       "note": "売値が据え置き"
+      },
+      {
+       "name": "D保育園",
+       "sales": 260,
+       "costs": [
+        206,
+        13
+       ]
+      },
+      {
+       "name": "レストランB",
+       "sales": 583,
+       "costs": [
+        475,
+        31
+       ]
+      },
+      {
+       "name": "A給食センター",
+       "sales": 865,
+       "costs": [
+        753,
+        34
+       ]
+      },
+      {
+       "name": "Cホテル",
+       "sales": 908,
+       "costs": [
+        772,
+        52
+       ]
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "配送",
+    "what": "週2回に変える納品日"
+   },
+   "sources": [
+    {
+     "title": "地域の異業種で共同配送を始めた卸の事例",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/taxes/sake/kasseika/kyokujirei/0907/pdf/02.pdf"
+    },
+    {
+     "title": "得意先と品種ごとの利益率を見る酒の卸の事例",
+     "publisher": "三菱電機デジタルイノベーション",
+     "url": "https://www.mitsubishielectric.co.jp/medigital/case/hirasawa-net/"
+    },
+    {
+     "title": "酒と食肉の販売管理を1つにまとめた卸の事例",
+     "publisher": "三菱電機デジタルイノベーション",
+     "url": "https://www.mitsubishielectric.co.jp/medigital/case/nakano-gs/"
+    }
+   ]
+  },
+  {
+   "id": "wholesale-6",
+   "job": "入荷・在庫",
+   "title": "入荷の検品",
+   "kind": "inspect",
+   "trouble": [
+    "納品書を",
+    "信じて",
+    "受け入れ、",
+    "足りない",
+    "分が",
+    "棚卸しまで",
+    "分からない"
+   ],
+   "change": [
+    "届いた品を",
+    "読み取ると、",
+    "足りない数と",
+    "古い期限が",
+    "その場で",
+    "分かる"
+   ],
+   "users": "倉庫担当・仕入担当",
+   "touch": "不足を知らせる",
+   "pains": [
+    "在庫と発注",
+    "紙と手書き"
+   ],
+   "paper": "仕入先の納品書",
+   "idle": "薄力粉は10袋のはずが、8袋しか届いていません",
+   "mock": {
+    "target": "水曜の入荷 食品商社F",
+    "items": [
+     {
+      "name": "トマト缶 1号缶",
+      "value": "12 / 12ケース",
+      "result": "良"
+     },
+     {
+      "name": "トマト缶の期限",
+      "value": "残り2年8か月",
+      "result": "良"
+     },
+     {
+      "name": "薄力粉 25kg",
+      "value": "8 / 10袋",
+      "result": "不良"
+     },
+     {
+      "name": "薄力粉の期限",
+      "value": "残り11か月",
+      "result": "良"
+     },
+     {
+      "name": "前回との日付の逆転",
+      "value": "なし",
+      "result": "良"
+     },
+     {
+      "name": "外箱のつぶれ",
+      "value": "トマト缶 1箱",
+      "result": "注意"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "8袋で計上し、足りない2袋を食品商社Fに知らせました",
+    "mock": {
+     "target": "水曜の入荷 食品商社F",
+     "items": [
+      {
+       "name": "トマト缶 1号缶",
+       "value": "12 / 12ケース",
+       "result": "良"
+      },
+      {
+       "name": "トマト缶の期限",
+       "value": "残り2年8か月",
+       "result": "良"
+      },
+      {
+       "name": "薄力粉 25kg",
+       "value": "8袋で計上",
+       "result": "注意"
+      },
+      {
+       "name": "薄力粉の期限",
+       "value": "残り11か月",
+       "result": "良"
+      },
+      {
+       "name": "前回との日付の逆転",
+       "value": "なし",
+       "result": "良"
+      },
+      {
+       "name": "外箱のつぶれ",
+       "value": "トマト缶 1箱",
+       "result": "注意"
+      }
+     ]
+    },
+    "notice": {
+     "to": "食品商社F",
+     "text": "薄力粉25kgは10袋のうち8袋でした。残り2袋の届く日を教えてください",
+     "button": "木曜に届ける",
+     "back": "残り2袋は木曜の朝に届く"
+    }
+   },
+   "next": {
+    "job": "支払",
+    "what": "届いた8袋ぶんの仕入れ"
+   },
+   "sources": [
+    {
+     "title": "入荷検品レスの推進（食品卸の実証の資料）",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/common/001342361.pdf"
+    },
+    {
+     "title": "酒の卸が経営改善に取り組んだ例の調査報告書（在庫の数）",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/taxes/sake/koka/jirei/05.htm"
+    },
+    {
+     "title": "よく動く品を週ごとに数える電設資材の卸の事例",
+     "publisher": "パナソニック",
+     "url": "https://www2.panasonic.biz/jp/report/denzai/news_pdf/76/P17-18.pdf"
+    }
+   ]
+  }
+ ]
+}

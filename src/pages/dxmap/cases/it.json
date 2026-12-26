@@ -1,0 +1,941 @@
+{
+ "id": "it",
+ "name": "情報通信・IT業",
+ "page": {
+  "title": "システム会社の要員・追加見積・保守・採算の画面の例",
+  "desc": "誰がいつ空くかは部長の頭の中、仕様変更の費用は言い出せず、赤字は検収のあとに分かる。受託開発と保守の会社の仕事を、見積の前提から案件の採算まで6つの画面にしました。押して試せます。データは架空です。",
+  "lead": "お客様のシステムは作っても、自社の要員表や原価の集計は後回し。そんな開発会社に向けた画面です。部長席のボード、議事録の余白のメモ、電話の受付メモが、人を当て、費用を伝え、返事を出せる画面に変わります。"
+ },
+ "flow": [
+  {
+   "name": "見積・提案",
+   "sub": "引き合い、工数の見積、提案書",
+   "pain": "あいまいなまま見積を出す"
+  },
+  {
+   "name": "要員計画",
+   "sub": "技術者の割り当て、協力会社",
+   "pain": "空く人を部長しか知らない"
+  },
+  {
+   "name": "要件・設計",
+   "sub": "仕様の確定、仕様変更の見積",
+   "pain": "追加の費用を言い出せない"
+  },
+  {
+   "name": "開発・テスト",
+   "sub": "実装、試験、納品と検収",
+   "pain": "納品の直前に手戻り"
+  },
+  {
+   "name": "保守・運用",
+   "sub": "問い合わせ、障害、監視",
+   "pain": "担当が休むと返事が止まる"
+  }
+ ],
+ "core": {
+  "name": "案件の採算",
+  "sub": "工数と外注費、案件ごとの粗利",
+  "pain": "赤字は検収のあとに分かる"
+ },
+ "screens": [
+  {
+   "id": "it-1",
+   "job": "要員計画",
+   "title": "2か月先の要員表",
+   "kind": "board",
+   "trouble": [
+    "誰がいつ",
+    "空くのかを",
+    "部長しか",
+    "知らず、",
+    "新しい案件への",
+    "返事が遅れる"
+   ],
+   "change": [
+    "案件への",
+    "割り当てと",
+    "空きが並び、",
+    "声をかける人を",
+    "その場で",
+    "決められる"
+   ],
+   "users": "部長・営業・PM",
+   "touch": "空いた人を当てる",
+   "pains": [
+    "担当者まかせ",
+    "予定が組めない"
+   ],
+   "paper": "部長席のホワイトボード",
+   "idle": "予約管理の引き合いが1件。田中さんは12月7日から空き",
+   "mock": {
+    "unit": "週",
+    "cols": [
+     "11/2",
+     "11/9",
+     "11/16",
+     "11/23",
+     "11/30",
+     "12/7",
+     "12/14",
+     "12/21"
+    ],
+    "rows": [
+     {
+      "name": "佐藤（PM）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 7,
+        "label": "販売管理の改修",
+        "state": "now"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "倉庫管理",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田中（設計）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "販売管理 設計",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 3,
+        "label": "倉庫管理 設計",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 3,
+        "label": "空き 3週間",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "鈴木（開発）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "在庫管理 改修",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 3,
+        "label": "販売管理 製造",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "販売管理 試験",
+        "state": "plan"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "倉庫管理",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "高橋（保守）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 5,
+        "label": "在庫管理 保守",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 3,
+        "label": "サーバー更新",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "協力会社2名",
+      "bars": [
+       {
+        "from": 2,
+        "span": 2,
+        "label": "販売管理 製造",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "販売管理 試験",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "田中さんを、予約管理の設計に3週間、仮で当てました",
+    "mock": {
+     "unit": "週",
+     "cols": [
+      "11/2",
+      "11/9",
+      "11/16",
+      "11/23",
+      "11/30",
+      "12/7",
+      "12/14",
+      "12/21"
+     ],
+     "rows": [
+      {
+       "name": "佐藤（PM）",
+       "bars": [
+        {
+         "from": 0,
+         "span": 7,
+         "label": "販売管理の改修",
+         "state": "now"
+        },
+        {
+         "from": 7,
+         "span": 1,
+         "label": "倉庫管理",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "田中（設計）",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "販売管理 設計",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 3,
+         "label": "倉庫管理 設計",
+         "state": "now"
+        },
+        {
+         "from": 5,
+         "span": 3,
+         "label": "仮 予約管理",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "鈴木（開発）",
+       "bars": [
+        {
+         "from": 0,
+         "span": 1,
+         "label": "在庫管理 改修",
+         "state": "done"
+        },
+        {
+         "from": 1,
+         "span": 3,
+         "label": "販売管理 製造",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 3,
+         "label": "販売管理 試験",
+         "state": "plan"
+        },
+        {
+         "from": 7,
+         "span": 1,
+         "label": "倉庫管理",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "高橋（保守）",
+       "bars": [
+        {
+         "from": 0,
+         "span": 5,
+         "label": "在庫管理 保守",
+         "state": "now"
+        },
+        {
+         "from": 5,
+         "span": 3,
+         "label": "サーバー更新",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "協力会社2名",
+       "bars": [
+        {
+         "from": 2,
+         "span": 2,
+         "label": "販売管理 製造",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "販売管理 試験",
+         "state": "plan"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "要件・設計",
+    "what": "設計に入る人と始める日"
+   },
+   "rule": {
+    "text": "請負の協力会社の人に直接指示を出すと、偽装請負にあたるおそれがあります",
+    "source": "長野労働局『派遣と請負の関係』",
+    "url": "https://jsite.mhlw.go.jp/nagano-roudoukyoku/hourei_seido_tetsuzuki/roudousha_haken/haken_ukeoi.html"
+   },
+   "sources": [
+    {
+     "title": "働き方改革実践の手引き（情報サービス業編）",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/kaikaku_R2_1.pdf"
+    },
+    {
+     "title": "案件の進み具合を1か所で見る開発会社の事例",
+     "publisher": "株式会社アジャイルウェア",
+     "url": "https://lychee-redmine.jp/wp-content/uploads/2023/09/LycheeRedmine_CaseStudy.pdf"
+    },
+    {
+     "title": "技術者別の採算を毎日見るSES会社の事例",
+     "publisher": "はてなベース株式会社",
+     "url": "https://hatenabase.jp/?p=13233"
+    }
+   ]
+  },
+  {
+   "id": "it-2",
+   "job": "要件・設計",
+   "title": "変更の追加見積",
+   "kind": "sheet",
+   "trouble": [
+    "打ち合わせで",
+    "仕様の変更を",
+    "受けてしまい、",
+    "追加の費用を",
+    "言い出せない"
+   ],
+   "change": [
+    "変更を入れると",
+    "増える工数と",
+    "金額が出て、",
+    "お客様に",
+    "決めてもらえる"
+   ],
+   "users": "PM・営業",
+   "touch": "お客様へ送る",
+   "pains": [
+    "もうけが見えない"
+   ],
+   "paper": "議事録の余白のメモ",
+   "idle": "分納の追加を頼まれ、費用の話がまだです",
+   "mock": {
+    "doc": "追加見積の控え（税抜）",
+    "fields": [
+     {
+      "label": "案件",
+      "value": "販売管理システムの改修"
+     },
+     {
+      "label": "変更",
+      "value": "受注の画面に分納の入力を足す"
+     },
+     {
+      "label": "依頼日",
+      "value": "11月12日 定例の打ち合わせ"
+     },
+     {
+      "label": "有償の合意",
+      "value": "まだ。見積を送る前"
+     },
+     {
+      "label": "実績工数",
+      "value": "0／9人日 着手前"
+     },
+     {
+      "label": "納品日",
+      "value": "12月18日 → 12月25日"
+     }
+    ],
+    "lines": [
+     {
+      "name": "設計書の見直し",
+      "qty": 2,
+      "price": 45000,
+      "amount": 90000
+     },
+     {
+      "name": "画面と処理の追加",
+      "qty": 5,
+      "price": 45000,
+      "amount": 225000
+     },
+     {
+      "name": "テストのやり直し",
+      "qty": 2,
+      "price": 45000,
+      "amount": 90000
+     }
+    ],
+    "total": 405000
+   },
+   "result": "notify",
+   "after": {
+    "say": "増える工数と金額を、お客様へ送りました",
+    "mock": {
+     "doc": "追加見積の控え（税抜）",
+     "fields": [
+      {
+       "label": "案件",
+       "value": "販売管理システムの改修"
+      },
+      {
+       "label": "変更",
+       "value": "受注の画面に分納の入力を足す"
+      },
+      {
+       "label": "依頼日",
+       "value": "11月12日 定例の打ち合わせ"
+      },
+      {
+       "label": "有償の合意",
+       "value": "返事待ち（11月19日まで）"
+      },
+      {
+       "label": "実績工数",
+       "value": "0／9人日 着手前"
+      },
+      {
+       "label": "納品日",
+       "value": "12月18日 → 12月25日"
+      }
+     ],
+     "lines": [
+      {
+       "name": "設計書の見直し",
+       "qty": 2,
+       "price": 45000,
+       "amount": 90000
+      },
+      {
+       "name": "画面と処理の追加",
+       "qty": 5,
+       "price": 45000,
+       "amount": 225000
+      },
+      {
+       "name": "テストのやり直し",
+       "qty": 2,
+       "price": 45000,
+       "amount": 90000
+      }
+     ],
+     "total": 405000
+    },
+    "notice": {
+     "to": "お客様",
+     "text": "分納の追加は税抜405,000円、納品12月25日。進めてよいですか",
+     "button": "お願いする",
+     "back": "お客様が追加を了承"
+    }
+   },
+   "next": {
+    "job": "案件の採算",
+    "what": "合意した9人日と405,000円"
+   },
+   "sources": [
+    {
+     "title": "情報サービス業のヒアリング調査報告書 段階ごとに契約する例",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/2017/29report_05.pdf"
+    }
+   ]
+  },
+  {
+   "id": "it-3",
+   "job": "開発・テスト",
+   "title": "夜間テストの結果",
+   "kind": "inspect",
+   "trouble": [
+    "直した所とは",
+    "別の画面が",
+    "動かなくなり、",
+    "納品の直前に",
+    "手戻りになる"
+   ],
+   "change": [
+    "夜のうちに",
+    "全部の画面を",
+    "試し直し、",
+    "朝いちばんに",
+    "壊れた所が分かる"
+   ],
+   "users": "開発担当・品質担当",
+   "touch": "修正を割り当てる",
+   "pains": [
+    "点検と見回り"
+   ],
+   "paper": "印刷したテスト項目表",
+   "idle": "昨日の変更のあと、請求の締め処理が3件失敗しています",
+   "mock": {
+    "target": "販売管理 夜間の自動テスト",
+    "items": [
+     {
+      "name": "ログインと権限",
+      "value": "42件 合格",
+      "result": "良"
+     },
+     {
+      "name": "受注の登録",
+      "value": "118件 合格",
+      "result": "良"
+     },
+     {
+      "name": "在庫の引き当て",
+      "value": "96件 合格",
+      "result": "良"
+     },
+     {
+      "name": "請求の締め処理",
+      "value": "64件中3件失敗",
+      "result": "不良"
+     },
+     {
+      "name": "帳票の印刷",
+      "value": "35件中1件ずれ",
+      "result": "注意"
+     },
+     {
+      "name": "会計への連携",
+      "value": "28件 合格",
+      "result": "良"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "失敗した請求と印刷の修正を、鈴木さんに割り当てました",
+    "mock": {
+     "target": "販売管理 夜間の自動テスト",
+     "items": [
+      {
+       "name": "ログインと権限",
+       "value": "42件 合格",
+       "result": "良"
+      },
+      {
+       "name": "受注の登録",
+       "value": "118件 合格",
+       "result": "良"
+      },
+      {
+       "name": "在庫の引き当て",
+       "value": "96件 合格",
+       "result": "良"
+      },
+      {
+       "name": "請求の締め処理",
+       "value": "鈴木に割り当て",
+       "result": "注意"
+      },
+      {
+       "name": "帳票の印刷",
+       "value": "鈴木に割り当て",
+       "result": "注意"
+      },
+      {
+       "name": "会計への連携",
+       "value": "28件 合格",
+       "result": "良"
+      }
+     ]
+    },
+    "notice": {
+     "to": "鈴木さん",
+     "text": "締め処理3件と印刷1件が失敗。昨日の変更から見てください",
+     "button": "着手する",
+     "back": "鈴木さんが着手 9:12"
+    }
+   },
+   "next": {
+    "job": "保守・運用",
+    "what": "直した所と試験の記録"
+   },
+   "sources": [
+    {
+     "title": "2015年度版 設計・検証技術の適用事例報告書 画面の自動テスト",
+     "publisher": "情報処理推進機構（IPA）",
+     "url": "https://www.ipa.go.jp/archive/files/000049402.pdf"
+    },
+    {
+     "title": "2015年度版 設計・検証技術の適用事例報告書 部品ごとのテスト",
+     "publisher": "情報処理推進機構（IPA）",
+     "url": "https://www.ipa.go.jp/archive/files/000049408.pdf"
+    },
+    {
+     "title": "画面の自動テストを毎月回す開発会社の勉強会資料",
+     "publisher": "株式会社ベガシステム（ドクセル）",
+     "url": "https://www.docswell.com/s/vegasystems/K82R9X-2025-02-07-132127"
+    }
+   ]
+  },
+  {
+   "id": "it-4",
+   "job": "保守・運用",
+   "title": "保守の問い合わせ",
+   "kind": "talk",
+   "trouble": [
+    "前の対応が",
+    "担当者の",
+    "メールにしか",
+    "なく、",
+    "返事に時間が",
+    "かかる"
+   ],
+   "change": [
+    "似た不具合と",
+    "直した記録が",
+    "すぐ出て、",
+    "担当が",
+    "休みでも",
+    "返事を書ける"
+   ],
+   "users": "保守担当・窓口",
+   "touch": "先に一報を返す",
+   "pains": [
+    "担当者まかせ",
+    "電話とFAX"
+   ],
+   "paper": "電話の受付メモ",
+   "idle": "得意先の請求が1円ずれ、今月の締めが迫っています",
+   "mock": {
+    "from": "卸売業のお客様",
+    "message": "先月の締めから、請求書の消費税が1円ずれる得意先があります。今月の請求を出す前に直せますか。",
+    "draft": "ご連絡ありがとうございます。10月の改修で端数処理の設定が戻った可能性があります。昨年6月にも同じ例がありました。調べた結果を本日17時までにお知らせします。",
+    "refs": [
+     "昨年6月の問い合わせ",
+     "端数処理の設定メモ",
+     "10月の改修記録"
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "昨年の記録を見て、17時までに答えると先に返しました",
+    "notice": {
+     "to": "お客様",
+     "text": "昨年6月にも同じ例がありました。調べた結果を17時までに送ります",
+     "button": "わかりました",
+     "back": "お客様が読みました 13:05"
+    }
+   },
+   "next": {
+    "job": "開発・テスト",
+    "what": "端数処理の直しの依頼"
+   },
+   "sources": [
+    {
+     "title": "2016年度版 設計・検証技術の適用事例報告書 問い合わせの記録",
+     "publisher": "情報処理推進機構（IPA）",
+     "url": "https://www.ipa.go.jp/archive/files/000057614.pdf"
+    },
+    {
+     "title": "問い合わせを表計算から台帳に移した保守会社の記事",
+     "publisher": "＠IT（アイティメディア）",
+     "url": "https://atmarkit.itmedia.co.jp/ait/articles/2610/05/news016.html"
+    },
+    {
+     "title": "顧客の情報と電話をつないだシステム会社の記事",
+     "publisher": "週刊アスキー",
+     "url": "https://weekly.ascii.jp/elem/000/001/964/1964061/"
+    },
+    {
+     "title": "返事の下書きをAIで作る問い合わせ窓口の事例",
+     "publisher": "JAPAN AI株式会社",
+     "url": "https://japan-ai.co.jp/case-study/25-03-25/"
+    }
+   ]
+  },
+  {
+   "id": "it-5",
+   "job": "案件の採算",
+   "title": "案件の工数見込み",
+   "kind": "forecast",
+   "trouble": [
+    "案件が赤字だと",
+    "分かるのは、",
+    "検収のあとに",
+    "原価を",
+    "集計したとき"
+   ],
+   "change": [
+    "日々の工数から",
+    "終わりの",
+    "見込みが出て、",
+    "超える前に",
+    "人や範囲を",
+    "相談できる"
+   ],
+   "users": "社長・PM",
+   "touch": "範囲を見直す",
+   "pains": [
+    "もうけが見えない",
+    "予定が組めない"
+   ],
+   "paper": "工数を書いた月間予定表",
+   "idle": "いまの進み方だと、予定を3.5人月超えます",
+   "mock": {
+    "unit": "人月",
+    "labels": [
+     "7月",
+     "8月",
+     "9月",
+     "10月",
+     "11月",
+     "12月"
+    ],
+    "actual": [
+     2.4,
+     5.6,
+     9.6,
+     14.1,
+     null,
+     null
+    ],
+    "forecast": [
+     null,
+     null,
+     null,
+     14.1,
+     18.4,
+     21.5
+    ],
+    "note": "予定18人月、このままだと21.5人月"
+   },
+   "result": "screen",
+   "after": {
+    "say": "帳票2つを次の契約に回す案で、18人月に見直しました",
+    "mock": {
+     "unit": "人月",
+     "labels": [
+      "7月",
+      "8月",
+      "9月",
+      "10月",
+      "11月",
+      "12月"
+     ],
+     "actual": [
+      2.4,
+      5.6,
+      9.6,
+      14.1,
+      null,
+      null
+     ],
+     "forecast": [
+      null,
+      null,
+      null,
+      14.1,
+      16.6,
+      18
+     ],
+     "note": "見直した案で18人月、予定どおり"
+    }
+   },
+   "next": {
+    "job": "要員計画",
+    "what": "見直した後に要る人数"
+   },
+   "sources": [
+    {
+     "title": "情報サービス業のヒアリング調査報告書 作業時間を記録する例",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/2017/29report_05.pdf"
+    },
+    {
+     "title": "進行中の原価を早くつかむ開発会社の事例",
+     "publisher": "ITトレンド",
+     "url": "https://it-trend.jp/erp/case/394"
+    },
+    {
+     "title": "毎日の工数を登録する開発会社の事例",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/cases/itathlete/"
+    },
+    {
+     "title": "案件ごとに目標の利益率を決めた開発会社の事例",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/lp/signature-cases/active-retech/"
+    },
+    {
+     "title": "見積を超える案件を止めるシステム導入会社の事例",
+     "publisher": "Aurant Technologies",
+     "url": "https://aurant-technologies.com/case-study/system-integrator-management-advisory/"
+    }
+   ]
+  },
+  {
+   "id": "it-6",
+   "job": "見積・提案",
+   "title": "見積の前提の確認",
+   "kind": "match",
+   "trouble": [
+    "聞いた要望を",
+    "見積の前提に",
+    "書き切れず、",
+    "抜けた",
+    "作業が",
+    "持ち出しに",
+    "なる"
+   ],
+   "change": [
+    "前の案件で",
+    "掛かった",
+    "日数を見て、",
+    "抜けた作業を",
+    "見積の",
+    "前提に",
+    "足せる"
+   ],
+   "users": "営業・PM",
+   "touch": "移行を足して送る",
+   "pains": [
+    "担当者まかせ",
+    "もうけが見えない"
+   ],
+   "paper": "聞き取りのノート",
+   "idle": "予約データ3年分の移行が、見積の前提にありません",
+   "mock": {
+    "left": "聞いた要望",
+    "right": "見積の前提",
+    "rows": [
+     {
+      "item": "使う店",
+      "left": "3店舗",
+      "right": "3店舗"
+     },
+     {
+      "item": "使う人",
+      "left": "店員 24人",
+      "right": "店員 24人"
+     },
+     {
+      "item": "予約の受付",
+      "left": "電話とネット",
+      "right": "電話とネット"
+     },
+     {
+      "item": "今の予約データ",
+      "left": "3年分を移す",
+      "right": "記載なし"
+     },
+     {
+      "item": "会計との連携",
+      "left": "今回はなし",
+      "right": "今回はなし"
+     },
+     {
+      "item": "使い始め",
+      "left": "来年4月",
+      "right": "来年4月"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "前の案件と同じ12人日の移行を足し、お客様に送りました",
+    "mock": {
+     "left": "聞いた要望",
+     "right": "見積の前提",
+     "rows": [
+      {
+       "item": "使う店",
+       "left": "3店舗",
+       "right": "3店舗"
+      },
+      {
+       "item": "使う人",
+       "left": "店員 24人",
+       "right": "店員 24人"
+      },
+      {
+       "item": "予約の受付",
+       "left": "電話とネット",
+       "right": "電話とネット"
+      },
+      {
+       "item": "今の予約データ",
+       "left": "3年分を移す",
+       "right": "12人日 返事待ち"
+      },
+      {
+       "item": "会計との連携",
+       "left": "今回はなし",
+       "right": "今回はなし"
+      },
+      {
+       "item": "使い始め",
+       "left": "来年4月",
+       "right": "来年4月"
+      }
+     ]
+    },
+    "notice": {
+     "to": "お客様",
+     "text": "予約データ3年分の移行に、税抜54万円を足しました。この前提でよいですか",
+     "button": "これでよい",
+     "back": "お客様が前提を承知"
+    }
+   },
+   "next": {
+    "job": "要員計画",
+    "what": "予約管理の設計と時期"
+   },
+   "sources": [
+    {
+     "title": "働き方改革実践の手引き（情報サービス業編）見積の中身の確認",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/kaikaku_R2_1.pdf"
+    },
+    {
+     "title": "情報サービス業のヒアリング調査報告書 前の案件を見積に生かす例",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/2017/29report_05.pdf"
+    }
+   ]
+  }
+ ]
+}

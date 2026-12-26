@@ -1,0 +1,949 @@
+/* DX マップの 3D。React（SkyMap.tsx）から「いまいる場所」を受け取って動かす。文字は DOM のボタンで、位置だけをここで決める。
+   three.js ごと dynamic import で読む。React 側からは型だけを import する。
+   操作は「時刻つきの出来事」、絵は「時刻の関数」。score.ts の値で行き先を予約し、pose(t) が時刻 t の姿を 1 回で決める */
+
+import * as THREE from 'three';
+import { createArc } from './arc';
+import { Ferry } from './ferry';
+import { Field, TextMask, WAVES, type Box, type Wave } from './field';
+import { buildMechanism } from './mechanism';
+import { createMetals } from './metals';
+import { Holder, createLoader } from './models';
+import { buildOrrery, type Halo } from './orrery';
+import { Pace } from './pace';
+import { DARK_RADIUS, JOB_STRETCH, ORBITS, PLACES, STRETCH, jobPlace, standing, type JobPlace } from './placement';
+import { buildPlate } from './plate';
+import { Post } from './post';
+import { RAIL_BALL, railJobs, railX, railY } from './rail';
+import { CHANGE, DISSOLVE, DROP, ENTER, FALL, HOME, IDLE, LINE, MOOD, OPEN_UP, PACE, PLATE, SHUT, SHUT_DOWN, SWAP, TAP, TOUCH, type Bounce, type Wait } from './score';
+import { LAYER, setUpStudio } from './studio';
+import { createBalls } from './swarm';
+import { Drift, Front, OUT, Track, clamp, mix, reach, smooth, type Curve } from './time';
+import { SHOT_KEYS, SKY_EYE, aim, boxOf, fitSky, newCamera, onPlate, overlaps, pixelAt, seen, shots, touches, unproject, type Seen, type Shot, type Size, type Spot } from './view';
+
+/** jobs: 業務ごとの模型の URL（空の文字は、模型の無いガラスの球）。null は画面の例の無い業務（暗い球） */
+export type EngineView =
+  | { at: 'sky' }
+  | { at: 'industry'; industry: number; jobs: readonly (string | null)[] }
+  | { at: 'screen'; industry: number; jobs: readonly (string | null)[]; job: number };
+
+export interface EngineIndustry { /** 置き場所の表（placement.ts の PLACES）の名前 */ id: string; /** 入口で読む模型と、業種に入ったときに読む細かい模型 */ model: string; fine?: string; label: HTMLElement }
+export interface EngineJob { kind: 'step' | 'cost' | 'core' | 'common'; label: HTMLElement }
+
+export interface EngineOptions {
+  stage: HTMLElement;
+  /** 左の業種の一覧と、見出し。この後ろでは盤の線を消す */
+  list: HTMLElement; head: HTMLElement;
+  /** キーボードで選んでいる球の枠 */
+  ring: HTMLElement;
+  /** 画面の例の盤と、その左の業務の並び。開き具合をここへ書く */
+  panel: HTMLElement; side: HTMLElement;
+  industries: EngineIndustry[];
+  jobs: EngineJob[];
+  /** 「視差効果を減らす」。途中の動きを見せない */
+  calm: boolean;
+  onPick(industry: number): void;
+  onPickJob(job: number): void;
+  /** 触れている業種か業務。無ければ -1 */
+  onHover(index: number): void;
+  /** 画面の例を開いているときに、惑星の側の何も無い所を押した */
+  onAway(): void;
+  /** 業務を続けて替えるとき、前の画面の例が消えた。ここで中身を入れ替える */
+  onFaded(): void;
+  /** 模型が 1 つ読めるたび */
+  onProgress(): void;
+  onReady(): void;
+  onLost(): void;
+  /** 音。業種に入って波が広がる（業務に届くまでの ms）・途中でやめる */
+  onWave(delays: readonly number[]): void;
+  onHush(): void;
+}
+
+export interface Engine {
+  setView(view: EngineView): void;
+  /** 画面の例の無い業務を押したときの手ごたえ */
+  knockJob(index: number): void;
+  /** 業務の名前が替わった。大きさを測り直す */
+  relabel(): void;
+  /** 触れた業種の模型を、押す前に読んで GPU まで送っておく */
+  prepare(industry: number, jobs: readonly (string | null)[]): void;
+  /** 一覧や名前で触れているもの（-1 で消す）。keyboard: キーボードで選んでいる（球にも枠を出す） */
+  highlight(index: number, keyboard?: boolean): void;
+  /** 一覧や名前を押している間のへこみ */
+  press(index: number, down: boolean): void;
+  setPaused(paused: boolean): void;
+  dispose(): void;
+}
+
+/** 業種と業務の球に共通の物 */
+interface Node { label: HTMLElement; holder: Holder; press: Track; hover: Track; /** 名前の濃さ */ name: Track; /** いまの姿 */ x: number; y: number; z: number; r: number; shown: boolean; at: Seen }
+interface Planet extends Node { def: EngineIndustry; index: number; ring: number; seat: { x: number; z: number }; radius: number; big: boolean; side: boolean; gap: number; yaw: number; front: number; sink: Track; drive: Track; stand: Track; fine: boolean; /** 触れたときの名前の大きさ */ grow: number }
+interface Job extends Node { index: number; kind: EngineJob['kind']; place: JobPlace; radius: number; dark: boolean; rise: Track; cart: Track; arc: Track; flash: Track; chosen: Track; /** 左の並びでの y（1440×810） */ row: Track }
+
+/** 業種に入ったときに、中央へ来る球の半径と、台の井戸を通るときの半径 */
+const HEART = 1.6, THROUGH = 0.74;
+/** 左の並びの球の、カメラからの距離 */
+const DEPTH = 14;
+/** 業務の名前の真ん中が、盤の上で業務からどれだけ離れているか（x・z） */
+const NAME_AT = { below: [0, 1.4], above: [0, -1.2], left: [-1.8, 0], right: [1.8, 0] } as const;
+/** 当たりの一番小さい半径（px） */
+const REACH = 24;
+/** 名前と相手の間（1440×810 の px）。左右・上は球の縁から、下は盤の上の足元から */
+const GAP = { below: 11, side: 12, number: 7 }, JOB_GAP = { left: 14, right: 14, above: 7, below: 17 };
+/** 盤の左の側面の幅（1440×810 の px） */
+const EDGE = 14;
+
+const far = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+/** 点 p と、線分 a→b の間の距離 */
+const offLine = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => { const dx = b.x - a.x, dz = b.z - a.z, k = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(p.x - a.x - dx * k, p.z - a.z - dz * k); };
+
+export function createEngine(o: EngineOptions): Engine | null {
+  let renderer: THREE.WebGLRenderer;
+  // canvas は毎回作る。前に手放した WebGL の文脈（forceContextLoss）は、同じ canvas では戻らない
+  const canvas = document.createElement('canvas');
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  } catch { return null; }
+  const { stage, calm } = o;
+  canvas.setAttribute('aria-hidden', 'true');
+  stage.prepend(canvas);
+  const abort = new AbortController(), listen = { signal: abort.signal };
+  let disposed = false;
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
+
+  /* ---- 場面 ---- */
+  const scene = new THREE.Scene(), camera = newCamera(), studio = setUpStudio(renderer, scene), metals = createMetals(), field = new Field(), u = field.uniforms, texts = new TextMask(u);
+  camera.layers.enable(LAYER.models);
+  const { world, ...plate } = buildPlate(renderer, scene, field);
+  const orrery = buildOrrery(scene, world, metals, u, JOB_STRETCH), arc = createArc(scene, metals, u), balls = createBalls(world, camera, metals, u, orrery.sunInGlass), post = new Post(renderer), loader = createLoader(abort.signal), ferry = new Ferry(renderer);
+
+  const newNode = (label: HTMLElement): Node => ({ label, holder: new Holder(world), press: new Track(1), hover: new Track(), name: new Track(), x: 0, y: -9, z: 0, r: 0, shown: false, at: { x: 0, y: 0, r: 0 } });
+  const planets: Planet[] = o.industries.map((def, index) => {
+    const p = PLACES[def.id], ring = Math.floor(index / 6), orbit = ORBITS[ring];
+    def.label.toggleAttribute('data-side', p.label === 'side');
+    def.label.toggleAttribute('data-small', p.label === 'number');
+    return { ...newNode(def.label), name: new Track(1), def, index, ring, seat: { x: Math.cos(p.angle) * orbit * STRETCH, z: Math.sin(p.angle) * orbit }, radius: p.radius, big: p.label !== 'number', side: p.label === 'side', gap: GAP[p.label], yaw: p.yaw, front: p.front, sink: new Track(), drive: new Track(), stand: new Track(1), fine: false, grow: 1 };
+  });
+  const biggest = planets.reduce((a, b) => (b.radius > a.radius ? b : a));
+  const count = { step: 0, cost: 0, core: 0, common: 0 }, kinds = o.jobs.map((j) => j.kind), firstCommon = kinds.indexOf('common');
+  const jobs: Job[] = o.jobs.map((def, index) => {
+    const place = jobPlace[def.kind](count[def.kind]++);
+    return { ...newNode(def.label), index, kind: def.kind, place, radius: place.radius, dark: false, rise: new Track(), cart: new Track(), arc: new Track(), flash: new Track(), chosen: new Track(), row: new Track() };
+  });
+  const mechanism = buildMechanism(world, metals, u, HEART, jobs);
+
+  /* ---- 状態 ---- */
+  const T = Object.fromEntries((['sun', 'pedestal', 'base', 'pillar', 'lamp', 'inside', 'aside', 'light', 'fill', 'cost', 'core', 'fan', 'tilt', 'any', 'anyJob', 'mast', 'plate', 'body', 'lift', 'content', 'rod', 'clamp', 'rodX', 'rodY', 'track', 'more', 'fixed'] as const).map((k) => [k, new Track()])) as Record<'sun' | 'pedestal' | 'base' | 'pillar' | 'lamp' | 'inside' | 'aside' | 'light' | 'fill' | 'cost' | 'core' | 'fan' | 'tilt' | 'any' | 'anyJob' | 'mast' | 'plate' | 'body' | 'lift' | 'content' | 'rod' | 'clamp' | 'rodX' | 'rodY' | 'track' | 'more' | 'fixed', Track>;
+  const cam = Object.fromEntries(SHOT_KEYS.map((k) => [k, new Track()])) as Record<keyof Shot, Track>;
+  const sway = new Drift(), dial = new Drift(), pulse = new Front(), closing = new Front();
+  /** 業種に入る波。続けて替えるときは change の波が、業務の届く順を決める */
+  let change: Front | null = null;
+  let now = 0, view: EngineView = { at: 'sky' }, hero = biggest, chosen = 0, paused = false;
+  let K = 1, lastAct = 0, lastTouch = -1e9, lastPulse = 0;
+  const times = new Map<string, number>();
+  /** 時刻が来たら行うこと（業種の入れ替え・画面を閉じてから戻る） */
+  let queue: { at: number; run(t: number): void }[] = [];
+  /** 小さな波 */
+  let taps: { x: number; z: number; t: number; strength: number }[] = [];
+  /** 盤が開き始めた時刻と、そのときの倍率 */
+  let openedAt = -1e9, openedK = 1;
+  let tilt = { x: 0, z: 0 };
+  let hovered = -1, listed = -1, ringed = -1;
+
+  /* ---- 大きさ ---- */
+  let W = 1, H = 1, unit = 1, sky: Shot = { ...SKY_EYE, scale: 405, left: 0, top: 0 };
+  let box = { left: 0, right: 0, top: 0, bottom: 0 };
+  /** 画面の例を開いたときのカメラ。左の並びの場所を逆算する */
+  const sideCamera = newCamera();
+  const shotOf = (at: EngineView['at']) => (at === 'sky' ? sky : shots[at](W, H, unit));
+  const sizes = new Map<HTMLElement, Size>();
+  const sizeOf = (el: HTMLElement): Size => { let s = sizes.get(el); if (!s?.w) sizes.set(el, s = { w: el.offsetWidth, h: el.offsetHeight }); return s; };
+  const see = (c: THREE.PerspectiveCamera, s: { scale: number }, x: number, y: number, z: number, r = 0) => seen(c, s.scale, W, H, x, y, z, r);
+  const planetSpot = (p: Planet, ball: Seen, foot: Seen): Spot => ({ ...(p.side ? ball : foot), r: p.side ? ball.r : 0, at: p.side ? 'right' : 'below', gap: p.gap * unit });
+  /** 業務の名前。下に置くものは、台の手前の縁から測る */
+  const jobSpot = (j: Job, c: THREE.PerspectiveCamera, s: { scale: number }): Spot => {
+    const { x, z, label } = j.place, ball = see(c, s, x, standing(j.radius), z, j.radius), below = label === 'below';
+    return { ...(below ? see(c, s, x, 0, z + j.radius * 0.35) : ball), r: below ? 0 : ball.r, at: label, gap: JOB_GAP[label] * unit };
+  };
+  /* 大きさを測るのは、次のコマの頭。押した瞬間に測ると、画面の組み直しがそのコマに割り込んで、動き出しが引っかかる */
+  let toMeasure: { frame: number; run(): void }[] = [], frames = 0;
+  const measureSoon = (run: () => void) => { if (calm || !begun) run(); else toMeasure.push({ frame: frames + 1, run }); };
+  function measureNow() {
+    frames++;
+    if (!toMeasure.length || toMeasure[0].frame >= frames) return;
+    const due = toMeasure;
+    toMeasure = [];
+    for (const m of due) m.run();
+  }
+  let fixed: Box[] = [];
+  /** 見出しと一覧の四角。中身が変わるたびに測る */
+  function measureFixed() {
+    const place = (el: HTMLElement): Box => { let x = 0, y = 0; for (let e: HTMLElement | null = el; e && e !== stage; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; } return [x, y, x + el.offsetWidth, y + el.offsetHeight]; };
+    const heads = [...o.head.querySelectorAll<HTMLElement>('a, button, h1, p')].filter((e) => e.offsetWidth && (e.dataset.in ?? view.at).split(' ').includes(view.at)).map(place);
+    fixed = view.at === 'sky' ? [...heads, place(o.list)] : heads;
+  }
+  /** 触れたときに、名前をどこまで大きくしてよいか（ほかの球と名前に当たらない一番大きい倍率） */
+  function fitNames() {
+    const c = newCamera();
+    aim(c, sky, W, H);
+    const all = planets.map((p) => { const ball = see(c, sky, p.seat.x, standing(p.radius), p.seat.z, p.radius), foot = see(c, sky, p.seat.x, 0, p.seat.z); return { p, ball, box: boxOf(sizeOf(p.label), planetSpot(p, ball, foot)) }; });
+    for (const { p, box: b } of all) p.grow = p.big ? TOUCH.name.find((k) => { const g = grown(b, k, p.side); return !all.some((q) => q.p !== p && (overlaps(g, q.box) || touches(g, q.ball))); }) ?? 1 : 1;
+    // 右の端の小さい球は、触れたときの名前を番号の左に出す
+    for (const { p, ball } of all) p.label.toggleAttribute('data-flip', !p.big && ball.x > W - 190 * unit);
+  }
+  /** 名前を k 倍にした四角。下に出すものは上の縁の真ん中、右に出すものは左の縁の真ん中から広がる */
+  const grown = (b: Box, k: number, side: boolean): Box => { const w = (b[2] - b[0]) * k, h = (b[3] - b[1]) * k, x = side ? b[0] : (b[0] + b[2] - w) / 2, y = side ? (b[1] + b[3] - h) / 2 : b[1]; return [x, y, x + w, y + h]; };
+  const railAt = (y: number, out = new THREE.Vector3(), x = railX(y)) => unproject(sideCamera, W, H, x * unit, H / 2 + y * unit, DEPTH, out);
+  function layOut() {
+    sizes.clear();
+    sky = fitSky(planets.map((p) => ({ ...p.seat, y: standing(p.radius), radius: p.radius, side: p.side, gap: p.gap * unit, size: sizeOf(p.label) })), W, H, unit, o.list.offsetLeft + o.list.offsetWidth) ?? sky;
+    fitNames();
+    measureFixed();
+    const { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = o.panel;
+    box = { left: l, right: l + w, top: t, bottom: t + h };
+    if (now - lastAct > 1500 || !begun) for (const k of SHOT_KEYS) cam[k].free(now).set(shotOf(view.at)[k], now);
+    if (view.at === 'screen') rodTo(now);
+    pace.wake();
+  }
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    W = w; H = h; unit = Math.min(w / 1440, h / 810);
+    u.uCss.value.set(w, h);
+    u.uS.value = unit;
+    texts.setSize(w, h);
+    post.setSize(w, h, Math.min(2, Math.max(1, devicePixelRatio)));
+    plate.setSize(post.scene.width, post.scene.height);
+    aim(sideCamera, shots.screen(w, h, unit), w, h);
+    arc.build((x, y) => railAt(y, new THREE.Vector3(), x));
+    lastAct = Math.min(lastAct, now - 1501);
+    layOut();
+  }
+
+  /* ---- 予約の書き方。K（2 回目からの倍率）を、間・長さ・ばねのすべてに掛ける ---- */
+  const bounce = (tr: Track, to: number, t: number, stiffness: number, damping: number, k = K, kick = 0) => tr.free(t).spring(to, t, stiffness / k / k, damping / k, kick / k);
+  const go = (tr: Track, to: number, t: number, [wait, stiffness, damping]: Bounce, k = K) => { tr.free(t); bounce(tr, to, t + wait * k, stiffness, damping, k); };
+  const ease = (tr: Track, to: number, t: number, [wait, ms]: Wait, curve: Curve = OUT, k = K) => tr.free(t).ease(to, t + wait * k, ms * k, curve);
+  const fly = (at: EngineView['at'], t: number, b: Bounce, k = K) => { const s = shotOf(at); for (const key of SHOT_KEYS) go(cam[key], s[key], t, b, k); };
+  /** 操作を受けた。kind ごとに、2 回目から速くする */
+  const act = (t: number, kind?: string) => {
+    if (t - lastAct > PACE.forget) times.clear();
+    const n = kind ? (times.get(kind) ?? 0) + 1 : 1;
+    if (kind) times.set(kind, n);
+    K = calm ? 1e-4 : PACE.steps[Math.min(n, PACE.steps.length) - 1];
+    lastAct = t;
+    stage.style.setProperty('--k', String(calm ? 0 : K));
+  };
+  const tap = (at: { x: number; z: number }, t: number, strength: number) => {
+    if (calm) return;
+    const same = taps.find((e) => far(e, at) < 0.8 && t - e.t < TAP.again);
+    if (same) { same.strength = Math.min(same.strength, strength * 0.5) + strength * 0.25; return; }
+    if (taps.length > WAVES - 4) taps.shift();
+    taps.push({ x: at.x, z: at.z, t, strength });
+  };
+  /** 模型の首振りと目盛りの輪。触れている間と、画面の例を開いている間は止める */
+  const flow = (t: number, ms = IDLE.stop) => { const on = !paused && !calm && view.at !== 'screen'; dial.to(on ? 1 : 0, t, ms); sway.to(on && hovered < 0 && listed < 0 ? 1 : 0, t, ms); };
+
+  /* ---- 場面の移り変わり ---- */
+  /** 業務を、波 front が届いた順にせり上げる */
+  function raiseJobs(front: Front, from: { x: number; z: number }, t: number, gone: readonly { x: number; z: number; r: number; at: number }[] = []) {
+    const delays: number[] = [];
+    for (const j of jobs) {
+      const at = Math.max(t, front.when(far(j.place, from)));
+      delays.push(at - t);
+      bounce(j.rise.free(t), 1, at, ...ENTER.job);
+      bounce(j.cart.free(t), 1, at, ...ENTER.cart);
+      j.arc.free(t).set(0, t);
+      j.flash.free(t).set(1, at).ease(0, at + ENTER.flash[0] * K, ENTER.flash[1] * K);
+      // 名前は、同じ所にいた業種の球が沈んでから出す
+      const [dx, dz] = NAME_AT[j.place.label], spot = { x: j.place.x + dx, z: j.place.z + dz };
+      const clear = gone.reduce((m, p) => (far(p, spot) < p.r + 1 ? Math.max(m, p.at) : m), at + ENTER.name[0] * K);
+      j.name.free(t).ease(1, clear, ENTER.name[1] * K);
+    }
+    o.onWave(delays);
+  }
+  const openArms = (t: number, arms: Bounce, fan: Bounce) => { go(T.cost, 1, t, arms); go(T.core, 1, t, arms); go(T.fan, 1, t, fan); };
+
+  function enter(next: Planet, urls: readonly (string | null)[], t: number) {
+    act(t, 'enter');
+    hero = next;
+    queue = [];
+    change = null;
+    furnish(urls);
+    refine(next);
+    const E = ENTER, { seat } = next;
+    pulse.spread(seat.x, seat.z, t, K);
+    fly('industry', t, E.camera);
+    go(next.drive, 1, t, E.drive);
+    bounce(next.sink, 0, t, ...HOME.planet);
+    ease(next.stand, 0, t, E.seat, DROP);
+    ease(next.name, 0, t, E.pressedName);
+    ease(T.sun, 1, t, E.sun, FALL);
+    ease(T.pedestal, 1, t, E.pedestal, FALL);
+    ease(T.lamp, 1, t, E.lamp);
+    go(T.base, 1, t, E.base);
+    go(T.pillar, 1, t, E.pillar);
+    ease(T.inside, 1, t, E.hills);
+    const gone: { x: number; z: number; r: number; at: number }[] = [];
+    for (const p of planets) {
+      if (p === next) continue;
+      // 選んだ球の通り道にある球は、少し先に引き込む
+      const inWay = offLine(p.seat, seat, { x: 0, z: 0 }) < p.radius + 0.9 ? E.early : 0;
+      const at = Math.max(t, pulse.when(Math.max(0, far(p.seat, seat) - p.radius)) - inWay * K);
+      gone.push({ ...p.seat, r: p.radius, at: at + (p.big ? E.leave : E.leaveSmall) * 0.8 * K });
+      p.sink.free(t).ease(1, at, (p.big ? E.leave : E.leaveSmall) * K, DROP);
+      p.stand.free(t).ease(0, at, (p.big ? E.leave : E.leaveSmall) * K, DROP);
+      p.drive.free(t).ease(0, t, 200 * K);
+      ease(p.name, 0, t, E.oldNames);
+    }
+    raiseJobs(pulse, seat, t, gone);
+    openArms(t, E.arm, E.compass);
+    // 開いて止まる手前で、2 つの球を小さくはじく
+    for (const j of jobs.slice(firstCommon, firstCommon + 2)) j.rise.spring(1, t + (E.compass[0] + 190) * K, E.job[0] / K / K, E.job[1] / K, -E.lock / K);
+  }
+  /** 業種を続けて替える */
+  function swapIndustry(next: Planet, urls: readonly (string | null)[], t: number) {
+    act(t, 'change');
+    const E = CHANGE, old = hero;
+    hero = next;
+    queue = [];
+    refine(next);
+    for (const j of jobs) { ease(j.name, 0, t, E.names); ease(j.rise, 0, t, E.fold, DROP); ease(j.cart, 0, t, E.fold, DROP); j.flash.free(t).set(0, t); }
+    ease(T.pillar, 0, t, E.pillar, DROP);
+    go(T.pillar, 1, t + 1, E.pillarUp);
+    const up = t + E.rise[0] * K;
+    ease(old.sink, 1, t, E.sink, DROP);
+    old.drive.free(t).set(0, up);
+    old.stand.free(t).set(0, t);
+    next.sink.free(t).ease(1, t, 60 * K).spring(0, up, E.rise[1] / K / K, E.rise[2] / K);
+    next.drive.free(t).set(1, up);
+    next.stand.free(t).set(0, t);
+    queue.push({ at: t + E.refit * K, run(q) {
+      furnish(urls);
+      change = new Front();
+      change.spread(0, 0, q, K);
+      raiseJobs(change, { x: 0, z: 0 }, q);
+    } });
+  }
+  /** 全業種に戻る。波を外から内へ集め、最後に選んでいた球が元の座へ収まる */
+  function home(t: number) {
+    act(t, 'home');
+    o.onHush();
+    const E = HOME, { seat } = hero;
+    queue = [];
+    change = null;
+    pulse.gather(t, E.gather * K, seat.x, seat.z);
+    const k = K * clamp((pulse.end - t) / (E.gather * K), 0.3, 1);
+    fly('sky', t, E.camera, k);
+    go(T.sun, 0, t, E.sun, k);
+    ease(T.pedestal, 0, t, [E.sun[0] - 60, 200], OUT, k);
+    ease(T.lamp, 0, t, [E.sun[0], 260], OUT, k);
+    ease(T.base, 0, t, E.base, DROP, k);
+    ease(T.pillar, 0, t, E.arm, DROP, k);
+    ease(T.inside, 0, t, E.hills, OUT, k);
+    for (const p of planets) {
+      const late = p === hero ? 60 : far(p.seat, seat) * 6;
+      if (p === hero) { go(p.drive, 0, t, E.drive, k); bounce(p.sink, 0, t, ...E.planet, k); go(p.stand, 1, t, E.seat, k); } else {
+        // 業種を替えた直後で、まだ台の井戸へ沈んでいる球は、沈みきってから元の座へ出す
+        const sinking = p.drive.at(t) > 0.5 ? CHANGE.sink[1] * k : 0, at = Math.max(t + sinking, pulse.when(far(p.seat, seat)));
+        if (p.drive.to || sinking) p.drive.free(t).set(0, t + sinking);
+        bounce(p.sink.free(t), 0, at, ...E.planet, k);
+        bounce(p.stand.free(t), 1, at, ...E.planet, k);
+      }
+      p.name.free(t).ease(1, t + (E.entryNames[0] + late) * k, E.entryNames[1] * k);
+    }
+    for (const j of jobs) {
+      const at = Math.min(Math.max(t, pulse.when(far(j.place, seat))), t + 330 * k);
+      j.rise.free(t).ease(0, at, E.job * k, DROP);
+      j.cart.free(t).ease(0, at, E.job * k, DROP);
+      j.flash.free(t).ease(0, t, 60);
+      ease(j.name, 0, t, E.names, OUT, k);
+    }
+    ease(T.cost, 0, t, E.arm, DROP, k);
+    ease(T.core, 0, t, [E.arm[0] + 50, E.arm[1]], DROP, k);
+    ease(T.fan, 0, t, [0, 130], OUT, k);
+  }
+  /** 左の並びに出す業務と、その段 */
+  const rowsNow = () => { const rows = railJobs(kinds, chosen), more = rows.length < jobs.length ? 1 : 0; return { rows, all: rows.length + more }; };
+  /** 業務の画面を開く。球が左の弧へ移りながら、右へ盤を引き出す */
+  function open(i: number, t: number) {
+    act(t, 'open');
+    o.onHush();
+    const E = OPEN_UP, me = jobs[i];
+    chosen = i;
+    // 業種を替えている途中なら、業務の入れ替えを先に済ませる
+    for (const q of queue) q.run(t);
+    queue = [];
+    closing.out = false;
+    closing.spread(me.place.x, me.place.z, t, K / E.wave[1]);
+    fly('screen', t, E.camera);
+    go(T.aside, 1, t, E.camera);
+    ease(T.light, 1, t, E.light);
+    ease(T.fill, 1, t, E.fill);
+    const { rows, all } = rowsNow();
+    for (const j of jobs) {
+      const row = rows.indexOf(j.index);
+      if (row >= 0) {
+        if (j.rise.free(t).to !== 1) bounce(j.rise, 1, t, ...ENTER.job);
+        j.row.free(t).set(railY(row, all), t);
+        go(j.arc, 1, t, [Math.min(E.arc.most, far(j.place, me.place) * E.arc.slope), ...E.arc.spring]);
+      } else ease(j.rise, 0, t, E.drop, DROP);
+      j.cart.free(t).ease(0, Math.min(Math.max(t, closing.when(far(j.place, me.place))), t + 120 * K), E.mechanism[1] * K, DROP);
+      ease(j.name, 0, t, E.names);
+      j.chosen.free(t).ease(j === me ? 1 : 0, t, 160 * K);
+    }
+    go(T.more, 1, t, E.more);
+    ease(T.cost, 0, t, E.mechanism, DROP);
+    ease(T.core, 0, t, [40, 150], DROP);
+    ease(T.fan, 0, t, E.mechanism);
+    ease(T.mast, 1, t, E.mast);
+    ease(T.plate, 1, t, E.plate, PLATE);
+    ease(T.track, 1, t, E.track, LINE);
+    ease(T.rod, 1, t, E.rod, LINE);
+    go(T.clamp, 1, t, E.clamp);
+    T.content.free(t).set(1, t);
+    T.body.free(t).set(1, t);
+    T.lift.free(t).set(0, t);
+    openedAt = t;
+    openedK = K;
+    rodTo(t);
+  }
+  /** 棒の根元（選んだ業務の名前の右）と高さ */
+  function rodTo(t: number, by?: Bounce) {
+    const y = jobs[chosen].row.to;
+    if (by) go(T.rodY, y, t, by); else T.rodY.free(t).set(y, t);
+    measureSoon(() => {
+      const name = o.side.querySelector('[aria-current] span'), x = name ? name.getBoundingClientRect().right - stage.getBoundingClientRect().left + 10 * unit : 300 * unit;
+      if (by) go(T.rodX, x, t, by); else T.rodX.free(t).set(x, t);
+    });
+  }
+  /** 次の業務へ。盤は動かさず、棒と留め具が弧に沿って滑り、中身だけが替わる */
+  function swap(i: number, t: number) {
+    act(t, 'swap');
+    const E = SWAP;
+    jobs[chosen].chosen.free(t).ease(0, t, 160 * K);
+    jobs[i].chosen.free(t).ease(1, t, 120 * K);
+    chosen = i;
+    const { rows, all } = rowsNow();
+    for (const j of jobs) {
+      const row = rows.indexOf(j.index);
+      if (row >= 0) go(j.row, railY(row, all), t, E.shift);
+      else if (j.arc.to) { ease(j.rise, 0, t, [0, 120], DROP); j.arc.free(t).set(0, t + 130 * K); }
+    }
+    rodTo(t, E.rod);
+    const next = t + E.next[0] * K;
+    T.body.free(t).ease(0, t, E.old[1] * K).ease(1, next + 16, E.next[1] * K);
+    T.lift.free(t).set(E.rise, next).ease(0, next + 16, E.next[1] * K);
+    queue.push({ at: next, run: () => o.onFaded() });
+    openedAt = Math.min(openedAt, t - 2000);
+  }
+  function close(t: number) {
+    act(t, 'close');
+    o.onHush();
+    const E = SHUT_DOWN, me = jobs[chosen];
+    queue = [];
+    closing.gather(t + 40 * K, E.mechanism * K, me.place.x, me.place.z);
+    fly('industry', t, E.camera);
+    go(T.aside, 0, t, E.camera);
+    ease(T.light, 0, t, E.light);
+    ease(T.fill, 0, t, E.fill);
+    for (const j of jobs) {
+      const d = far(j.place, me.place), at = Math.max(t, closing.when(d));
+      if (j.arc.to) go(j.arc, 0, t, E.arc); else bounce(j.rise.free(t), 1, at, ...ENTER.job);
+      bounce(j.cart.free(t), 1, at, ...ENTER.cart);
+      j.name.free(t).ease(1, t + (E.names[0] + Math.min(8, d) * 12) * K, E.names[1] * K);
+      j.chosen.free(t).ease(0, t + E.caught[0] * K, 260 * K);
+    }
+    ease(T.more, 0, t, E.more);
+    openArms(t, E.arms, E.fan);
+    ease(T.content, 0, t, E.inside);
+    ease(T.plate, 0, t, E.plate, SHUT);
+    ease(T.mast, 0, t, E.mast, DROP);
+    ease(T.track, 0, t, E.track);
+    ease(T.rod, 0, t, E.rod);
+    ease(T.clamp, 0, t, E.rod);
+    const [at, size, stiffness, damping] = E.caught;
+    me.press.free(t).ease(size, t + (at - 40) * K, 60 * K);
+    me.press.spring(1, t + (at + 21) * K, stiffness / K / K, damping / K);
+  }
+
+  /* ---- 触れる・押す ---- */
+  const nodes = (): readonly Node[] => (view.at === 'sky' ? planets : jobs);
+  let glowing = -1, glowingIn: readonly Node[] = planets;
+  /** 触れた物を明るく大きくし、ほかの物を少し引く */
+  function light() {
+    const list = nodes(), i = listed >= 0 ? listed : hovered, any = view.at === 'sky' ? T.any : T.anyJob;
+    if (i === glowing && list === glowingIn) return;
+    const set = (tr: Track, to: number) => tr.free(now).ease(to, now, calm ? 0 : to ? TOUCH.in : TOUCH.out);
+    if (glowing >= 0) { set(glowingIn[glowing].hover, 0); if (list !== glowingIn) set(glowingIn === planets ? T.any : T.anyJob, 0); }
+    glowing = i;
+    glowingIn = list;
+    if (i >= 0) set(list[i].hover, 1);
+    set(any, i >= 0 ? 1 : 0);
+    lastTouch = now;
+    hiddenAt = now + 40;
+    flow(now);
+  }
+  /** 大きくなった球や、出てきた名前の札に隠れる名前 */
+  let hidden = new Set<Planet>(), hiddenAt = Infinity;
+  function findHidden() {
+    hiddenAt = Infinity;
+    hidden = new Set();
+    const p = view.at === 'sky' && glowing >= 0 ? planets[glowing] : null;
+    if (!p) return;
+    const chip = p.big ? null : p.label.querySelector('span')?.getBoundingClientRect(), own = grown(boxOf(sizeOf(p.label), planetSpot(p, see(camera, shotNow, p.seat.x, standing(p.radius), p.seat.z, p.radius), see(camera, shotNow, p.seat.x, 0, p.seat.z))), p.grow, p.side);
+    const spread: Box = chip?.width ? [Math.min(own[0], chip.left), Math.min(own[1], chip.top), Math.max(own[2], chip.right), Math.max(own[3], chip.bottom)] : own;
+    for (const q of planets) if (q !== p) { const b = boxOf(sizeOf(q.label), planetSpot(q, q.at, see(camera, shotNow, q.seat.x, 0, q.seat.z))); if (overlaps(b, spread, 2) || touches(b, p.at)) hidden.add(q); }
+  }
+  function hover(i: number) {
+    if (i === hovered) return;
+    hovered = i;
+    light();
+    canvas.style.cursor = i >= 0 ? 'pointer' : 'default';
+    o.onHover(i);
+  }
+  /** 押し下げる: 球が座へ少し沈み、まわりの十字がかたむく */
+  function sinkIn(i: number, down: boolean) {
+    const list = nodes(), n = list[i];
+    if (!n) return;
+    lastTouch = now;
+    n.press.free(now).ease(down ? TOUCH.down[1] : 1, now, calm ? 0 : down ? TOUCH.down[0] : 160);
+    if (view.at === 'screen') return;
+    if (down) tilt = list === planets ? planets[i].seat : jobs[i].place;
+    T.tilt.free(now).ease(down ? 1 : 0, now, TOUCH.tilt);
+  }
+  /** 離した時の、はね返り */
+  function pop(i: number) {
+    const n = nodes()[i];
+    T.tilt.free(now).ease(0, now, TOUCH.tilt);
+    if (!n) return;
+    lastTouch = now;
+    if (calm) n.press.free(now).set(1, now); else n.press.free(now).ease(TOUCH.pop[1], now, TOUCH.pop[0]).spring(1, now + TOUCH.pop[0], ...TOUCH.settle);
+  }
+  /** 当たり。球（半径 24px 以上）を見る。重なれば近い方。名前と行は DOM のボタンが受け取る */
+  function nodeAt(x: number, y: number) {
+    let best = 1, hit = -1;
+    if (view.at === 'screen') return hit;
+    nodes().forEach((n, i) => { if (!n.shown || n.name.to < 0.5) return; const d = Math.hypot(n.at.x - x, n.at.y - y) / Math.max(REACH, n.at.r + 4); if (d < best) { best = d; hit = i; } });
+    return hit;
+  }
+  let held: { i: number; x: number; y: number } | null = null;
+  canvas.addEventListener('pointerdown', (e) => { if (e.button) return; held = { i: nodeAt(e.clientX, e.clientY), x: e.clientX, y: e.clientY }; sinkIn(held.i, true); }, listen);
+  addEventListener('pointermove', (e) => hover(e.target === canvas ? nodeAt(e.clientX, e.clientY) : -1), listen);
+  stage.addEventListener('pointerleave', () => hover(-1), listen);
+  addEventListener('pointercancel', () => { if (held) sinkIn(held.i, false); held = null; }, listen);
+  addEventListener('pointerup', (e) => {
+    const was = held;
+    held = null;
+    if (!was) return;
+    // 押し下げたときに指していたものを選ぶ（動いている途中でも外さない）
+    if (Math.hypot(e.clientX - was.x, e.clientY - was.y) > 12) { sinkIn(was.i, false); return; }
+    if (was.i >= 0) { pop(was.i); if (view.at === 'sky') o.onPick(was.i); else o.onPickJob(was.i); return; }
+    if (view.at === 'screen') { o.onAway(); return; }
+    const p = onPlate(camera, W, H, e.clientX, e.clientY);
+    if (p) { act(now); tap(p, now, TAP.plate); }
+  }, listen);
+
+  /* ---- 時刻 t の姿 ---- */
+  let shotNow: Shot = sky;
+  /** これより薄い名前は出さない（大きさも測らない） */
+  const SEEN = 0.02, NOWHERE: Box = [0, 0, 0, 0];
+  const styled = new Map<HTMLElement, Record<string, string>>();
+  /** 変わったときだけ書く */
+  const css = (el: HTMLElement, key: string, value: string) => { let m = styled.get(el); if (!m) styled.set(el, m = {}); if (m[key] === value) return; m[key] = value; el.style.setProperty(key, value); };
+  const showLabel = (el: HTMLElement, b: Box, opacity: number, scale = 1) => {
+    const on = opacity > SEEN;
+    css(el, 'visibility', on ? 'visible' : 'hidden');
+    css(el, 'pointer-events', opacity > 0.4 ? 'auto' : 'none');
+    if (!on) return;
+    css(el, 'opacity', opacity > 0.995 ? '1' : opacity.toFixed(3));
+    const still = calm || now - lastAct > 1500, at = (v: number) => (still ? Math.round(v) : v.toFixed(2));
+    css(el, 'transform', `translate(${at(b[0])}px, ${at(b[1])}px)${scale > 1.001 ? ` scale(${scale.toFixed(3)})` : ''}`);
+  };
+  const right = new THREE.Vector3(), up = new THREE.Vector3(), back = new THREE.Vector3(), eye = new THREE.Vector3(), spot = new THREE.Vector3();
+  const turnOf = (i: number, [angle, period]: readonly [number, number], step: number, s: number) => Math.sin((s * Math.PI * 2) / (period + (i % 5) * step)) * angle * (i % 2 ? -1 : 1);
+
+  function pose(t: number) {
+    const inside = T.inside.at(t), aside = T.aside.at(t), v = (k: keyof typeof T) => T[k].at(t);
+    shotNow = Object.fromEntries(SHOT_KEYS.map((k) => [k, cam[k].at(t)])) as unknown as Shot;
+    aim(camera, shotNow, W, H);
+    camera.matrixWorld.extractBasis(right, up, back);
+    const px = (x: number, y: number, z: number, r = 0) => see(camera, shotNow, x, y, z, r);
+
+    /* 波 */
+    taps = taps.filter((e) => t - e.t < TAP.life);
+    const waves: Wave[] = [
+      { x: pulse.x, z: pulse.z, R: pulse.R(t), strength: pulse.out ? 1 : 0.8, turn: true, band: 1 },
+      { x: closing.x, z: closing.z, R: closing.R(t), strength: OPEN_UP.wave[0], turn: true, band: OPEN_UP.wave[2] },
+      ...(change ? [{ x: 0, z: 0, R: change.R(t), strength: 0.8, turn: true, band: 1 }] : []),
+      ...taps.map((e) => ({ x: e.x, z: e.z, R: reach((t - e.t) / 1000), strength: e.strength, turn: false, band: 1 })),
+    ];
+    field.setWaves(waves.filter((w) => w.R > -1 && w.R < 26));
+    const from = { x: pulse.x, z: pulse.z, R: pulse.R(t) }, away = { x: closing.x, z: closing.z, R: closing.R(t) };
+    u.uRev.value.set(from.x, from.z, from.R);
+    u.uHide.value.set(away.x, away.z, away.R);
+    u.uPress.value.set(tilt.x, tilt.z, v('tilt'));
+
+    /* 光と空気 */
+    u.uX.value = mix(mix(MOOD.cross[0], MOOD.cross[1], inside), MOOD.cross[2], clamp(aside));
+    const fog = scene.fog as THREE.Fog;
+    fog.near = mix(MOOD.fog[0][0], MOOD.fog[1][0], inside);
+    fog.far = mix(MOOD.fog[0][1], MOOD.fog[1][1], inside);
+    post.center.x = mix(mix(sky.left / W, MOOD.center[1], inside), MOOD.center[2], clamp(aside));
+    orrery.setSky(mix(MOOD.hills[0], MOOD.hills[1], inside), mix(1, 0.5, clamp(aside)));
+    const { key, fill, rim, lamp } = studio, lit = v('light');
+    key.intensity = mix(760, 520, lit);
+    fill.intensity = 2.8 * v('fill');
+    rim.intensity = mix(1.6, 0.6, lit);
+
+    /* 中央 */
+    const swayed = sway.at(t) / 1000, dialed = dial.at(t) / 1000, base = v('base'), pillar = v('pillar'), sun = v('sun');
+    orrery.setRings(IDLE.dials.map((d) => THREE.MathUtils.degToRad(d * dialed)), inside);
+    orrery.setSun(sun, v('pedestal'), field.height(0, 0));
+    mechanism.setBase(base, pillar);
+    lamp.position.y = mix(MOOD.lampY[0], MOOD.lampY[1], v('lamp'));
+    lamp.intensity = mix(MOOD.lamp[0], MOOD.lamp[1], v('lamp')) * mix(0.3, 1, clamp(Math.max(clamp(base) ** 2 * mix(0.45, 1, clamp(pillar)), 1 - sun * 1.4)));
+
+    texts.begin();
+    field.clearBalls();
+    const k = v('fixed');
+    for (const b of fixed) texts.add(b, k);
+    let halo: Halo | null = null;
+
+    /* 業種 */
+    const any = v('any'), crane = calm ? 0 : Math.sin((swayed * Math.PI * 2) / IDLE.crane[1]) * IDLE.crane[0];
+    for (const p of planets) {
+      const drive = p.drive.at(t), sink = p.sink.at(t), press = p.press.at(t), hot = p.hover.at(t), d = clamp(drive), stand = p.stand.at(t), { seat } = p;
+      p.shown = sink < 0.995;
+      const bob = field.height(seat.x * (1 - d), seat.z * (1 - d), d > 0.01) * (1 - 2 * d) ** 2;
+      let r = mix(p.radius, HEART, drive), y = mix(standing(p.radius), standing(HEART), drive) + ENTER.hop * Math.sin(Math.PI * clamp(drive, -0.05, 1.05)) ** 2 + bob * (1 - clamp(sink));
+      if (drive > 0.5) r = mix(r, THROUGH, clamp(sink)); // 台の井戸を通る
+      y = mix(y, -r - 0.06, sink) - (1 - press) * 0.7 * r;
+      r *= (1 + hot * (p === biggest ? TOUCH.grow.hero : p.big ? TOUCH.grow.big : TOUCH.grow.small) * (1 - d)) * (1 + (press - 1) * 0.8);
+      p.x = mix(seat.x, 0, drive); p.y = y; p.z = mix(seat.z, 0, drive); p.r = r;
+      p.at = px(p.x, y, p.z, r);
+      const pushed = clamp((1 - press) * 8), glow = Math.max(hot, pushed) * (1 - drive * 0.75);
+      if (p.shown) {
+        const dim = mix(TOUCH.lift[0], TOUCH.lift[2], any * (1 - hot) * (1 - inside));
+        p.holder.put(p.x, y, p.z, r, mix(p.yaw, p.front, d) + turnOf(p.index, IDLE.sway, 2.3, swayed), crane, mix(dim, TOUCH.lift[1], hot * (1 - d)), true);
+        balls.globe(p.x, y, p.z, r, glow, true);
+        field.addBall(p.x, y, p.z, r);
+      } else p.holder.hide();
+      if (hot > 0.004 && sink < 0.5 && drive < 0.5) halo = { ...seat, r: p.radius * 0.9, k: hot * (1 - clamp(sink)), cool: false };
+      if (stand > 0.01) {
+        balls.seat(seat.x, mix(-0.05, 0, stand), seat.z, p.radius);
+        const top = drive > 0.02 ? standing(p.radius) - p.radius : y - bob - r;
+        balls.post(seat.x, seat.z, 0, Math.min(standing(p.radius) - p.radius, top) * clamp(stand) + (drive > 0.02 ? 0 : bob), 0.025);
+      }
+      /* 名前。入口の座の位置に付いて動く */
+      const show = p.name.at(t), spotNow = planetSpot(p, { ...px(p === hero ? p.x : seat.x, p === hero ? y : standing(p.radius), p === hero ? p.z : seat.z, mix(p.radius, HEART, p === hero ? d : 0)) }, px(p === hero ? p.x : seat.x, 0, p === hero ? p.z : seat.z)), b = boxOf(sizeOf(p.label), spotNow);
+      showLabel(p.label, b, show * mix(1, hidden.has(p) ? TOUCH.hit : TOUCH.dim, any * (1 - hot)), mix(1, p.grow, hot));
+      texts.add(b, show);
+    }
+
+    /* 業務 */
+    const anyJob = v('anyJob');
+    for (const j of jobs) {
+      const { place } = j, rise = j.rise.at(t), flying = j.arc.at(t), press = j.press.at(t), hot = j.hover.at(t), pick = j.chosen.at(t), cart = j.cart.at(t), a = clamp(flying), bob = field.height(place.x, place.z), full = j.radius;
+      j.shown = rise > 0.004;
+      const rest = mix(-full * 0.9 - 0.02, standing(full), rise) + bob * clamp(rise) * (1 - a) + full * 0.12 * hot * (1 - a);
+      const born = mix(ENTER.grow, 1, clamp(rise, 0, 1.2));
+      let { x, z } = place, y = rest, r = full * born * (1 + hot * (j.dark ? 2.5 : 1) * TOUCH.grow.job * (1 - a));
+      if (a > 0.001) {
+        const row = j.row.at(t);
+        railAt(row, spot);
+        const small = (j.dark ? RAIL_BALL.dark : RAIL_BALL.r) * unit * pixelAt(shots.screen(W, H, unit).scale, DEPTH);
+        x = mix(place.x, spot.x, flying); y = mix(rest, spot.y, flying); z = mix(place.z, spot.z, flying);
+        r = mix(full * born, small, flying) * (1 + Math.max(hot * TOUCH.grow.job, pick * (RAIL_BALL.chosen - 1) * a)) * mix(1, clamp(rise), a);
+        if (a < 0.999) { // 手前へは、横の動きより早く寄せる（盤や中央の球の後ろに回らないように）
+          const deep = (px0: number, py0: number, pz0: number) => -((px0 - camera.position.x) * back.x + (py0 - camera.position.y) * back.y + (pz0 - camera.position.z) * back.z);
+          const q = mix(deep(place.x, rest, place.z), DEPTH, 1 - (1 - a) ** OPEN_UP.depth) / deep(x, y, z);
+          eye.copy(camera.position);
+          x = eye.x + (x - eye.x) * q; y = eye.y + (y - eye.y) * q; z = eye.z + (z - eye.z) * q; r *= q;
+          // 中央の球の外周から 24u 外を回る
+          const at = px(x, y, z, r), way = Math.sin(Math.PI * a), need = hero.at.r + at.r + OPEN_UP.clear * unit * Math.min(1, way * 4), dx = at.x - hero.at.x, dy = at.y - hero.at.y, dist = Math.hypot(dx, dy) || 1;
+          if (dist < need) { const m = (need / dist - 1) * Math.min(1, way * 4) * (r / at.r), ox = dx * m, oy = dy * m; x += right.x * ox - up.x * oy; y += right.y * ox - up.y * oy; z += right.z * ox - up.z * oy; }
+        }
+      }
+      r *= 1 + (press - 1) * 0.8;
+      y -= (1 - press) * 0.5 * r;
+      j.x = x; j.y = y; j.z = z; j.r = r;
+      j.at = px(x, y, z, r);
+      const cast = a < 0.15;
+      if (j.shown && !j.dark) {
+        j.holder.put(x, y, z, r, 0.25 + turnOf(j.index, IDLE.swayJob, 0.7, swayed), 0, mix(mix(TOUCH.jobLift[0], TOUCH.jobLift[2], anyJob * (1 - hot) * (1 - a)), TOUCH.jobLift[1], Math.max(hot, pick)), cast);
+        balls.globe(x, y, z, r, clamp(Math.max(hot, pick, j.flash.at(t) * 0.9, (1 - press) * 8)), cast);
+        field.addBall(x, y, z, r);
+      } else { j.holder.hide(); if (j.shown) balls.smoke(x, y, z, r, cast); }
+      if (hot > 0.004 && a < 0.3 && rise > 0.5) halo = { x: place.x, z: place.z, r: j.dark ? 0.34 : full * 0.9, k: hot * (1 - a), cool: j.dark };
+      mechanism.setCart(j.index, cart, j.dark);
+      if (cart > 0.01) { // 支柱は、球が弧へ飛んだ後も、台車と一緒に沈む
+        const sunk = mix(-0.22, 0, cart), stem = standing(full) - full;
+        balls.post(place.x, place.z, 0.02 + sunk, Math.max(0, (a > 0.02 ? stem : Math.min(stem + full * 0.1, y - bob - r * 0.9)) - 0.02) * clamp(cart), 0.03);
+        if (j.kind === 'common' && j.index >= firstCommon + 2) balls.seat(place.x, mix(-0.05, 0, cart), place.z, full * 0.9);
+      }
+      const show = j.name.at(t);
+      if (show <= SEEN) { showLabel(j.label, NOWHERE, 0); continue; }
+      const b0 = boxOf(sizeOf(j.label), jobSpot(j, camera, shotNow)), drop = (1 - show) * ENTER.nameUp * unit, b: Box = [b0[0], b0[1] + drop, b0[2], b0[3] + drop];
+      showLabel(j.label, b, show * mix(1, 0.62, anyJob * (1 - hot)));
+      texts.add(b, show);
+    }
+    /* 並びの最後の「ほか」の小さな球 */
+    const more = v('more');
+    if (more > 0.01) {
+      const { all } = rowsNow(), size = RAIL_BALL.dark * unit * pixelAt(shots.screen(W, H, unit).scale, DEPTH);
+      railAt(railY(all - 1, all), spot);
+      balls.smoke(spot.x, spot.y - (1 - more) * size * 1.4, spot.z, size * clamp(more, 0, 1.2), false);
+    }
+    balls.flush();
+    orrery.setHalo(halo);
+    if (halo) { u.uHot.value.set(halo.x, halo.z, halo.k); if (halo.cool) u.uHotC.value.set(0.62, 0.8, 1.15); else u.uHotC.value.set(1, 0.72, 0.3); } else u.uHot.value.z = 0;
+    { const c = smooth(0, 0.35, hero.drive.at(t)) * (1 - clamp(aside)); u.uCen.value.set(hero.x * c, hero.z * c); }
+
+    mechanism.setArms(v('cost'), v('core'), v('fan'));
+    mechanism.setRails(from, away);
+    const y0 = railY(0, 0), y1 = railY(9, 0), mid = clamp((jobs[chosen].row.to - y0) / (y1 - y0)), grownArc = v('track');
+    arc.draw(mid * (1 - grownArc), mid + (1 - mid) * grownArc);
+    posePanel(t);
+
+    const kept = ringed >= 0 && view.at !== 'screen' ? nodes()[ringed] : null;
+    o.ring.hidden = !kept?.shown;
+    if (kept) { const q = kept.at.r + 6; css(o.ring, 'width', `${(q * 2).toFixed(1)}px`); css(o.ring, 'height', `${(q * 2).toFixed(1)}px`); css(o.ring, 'transform', `translate(${(kept.at.x - q).toFixed(1)}px, ${(kept.at.y - q).toFixed(1)}px)`); }
+  }
+
+  /** 画面の例の盤: 細い真鍮の柱が立ち、柱からガラスを右へ引き出す。大きさは最初から最後の大きさで、見せる窓だけを広げる */
+  const rim = document.createElement('div');
+  rim.className = 'dxm-rim';
+  o.panel.after(rim);
+  function posePanel(t: number) {
+    const mast = T.mast.at(t), pulled = T.plate.at(t), { panel, side } = o, me = jobs[chosen], opened = view.at === 'screen';
+    const there = mast > 0.0005, done = pulled > 0.9995 && mast > 0.9995;
+    css(panel, 'visibility', there ? 'visible' : 'hidden');
+    panel.inert = !opened;
+    if (there) {
+      const e = Math.min(me.at.x + me.at.r + 3 * unit, box.left + 60 * unit), left = Math.max(mix(e, box.left - EDGE * unit, pulled), Math.min(e, box.right - 10)), to = Math.max(left + 3 * unit, mix(e, box.right, pulled)), top = mix(me.at.y, box.top, mast), bottom = mix(me.at.y, box.bottom, mast), round = Math.min(4 * unit, (to - left) / 2);
+      css(panel, 'clip-path', done ? 'none' : `inset(${(top - box.top).toFixed(1)}px ${(box.right - to).toFixed(1)}px ${(box.bottom - bottom).toFixed(1)}px ${(left - box.left).toFixed(1)}px round ${round.toFixed(1)}px)`);
+      css(panel, 'opacity', clamp(mast * 14).toFixed(3));
+      const w = smooth(0.1, 0.8, pulled), tone = (a: number, b: number) => Math.round(mix(a, b, w));
+      css(rim, 'visibility', done ? 'hidden' : 'visible');
+      css(rim, 'opacity', (clamp(mast * 14) * (1 - smooth(0.93, 1, pulled))).toFixed(3));
+      css(rim, 'transform', `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`);
+      css(rim, 'width', `${(to - left).toFixed(1)}px`);
+      css(rim, 'height', `${(bottom - top).toFixed(1)}px`);
+      css(rim, 'border-radius', `${round.toFixed(1)}px`);
+      css(rim, 'border-color', `rgba(${tone(255, 200)}, ${tone(196, 219)}, ${tone(92, 252)}, .95)`);
+      const d = (t - openedAt) / openedK, part = (wait: number, ms: number) => OUT(clamp((d - wait) / ms)), content = T.content.at(t), body = T.body.at(t), E = OPEN_UP;
+      css(panel, '--head', (part(...E.head) * content * body).toFixed(3));
+      css(panel, '--sheet', ((opened ? part(E.sheet[0], E.sheet[1]) : clamp((to - left) / (SHUT_DOWN.paper * unit))) * body).toFixed(3));
+      css(panel, '--cut', `${done ? 0 : Math.max(0, box.right - to).toFixed(1)}px`);
+      css(panel, '--rise', `${(T.lift.at(t) * unit).toFixed(2)}px`);
+      for (let i = 0; i < 4; i++) css(panel, `--foot-${i}`, (part(E.foot[0] + i * E.foot[2], E.foot[1]) * content * body).toFixed(3));
+    } else css(rim, 'visibility', 'hidden');
+    const rod = T.rod.at(t), hold = T.clamp.at(t), y = H / 2 + T.rodY.at(t) * unit, x = T.rodX.at(t);
+    css(side, '--rod', rod.toFixed(4));
+    css(side, '--rod-x', `${x.toFixed(2)}px`);
+    css(side, '--rod-y', `${y.toFixed(2)}px`);
+    css(side, '--rod-w', `${Math.max(0, box.left - EDGE * unit + 1 - x).toFixed(2)}px`);
+    css(side, '--clamp', clamp(hold * 3).toFixed(3));
+    css(side, '--clamp-x', `${(box.left - (26 + (1 - hold) * 16) * unit).toFixed(2)}px`);
+  }
+
+  /* ---- 描く ---- */
+  const hiddenInPlate = [orrery.sky, arc.group];
+  let fresh = true;
+  function render(shadows: boolean, mirror: boolean) {
+    texts.draw(renderer);
+    // 影の絵が無いまま読まないよう、最初に 1 回作る
+    if (fresh) { fresh = false; mirror = true; renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(post.scene); renderer.render(scene, camera); }
+    if (shadows) renderer.shadowMap.needsUpdate = true;
+    u.uPx.value = pixelAt(shotNow.scale, 1) * 1.2;
+    plate.prepare(camera, W, mirror, hiddenInPlate);
+    u.uFc.value = W / post.scene.width;
+    post.render(scene, camera);
+  }
+  const pixel = new Uint8Array(4);
+  const pace = new Pace({
+    size: () => ({ width: W, height: H }),
+    setQuality(ratio, samples) { post.setSamples(samples); if (post.setScale(ratio / renderer.getPixelRatio())) plate.setSize(post.scene.width, post.scene.height); },
+    render,
+    finish() { const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); },
+  });
+  let frame = 0, last = 0;
+  function tick(q: number) {
+    frame = requestAnimationFrame(tick);
+    const ms = last ? q - last : 16;
+    last = q;
+    now += Math.min(50, ms);
+    measureNow();
+    ferry.work();
+    while (queue.length && queue[0].at <= now) queue.shift()!.run(now);
+    if (!calm && !paused && view.at !== 'screen' && now - Math.max(lastAct, lastPulse, lastTouch) > IDLE.pulse[0]) { lastPulse = now; tap({ x: 0, z: 0 }, now, IDLE.pulse[1]); }
+    if (now >= hiddenAt) findHidden();
+    pose(now);
+    pace.frame(now - lastAct < (calm ? 60 : 1600) || now - lastTouch < (calm ? 60 : 700) || taps.length > 0 || queue.length > 0, !calm && !paused && view.at !== 'screen', ms);
+  }
+  /** 「視差効果を減らす」: 前の絵を 1 枚とって重ね、溶かす */
+  function dissolve() {
+    const ghost = document.createElement('canvas');
+    render(false, false);
+    ghost.width = canvas.width;
+    ghost.height = canvas.height;
+    ghost.getContext('2d')?.drawImage(canvas, 0, 0);
+    ghost.setAttribute('aria-hidden', 'true');
+    canvas.after(ghost);
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DISSOLVE, fill: 'forwards' }).onfinish = () => ghost.remove();
+  }
+
+  /* ---- 描画面が失われたとき ---- */
+  let waiting = 0;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(frame); if (!disposed) waiting = window.setTimeout(o.onLost, 5000); }, listen);
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (disposed) return;
+    clearTimeout(waiting);
+    studio.light();
+    texts.forget();
+    fresh = true;
+    pace.wake();
+    last = 0;
+    if (begun) frame = requestAnimationFrame(tick);
+  }, listen);
+
+  /* ---- 模型 ---- */
+  /** 模型を読んで球に入れる。描き始めた後は、コマごとに少しずつ */
+  async function fit(n: Node, url: string, still: () => boolean) {
+    const model = await loader.load(url), put = () => { if (disposed || !still()) return; n.holder.set(model); pace.wake(); };
+    if (begun) ferry.add(model.root, put); else put();
+  }
+  /** 業種に入るとき、細かい模型に差し替える */
+  function refine(p: Planet) {
+    if (p.fine || !p.def.fine) return;
+    p.fine = true;
+    fit(p, p.def.fine, () => true).catch(() => { p.fine = false; });
+  }
+  let furnished: readonly (string | null)[] | null = null;
+  /** 業種に合わせて、業務の球の中身を入れ替える */
+  function furnish(urls: readonly (string | null)[]) {
+    if (furnished === urls) return;
+    furnished = urls;
+    jobs.forEach((j, i) => {
+      const url = urls[i];
+      j.dark = url === null;
+      j.radius = j.dark ? DARK_RADIUS : j.place.radius;
+      j.holder.set(null);
+      if (url) fit(j, url, () => furnished === urls).catch(() => { /* 模型が無くても、球と名前で使える */ });
+    });
+  }
+  let begun = false;
+  /** 描き始める。模型がそろう前に業種を選んだら、そろうのを待たない（残りは読めた順に現れる） */
+  async function begin() {
+    if (begun || disposed) return;
+    begun = true;
+    resize();
+    pose(now);
+    // 最初のコマで止まらないよう、全部の材質を先に組む
+    const all: [THREE.Object3D, boolean][] = [], primed = [...planets, ...jobs].map((n) => n.holder.prime());
+    scene.traverse((x) => { all.push([x, x.visible]); x.visible = true; });
+    renderer.setRenderTarget(post.scene);
+    const built = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await built;
+    if (disposed) return;
+    render(true, true);
+    for (const [x, was] of all) x.visible = was;
+    for (const undo of primed) undo();
+    pose(now);
+    pace.pick();
+    // 描く準備が GPU で終わるまで見せない（長くて 3 秒）
+    const gl = renderer.getContext() as WebGL2RenderingContext, fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), until = performance.now() + 3000;
+    gl.flush();
+    while (fence && performance.now() < until && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise((next) => setTimeout(next, 8));
+    if (fence) gl.deleteSync(fence);
+    if (disposed) return;
+    frame = requestAnimationFrame(tick);
+    o.onReady();
+  }
+  const start = () => { begin().catch((e: unknown) => { if (import.meta.env.DEV) console.error(e); if (!disposed) o.onLost(); }); };
+  T.fixed.set(1, 0);
+  Promise.all(planets.map(async (p) => {
+    // 1 体が読めなくても、ほかの惑星と文字は出す
+    await fit(p, p.def.model, () => !p.fine).catch(() => { /* 球だけを出す */ });
+    if (!disposed) o.onProgress();
+  })).then(start);
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(stage);
+  document.fonts?.addEventListener('loadingdone', () => { if (W > 1) layOut(); }, listen);
+  // 検査の道具（design-proposals/_tools/dxmap-check.mjs）に、落ち着いたときの球の位置と半径を渡す
+  stage.addEventListener('dxmap:measure', (e) => {
+    const { detail } = e as CustomEvent<{ fit?: Shot; balls?: { x: number; y: number; r: number; label: { box: Box; text: string } | null }[] }>, c = newCamera(), s = shotOf(view.at);
+    detail.fit = sky;
+    aim(c, s, W, H);
+    if (view.at === 'sky') {
+      detail.balls = planets.map((p) => { const ball = see(c, s, p.seat.x, standing(p.radius), p.seat.z, p.radius); return { ...ball, label: { box: boxOf(sizeOf(p.label), planetSpot(p, ball, see(c, s, p.seat.x, 0, p.seat.z))), text: p.label.textContent ?? '' } }; });
+      return;
+    }
+    // 最後の 1 つは、中央の惑星
+    detail.balls = [...jobs.map((j) => ({ ...see(c, s, j.place.x, standing(j.radius), j.place.z, j.radius), label: { box: boxOf(sizeOf(j.label), jobSpot(j, c, s)), text: j.label.textContent ?? '' } })), { ...see(c, s, 0, standing(HEART), 0, HEART), label: null }];
+  }, listen);
+
+  return {
+    setView(next) {
+      const prev = view;
+      if (prev === next || (prev.at === 'sky' && next.at === 'sky')) return;
+      if (begun && calm) dissolve();
+      hovered = listed = ringed = -1;
+      light();
+      // 見出しと一覧の出し入れ（DxMap.css）を、盤が閉じるのに合わせて待たせる
+      stage.style.setProperty('--late', prev.at !== 'screen' ? '0ms' : next.at === 'sky' ? `${SHUT_DOWN.home}ms` : `${SHUT_DOWN.head}ms`);
+      view = next;
+      o.onHover(-1);
+      canvas.style.cursor = 'default';
+      if (!begun) start();
+      if (next.at === 'sky') {
+        if (prev.at === 'screen') { close(now); queue.push({ at: now + SHUT_DOWN.home * K, run: home }); } else home(now);
+      } else {
+        const target = planets[next.industry];
+        if (prev.at === 'sky') enter(target, next.jobs, now);
+        else if (prev.industry !== next.industry) { if (prev.at === 'screen') close(now); swapIndustry(target, next.jobs, now); }
+        if (next.at === 'screen') { if (prev.at === 'screen') swap(next.job, now); else open(next.job, now); } else if (prev.at === 'screen' && prev.industry === next.industry) close(now);
+      }
+      if (prev.at !== next.at || next.at !== 'screen') { measureSoon(measureFixed); T.fixed.free(now).set(0, now).ease(1, now + 60 * K, 200 * K); }
+      flow(now, next.at === 'screen' ? 300 : undefined);
+    },
+    prepare(i, urls) {
+      if (!begun) return;
+      for (const url of [planets[i].def.fine, ...urls]) if (url) loader.load(url).then(({ root }) => ferry.add(root)).catch(() => { /* 入るときにもう一度読む */ });
+    },
+    relabel() {
+      for (const j of jobs) sizes.delete(j.label);
+      measureSoon(() => { for (const j of jobs) sizeOf(j.label); });
+      pace.wake();
+    },
+    knockJob(i) { pop(i); act(now); if (view.at !== 'screen') tap(jobs[i].place, now, TAP.closed); },
+    highlight(i, keyboard = false) { ringed = keyboard ? i : -1; if (i === listed) return; listed = i; light(); },
+    press(i, down) { if (down) sinkIn(i, true); else pop(i); },
+    setPaused(p) { if (p === paused) return; paused = p; lastPulse = lastTouch = now; pace.wake(); flow(now); },
+    dispose() {
+      disposed = true;
+      abort.abort();
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      clearTimeout(waiting);
+      scene.traverse((x) => {
+        if (!(x instanceof THREE.Mesh || x instanceof THREE.LineSegments)) return;
+        x.geometry.dispose();
+        for (const m of [x.material].flat() as THREE.Material[]) m.dispose();
+        if (x instanceof THREE.InstancedMesh) x.dispose();
+      });
+      for (const n of [...planets, ...jobs]) n.holder.dispose();
+      loader.dispose();
+      // three.js が全体で共有する DFG LUT を手放す（理由は stage.ts の dispose と同じ。残すと前のレンダラーがメモリに残る）
+      (renderer.properties.get(metals.gold) as { uniforms?: { dfgLUT?: { value: THREE.Texture | null } } }).uniforms?.dfgLUT?.value?.dispose();
+      for (const x of [plate, texts, post, studio, ferry]) x.dispose();
+      renderer.dispose();
+      if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
+      canvas.remove();
+      rim.remove();
+    },
+  };
+}

@@ -1,0 +1,1208 @@
+{
+ "id": "agriculture",
+ "name": "農林水産業",
+ "page": {
+  "title": "農家・農業法人の作業計画・出荷伝票・収支の画面の例",
+  "desc": "朝礼まで決まらない今日の行き先、夜に書き写す出荷伝票、忙しいのにお金が残らない作物。農業の仕事の流れに沿って、いまの紙が画面に変わるところを、架空の農場のデータで押して試せます。",
+  "lead": "田畑の枚数が増えるほど、段取りも伝票もお金の計算も、農場長ひとりに集まります。作業小屋のホワイトボード、ハウスの温度記録、複写の伝票が、同じ中身のまま画面になるとどう動くかを、業務ごとに並べました。"
+ },
+ "flow": [
+  {
+   "name": "作業計画",
+   "sub": "畑や現場、人と機械の割り当て",
+   "pain": "朝礼まで行き先が決まらない"
+  },
+  {
+   "name": "見回り・世話",
+   "sub": "温度と水、牛や魚の様子",
+   "pain": "夜中に何度もハウスを見に行く"
+  },
+  {
+   "name": "収穫・水揚げ",
+   "sub": "採れる量と時期の見込み",
+   "pain": "来週どれだけ採れるか読めない"
+  },
+  {
+   "name": "受注・販売",
+   "sub": "注文の受け付け、売り先",
+   "pain": "FAXの注文を夜に書き写す"
+  },
+  {
+   "name": "選別・出荷",
+   "sub": "規格分け、荷造り、伝票",
+   "pain": "どの畑の箱か後で追えない"
+  }
+ ],
+ "core": {
+  "name": "収支管理",
+  "sub": "品目や畑ごとの売上と原価",
+  "pain": "忙しいのにお金が残らない"
+ },
+ "screens": [
+  {
+   "id": "agriculture-1",
+   "job": "作業計画",
+   "title": "1週間の作業割り当て",
+   "kind": "board",
+   "trouble": [
+    "田畑が増え、",
+    "朝に",
+    "集まらないと、",
+    "誰がどこへ",
+    "行くか",
+    "決まらない"
+   ],
+   "change": [
+    "明日の割り当てと",
+    "行き先が、",
+    "前の晩に",
+    "全員のスマホへ",
+    "届く"
+   ],
+   "users": "農場長・作業する全員",
+   "touch": "組み替えて知らせる",
+   "pains": [
+    "予定が組めない",
+    "担当者まかせ"
+   ],
+   "paper": "作業小屋のホワイトボード",
+   "idle": "木曜は雨の予報。枝豆の防除ができません",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木 雨",
+     "金",
+     "土"
+    ],
+    "rows": [
+     {
+      "name": "佐藤",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "代かき1〜4番",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "代かき5〜8番",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "田植え1〜4番",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田中",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "育苗ハウス",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 2,
+        "label": "あぜ草刈り",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "枝豆防除",
+        "state": "warn"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "苗運び",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "パート4名",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "トマト収穫",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "袋詰め",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "箱作り",
+        "state": "plan"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "トマト収穫",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "実習生2名",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "キャベツ収穫",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "機械の手入れ",
+        "state": "plan"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "キャベツ収穫",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "トラクター",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "代かき",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "代かき",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "点検",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田植機",
+      "bars": [
+       {
+        "from": 3,
+        "span": 1,
+        "label": "試運転",
+        "state": "plan"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "田植え",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "防除を土曜に組み替え、田中さんに知らせました",
+    "mock": {
+     "unit": "日",
+     "cols": [
+      "月",
+      "火",
+      "水",
+      "木 雨",
+      "金",
+      "土"
+     ],
+     "rows": [
+      {
+       "name": "佐藤",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "代かき1〜4番",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 2,
+         "label": "代かき5〜8番",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "田植え1〜4番",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "田中",
+       "bars": [
+        {
+         "from": 0,
+         "span": 1,
+         "label": "育苗ハウス",
+         "state": "done"
+        },
+        {
+         "from": 1,
+         "span": 2,
+         "label": "あぜ草刈り",
+         "state": "now"
+        },
+        {
+         "from": 3,
+         "span": 2,
+         "label": "苗運び",
+         "state": "plan"
+        },
+        {
+         "from": 5,
+         "span": 1,
+         "label": "枝豆防除",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "パート4名",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "トマト収穫",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 1,
+         "label": "袋詰め",
+         "state": "now"
+        },
+        {
+         "from": 3,
+         "span": 1,
+         "label": "箱作り",
+         "state": "plan"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "トマト収穫",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "実習生2名",
+       "bars": [
+        {
+         "from": 0,
+         "span": 3,
+         "label": "キャベツ収穫",
+         "state": "now"
+        },
+        {
+         "from": 3,
+         "span": 1,
+         "label": "機械の手入れ",
+         "state": "plan"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "キャベツ収穫",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "トラクター",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "代かき",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 2,
+         "label": "代かき",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 1,
+         "label": "点検",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "田植機",
+       "bars": [
+        {
+         "from": 3,
+         "span": 1,
+         "label": "試運転",
+         "state": "plan"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "田植え",
+         "state": "plan"
+        }
+       ]
+      }
+     ]
+    },
+    "notice": {
+     "to": "田中さん",
+     "text": "木曜は雨。防除は土曜に回し、苗運びを先にします。8時に育苗ハウスへ",
+     "button": "見ました",
+     "back": "田中さんが見ました 19:05"
+    }
+   },
+   "next": {
+    "job": "収支管理",
+    "what": "品目ごとの作業時間"
+   },
+   "sources": [
+    {
+     "title": "農業新技術活用事例 No.55 地図で確かめる田畑の作業",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/kanbo/smart/jirei/attach/pdf/smajirei_2019-387.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-2",
+   "job": "見回り・世話",
+   "title": "夜のハウスの見張り",
+   "kind": "sensor",
+   "trouble": [
+    "冷え込む夜は",
+    "暖房が",
+    "止まらないか",
+    "心配で、",
+    "何度も",
+    "見に行く"
+   ],
+   "change": [
+    "温度が",
+    "下がると",
+    "スマホが鳴り、",
+    "どのハウスか",
+    "家で",
+    "分かる"
+   ],
+   "users": "生産者・農場長",
+   "touch": "当番に見回りを頼む",
+   "pains": [
+    "点検と見回り"
+   ],
+   "paper": "ハウス入口の温度記録",
+   "idle": "1時半から、2号ハウスだけ温度が落ちています",
+   "mock": {
+    "gauges": [
+     {
+      "name": "1号ハウス 気温",
+      "value": 13.2,
+      "unit": "℃",
+      "low": 10,
+      "high": 30
+     },
+     {
+      "name": "2号ハウス 気温",
+      "value": 8.6,
+      "unit": "℃",
+      "low": 10,
+      "high": 30
+     },
+     {
+      "name": "1号ハウス 湿度",
+      "value": 84,
+      "unit": "%",
+      "low": 60,
+      "high": 95
+     },
+     {
+      "name": "重油の残り",
+      "value": 420,
+      "unit": "L",
+      "low": 200,
+      "high": 1000
+     }
+    ],
+    "trend": [
+     14,
+     13.6,
+     13.3,
+     13,
+     12.7,
+     12.4,
+     12.2,
+     11.1,
+     9.8,
+     8.6
+    ],
+    "alert": "2号ハウス 8.6℃。暖房が止まっています"
+   },
+   "result": "notify",
+   "after": {
+    "say": "2号ハウスの見回りを、佐藤さんに頼みました",
+    "mock": {
+     "gauges": [
+      {
+       "name": "1号ハウス 気温",
+       "value": 13.2,
+       "unit": "℃",
+       "low": 10,
+       "high": 30
+      },
+      {
+       "name": "2号ハウス 気温",
+       "value": 8.6,
+       "unit": "℃",
+       "low": 10,
+       "high": 30
+      },
+      {
+       "name": "1号ハウス 湿度",
+       "value": 84,
+       "unit": "%",
+       "low": 60,
+       "high": 95
+      },
+      {
+       "name": "重油の残り",
+       "value": 420,
+       "unit": "L",
+       "low": 200,
+       "high": 1000
+      }
+     ],
+     "trend": [
+      14,
+      13.6,
+      13.3,
+      13,
+      12.7,
+      12.4,
+      12.2,
+      11.1,
+      9.8,
+      8.6
+     ],
+     "alert": "2号ハウス 8.6℃。佐藤さんへ連絡済み"
+    },
+    "notice": {
+     "to": "佐藤さん",
+     "text": "2号ハウスが8.6℃です。暖房が止まっています。見に行けますか",
+     "button": "行きます",
+     "back": "佐藤さんが向かいます 2:14"
+    }
+   },
+   "next": {
+    "job": "収穫・水揚げ",
+    "what": "ハウスごとの夜の温度"
+   },
+   "sources": [
+    {
+     "title": "安い温度センサーでハウスを見る研究（東北農業研究 第76号）",
+     "publisher": "農研機構 東北農業研究センター",
+     "url": "https://www.naro.go.jp/org/tarc/to-noken/DB/DATA/076/076-103.pdf"
+    },
+    {
+     "title": "花のハウスの温度と湿度をセンサーで測った農園の事例",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/kanbo/smart/jirei/attach/pdf/smajirei_2019-467.pdf"
+    },
+    {
+     "title": "九州農政局管内のスマート農業取組事例（牛のお産の知らせ）",
+     "publisher": "九州農政局",
+     "url": "https://www.maff.go.jp/kyusyu/seisan/gizyutu/attach/pdf/smart-24.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-3",
+   "job": "収穫・水揚げ",
+   "title": "週ごとの収穫予測",
+   "kind": "forecast",
+   "trouble": [
+    "来週どれだけ",
+    "採れるか",
+    "読めず、",
+    "注文に",
+    "足りない日と",
+    "余る日が",
+    "出る"
+   ],
+   "change": [
+    "数週間先まで",
+    "採れる量が",
+    "週ごとに出て、",
+    "早めに",
+    "売り先を",
+    "決められる"
+   ],
+   "users": "農場長・出荷担当",
+   "touch": "売り先へ案内する",
+   "pains": [
+    "予定が組めない",
+    "在庫と発注"
+   ],
+   "paper": "出荷場のカレンダー",
+   "idle": "60箱の売り先が、まだ決まっていません",
+   "mock": {
+    "unit": "箱",
+    "labels": [
+     "5/4",
+     "5/11",
+     "5/18",
+     "5/25",
+     "6/1",
+     "6/8",
+     "6/15",
+     "6/22"
+    ],
+    "actual": [
+     412,
+     438,
+     405,
+     451,
+     null,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     405,
+     445,
+     420,
+     448,
+     486,
+     562,
+     530,
+     440
+    ],
+    "note": "トマト 6/8の週は注文より60箱多い"
+   },
+   "result": "notify",
+   "after": {
+    "say": "6/8の週の60箱を、B青果店に案内しました",
+    "mock": {
+     "unit": "箱",
+     "labels": [
+      "5/4",
+      "5/11",
+      "5/18",
+      "5/25",
+      "6/1",
+      "6/8",
+      "6/15",
+      "6/22"
+     ],
+     "actual": [
+      412,
+      438,
+      405,
+      451,
+      null,
+      null,
+      null,
+      null
+     ],
+     "forecast": [
+      405,
+      445,
+      420,
+      448,
+      486,
+      562,
+      530,
+      440
+     ],
+     "note": "6/8の週の60箱、B青果店に案内中"
+    },
+    "notice": {
+     "to": "B青果店",
+     "text": "6/8の週はトマトが60箱多く採れます。追加はいかがですか",
+     "button": "40箱頼む",
+     "back": "B青果店が40箱追加 10:20"
+    }
+   },
+   "next": {
+    "job": "受注・販売",
+    "what": "6/8の週に売れる箱数"
+   },
+   "sources": [
+    {
+     "title": "九州農政局管内のスマート農業取組事例（トマトの出荷予測）",
+     "publisher": "九州農政局",
+     "url": "https://www.maff.go.jp/kyusyu/seisan/gizyutu/attach/pdf/smart-24.pdf"
+    },
+    {
+     "title": "青果物の供給量の予測技術の調査報告書（パプリカの農場）",
+     "publisher": "農林水産省（委託先 富士通総研）",
+     "url": "https://www.maff.go.jp/j/kanbo/dx/attach/pdf/250425-1.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-4",
+   "job": "受注・販売",
+   "title": "注文から出荷伝票",
+   "kind": "sheet",
+   "trouble": [
+    "FAXと電話で",
+    "届く注文を、",
+    "夜に",
+    "送り状と伝票へ",
+    "手で",
+    "書き写している"
+   ],
+   "change": [
+    "注文を",
+    "一度入れると、",
+    "送り状と伝票が",
+    "そろい、",
+    "前回の注文も",
+    "すぐ",
+    "呼び出せる"
+   ],
+   "users": "出荷担当・事務",
+   "touch": "送り状も出す",
+   "pains": [
+    "電話とFAX",
+    "二重入力",
+    "紙と手書き"
+   ],
+   "paper": "複写の出荷伝票と送り状",
+   "idle": "B青果店の伝票ができました。送り状はまだです",
+   "mock": {
+    "doc": "出荷伝票",
+    "fields": [
+     {
+      "label": "取引先",
+      "value": "B青果店"
+     },
+     {
+      "label": "届け日",
+      "value": "5/14（木）朝着"
+     },
+     {
+      "label": "受けた注文",
+      "value": "FAX 5/12 16:40"
+     },
+     {
+      "label": "届け先",
+      "value": "前回と同じ 東店"
+     },
+     {
+      "label": "送り状",
+      "value": "まだ（71箱）"
+     }
+    ],
+    "lines": [
+     {
+      "name": "トマト L（4kg）",
+      "qty": 20,
+      "price": 1400,
+      "amount": 28000
+     },
+     {
+      "name": "キャベツ8玉（10kg）",
+      "qty": 35,
+      "price": 900,
+      "amount": 31500
+     },
+     {
+      "name": "ブロッコリー（6kg）",
+      "qty": 16,
+      "price": 2500,
+      "amount": 40000
+     }
+    ],
+    "total": 99500
+   },
+   "result": "paper",
+   "after": {
+    "say": "出荷伝票の中身のまま、送り状も1枚出しました",
+    "mock": {
+     "doc": "出荷伝票",
+     "fields": [
+      {
+       "label": "取引先",
+       "value": "B青果店"
+      },
+      {
+       "label": "届け日",
+       "value": "5/14（木）朝着"
+      },
+      {
+       "label": "受けた注文",
+       "value": "FAX 5/12 16:40"
+      },
+      {
+       "label": "届け先",
+       "value": "前回と同じ 東店"
+      },
+      {
+       "label": "送り状",
+       "value": "1枚・71箱"
+      }
+     ],
+     "lines": [
+      {
+       "name": "トマト L（4kg）",
+       "qty": 20,
+       "price": 1400,
+       "amount": 28000
+      },
+      {
+       "name": "キャベツ8玉（10kg）",
+       "qty": 35,
+       "price": 900,
+       "amount": 31500
+      },
+      {
+       "name": "ブロッコリー（6kg）",
+       "qty": 16,
+       "price": 2500,
+       "amount": 40000
+      }
+     ],
+     "total": 99500
+    },
+    "doc": {
+     "title": "送り状",
+     "lines": [
+      {
+       "label": "お届け先",
+       "value": "B青果店 東店"
+      },
+      {
+       "label": "着日",
+       "value": "5/14（木）朝"
+      },
+      {
+       "label": "品名",
+       "value": "野菜（トマトほか）"
+      },
+      {
+       "label": "個数",
+       "value": "71箱"
+      },
+      {
+       "label": "重さ",
+       "value": "526kg"
+      },
+      {
+       "label": "送り主",
+       "value": "A農園"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "請求・入金",
+    "what": "B青果店の売上 99,500円"
+   },
+   "sources": [
+    {
+     "title": "畑で入れる日報と出荷伝票の事例（野菜情報 2022年5月号）",
+     "publisher": "農畜産業振興機構",
+     "url": "https://www.alic.go.jp/content/001207786.pdf"
+    },
+    {
+     "title": "梨の直売の注文と送り状をまとめて頼んだ農家の事例",
+     "publisher": "マイナビ農業（ヤマトフィナンシャル提供）",
+     "url": "https://agri.mynavi.jp/2020_03_25_110629"
+    },
+    {
+     "title": "花の受注から出荷までを同じ画面で進める農園の事例",
+     "publisher": "セールスフォース・ジャパン",
+     "url": "https://www.salesforce.com/jp/customer-stories/tpr/"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-5",
+   "job": "収支管理",
+   "title": "品目ごとの収支",
+   "kind": "margin",
+   "trouble": [
+    "畑は",
+    "忙しいのに、",
+    "どの作物が",
+    "手元にお金を",
+    "残したのか",
+    "見当がつかない"
+   ],
+   "change": [
+    "日報の作業時間と",
+    "資材代が",
+    "品目ごとに",
+    "まとまり、",
+    "赤字の作物が",
+    "見つかる"
+   ],
+   "users": "経営者・農場長",
+   "touch": "枝豆の値段を試す",
+   "pains": [
+    "もうけが見えない",
+    "紙と手書き"
+   ],
+   "paper": "精算書の束と大学ノート",
+   "idle": "枝豆は1kg 700円で売り、32万円の赤字です",
+   "mock": {
+    "unit": "万円",
+    "parts": [
+     "資材",
+     "人件費",
+     "機械と燃料"
+    ],
+    "rows": [
+     {
+      "name": "トマト 30a",
+      "sales": 1485,
+      "costs": [
+       386,
+       452,
+       350
+      ],
+      "note": "10a +99.0万"
+     },
+     {
+      "name": "ブロッコリー 1.2ha",
+      "sales": 528,
+      "costs": [
+       168,
+       186,
+       84
+      ],
+      "note": "10a +7.5万"
+     },
+     {
+      "name": "キャベツ 2ha",
+      "sales": 765,
+      "costs": [
+       262,
+       218,
+       145
+      ],
+      "note": "10a +7.0万"
+     },
+     {
+      "name": "米 6ha",
+      "sales": 1056,
+      "costs": [
+       262,
+       188,
+       300
+      ],
+      "note": "10a +5.1万"
+     },
+     {
+      "name": "枝豆 80a",
+      "sales": 280,
+      "costs": [
+       74,
+       178,
+       60
+      ],
+      "note": "10a −4.0万"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "枝豆の値段を1kg 800円で試すと、8万円残ります",
+    "mock": {
+     "unit": "万円",
+     "parts": [
+      "資材",
+      "人件費",
+      "機械と燃料"
+     ],
+     "rows": [
+      {
+       "name": "トマト 30a",
+       "sales": 1485,
+       "costs": [
+        386,
+        452,
+        350
+       ],
+       "note": "10a +99.0万"
+      },
+      {
+       "name": "ブロッコリー 1.2ha",
+       "sales": 528,
+       "costs": [
+        168,
+        186,
+        84
+       ],
+       "note": "10a +7.5万"
+      },
+      {
+       "name": "キャベツ 2ha",
+       "sales": 765,
+       "costs": [
+        262,
+        218,
+        145
+       ],
+       "note": "10a +7.0万"
+      },
+      {
+       "name": "米 6ha",
+       "sales": 1056,
+       "costs": [
+        262,
+        188,
+        300
+       ],
+       "note": "10a +5.1万"
+      },
+      {
+       "name": "枝豆 80a",
+       "sales": 320,
+       "costs": [
+        74,
+        178,
+        60
+       ],
+       "note": "10a +1.0万"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "経営管理",
+    "what": "来年の作付けの見直し"
+   },
+   "sources": [
+    {
+     "title": "枝豆と米の部門ごとに経費を集計した農場の支援事例",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/keiei/nougyoukeiei_syuunoushien_center/R5_support_jirei/18_support_nigata.pdf"
+    },
+    {
+     "title": "りんごの木ごとに手間と収量を記録した農園の事例",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20221226.html"
+    },
+    {
+     "title": "農業法人の財務状況と経営改善の取組（令和6年6月）",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/keiei/attach/pdf/ikusei_kyogikai-93.pdf"
+    },
+    {
+     "title": "現場の作業日報を当日に集計した林業の事例（令和4年度）",
+     "publisher": "林野庁",
+     "url": "https://www.rinya.maff.go.jp/j/kaihatu/kikai/attach/pdf/R4jirei-1.pdf"
+    },
+    {
+     "title": "畑で入れる日報と出荷伝票の事例（野菜情報 2022年5月号）",
+     "publisher": "農畜産業振興機構",
+     "url": "https://www.alic.go.jp/content/001207786.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-6",
+   "job": "選別・出荷",
+   "title": "出荷からたどる記録",
+   "kind": "timeline",
+   "trouble": [
+    "出荷した箱が",
+    "どの畑で",
+    "何時間かけた",
+    "物か、",
+    "日誌を",
+    "めくっても",
+    "出てこない"
+   ],
+   "change": [
+    "出荷の1行から、",
+    "採れた畑と",
+    "作業時間、",
+    "使った農薬まで",
+    "さかのぼれる"
+   ],
+   "users": "出荷担当・農場長",
+   "touch": "栽培履歴を出す",
+   "pains": [
+    "紙と手書き"
+   ],
+   "paper": "栽培日誌と出荷の控え",
+   "idle": "B青果店に、採れた畑と使った農薬を聞かれました",
+   "mock": {
+    "subject": "5/11出荷 トマト48箱",
+    "events": [
+     {
+      "date": "5/11",
+      "title": "B青果店へ出荷",
+      "detail": "48箱・伝票 0511-2"
+     },
+     {
+      "date": "5/11",
+      "title": "選果・箱詰め",
+      "detail": "A品42箱・B品6箱 延べ3時間"
+     },
+     {
+      "date": "5/11",
+      "title": "朝の収穫",
+      "detail": "1号ハウス・4名で延べ6時間"
+     },
+     {
+      "date": "5/10まで",
+      "title": "芽かき・誘引",
+      "detail": "1号ハウス・延べ212時間"
+     },
+     {
+      "date": "4/24",
+      "title": "うどんこ病の防除",
+      "detail": "殺菌剤2,000倍・300L 佐藤 2時間"
+     },
+     {
+      "date": "2/16",
+      "title": "1号ハウスに定植",
+      "detail": "15a・延べ36時間"
+     }
+    ]
+   },
+   "result": "paper",
+   "after": {
+    "say": "1号ハウスの48箱の栽培履歴を、1枚出しました",
+    "mock": {
+     "subject": "5/11出荷 トマト48箱",
+     "events": [
+      {
+       "date": "5/11",
+       "title": "B青果店へ出荷",
+       "detail": "48箱・栽培履歴を1枚付けた"
+      },
+      {
+       "date": "5/11",
+       "title": "選果・箱詰め",
+       "detail": "A品42箱・B品6箱 延べ3時間"
+      },
+      {
+       "date": "5/11",
+       "title": "朝の収穫",
+       "detail": "1号ハウス・4名で延べ6時間"
+      },
+      {
+       "date": "5/10まで",
+       "title": "芽かき・誘引",
+       "detail": "1号ハウス・延べ212時間"
+      },
+      {
+       "date": "4/24",
+       "title": "うどんこ病の防除",
+       "detail": "殺菌剤2,000倍・300L 佐藤 2時間"
+      },
+      {
+       "date": "2/16",
+       "title": "1号ハウスに定植",
+       "detail": "15a・延べ36時間"
+      }
+     ]
+    },
+    "doc": {
+     "title": "栽培履歴",
+     "lines": [
+      {
+       "label": "出荷",
+       "value": "5/11 B青果店 48箱"
+      },
+      {
+       "label": "採れた所",
+       "value": "1号ハウス 15a"
+      },
+      {
+       "label": "定植",
+       "value": "2/16"
+      },
+      {
+       "label": "農薬",
+       "value": "4/24 殺菌剤 1回"
+      },
+      {
+       "label": "収穫",
+       "value": "5/11（農薬の17日後）"
+      },
+      {
+       "label": "記録",
+       "value": "佐藤・パート4名"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "収支管理",
+    "what": "1号ハウスの作業時間"
+   },
+   "rule": {
+    "text": "農薬を使った日・場所・作物・種類・量は、帳簿に残すよう努める決まりです",
+    "source": "農林水産省『農薬を使用する者の基準の省令』",
+    "url": "https://www.maff.go.jp/j/nouyaku/n_kaisei/h141211/h141211f.html"
+   },
+   "sources": [
+    {
+     "title": "出荷品から栽培の記録をたどる産地の手引き書（2025年2月）",
+     "publisher": "農研機構（作成 静岡県野菜スマート商流支援コンソーシアム）",
+     "url": "https://www.naro.go.jp/smart-nogyo/katsuyo-sanchi-shien/files/C23.pdf"
+    },
+    {
+     "title": "農業DXの事例紹介（6）スマホの農薬利用記録",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/kanbo/dx/dxsub/dxcase6.html"
+    },
+    {
+     "title": "ブリ養殖の日誌をタブレットにした実証研究（2021年）",
+     "publisher": "農研機構 生研支援センター",
+     "url": "https://www.naro.go.jp/brain/h27kakushin/chiiki/result/files/chiiki_2020_result-c230-y01.pdf"
+    },
+    {
+     "title": "畑で入れる日報と出荷伝票の事例（野菜情報 2022年5月号）",
+     "publisher": "農畜産業振興機構",
+     "url": "https://www.alic.go.jp/content/001207786.pdf"
+    }
+   ]
+  }
+ ]
+}

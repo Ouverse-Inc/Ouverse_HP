@@ -1,0 +1,1090 @@
+{
+ "id": "logistics",
+ "name": "運輸・交通・物流業",
+ "page": {
+  "title": "運送会社の配車・点呼・荷待ち・1台ごとの収支の画面の例",
+  "desc": "配車係が休むと車が組めない。点呼のためだけに早朝から出る。荷主に「今どこ」と聞かれても答えられない。運送会社のFAX、配車表、点呼簿、燃料の控え帳が画面になるとどう動くかを、押して試せます。",
+  "lead": "FAXで届いた依頼は、配車表、点呼簿、日報、請求書へと何度も書き写されます。一度入れた中身が次の業務へ届くと、事務所と運転手の一日がどう変わるか。いまの紙と画面を見比べながら、業務を1つずつ押してみてください。"
+ },
+ "flow": [
+  {
+   "name": "受注",
+   "sub": "電話やFAXの依頼、運賃",
+   "pain": "FAXを見て配車表に打ち直す"
+  },
+  {
+   "name": "配車",
+   "sub": "車と運転手の割り当て",
+   "pain": "配車係が休むと組めない"
+  },
+  {
+   "name": "点呼・点検",
+   "sub": "出庫前の体調と車の確認",
+   "pain": "点呼だけのために早朝出勤"
+  },
+  {
+   "name": "倉庫・積込",
+   "sub": "入出庫、在庫、附帯作業",
+   "pain": "やった作業を請求し忘れる"
+  },
+  {
+   "name": "運行・納品",
+   "sub": "車の位置、荷待ち、日報",
+   "pain": "「今どこ」に答えられない"
+  }
+ ],
+ "core": {
+  "name": "車両別収支",
+  "sub": "1台ごとの売上と費用",
+  "pain": "どの車が赤字か分からない"
+ },
+ "screens": [
+  {
+   "id": "logistics-1",
+   "job": "受注",
+   "title": "FAX受注の読み取り",
+   "kind": "capture",
+   "trouble": [
+    "電話の依頼は",
+    "聞き違い、",
+    "FAXは",
+    "受注と",
+    "配車の表に",
+    "二度",
+    "打っている"
+   ],
+   "change": [
+    "FAXの中身が",
+    "受注の欄に",
+    "入り、",
+    "配車へ",
+    "そのまま",
+    "回せる"
+   ],
+   "users": "受注担当・配車係",
+   "touch": "この内容で受ける",
+   "pains": [
+    "電話とFAX",
+    "二重入力"
+   ],
+   "paper": "届いたFAX用紙",
+   "idle": "運賃だけ、前回の額を仮に入れてあります",
+   "mock": {
+    "source": "FAX",
+    "sourceText": "依頼 18日8時積 第2倉庫→東センター 13時着 飲料12PL 大型ウイング",
+    "fields": [
+     {
+      "label": "積み日時",
+      "value": "18日（木）8:00"
+     },
+     {
+      "label": "積み地",
+      "value": "第2倉庫"
+     },
+     {
+      "label": "卸し地",
+      "value": "東センター 13:00着"
+     },
+     {
+      "label": "荷物",
+      "value": "飲料 12パレット"
+     },
+     {
+      "label": "車種",
+      "value": "大型ウイング"
+     },
+     {
+      "label": "運賃",
+      "value": "前回と同じ 58,000円"
+     }
+    ],
+    "review": "運賃"
+   },
+   "result": "paper",
+   "after": {
+    "say": "この内容で受け、運送引受書まで作りました",
+    "mock": {
+     "source": "FAX",
+     "sourceText": "依頼 18日8時積 第2倉庫→東センター 13時着 飲料12PL 大型ウイング",
+     "fields": [
+      {
+       "label": "積み日時",
+       "value": "18日（木）8:00"
+      },
+      {
+       "label": "積み地",
+       "value": "第2倉庫"
+      },
+      {
+       "label": "卸し地",
+       "value": "東センター 13:00着"
+      },
+      {
+       "label": "荷物",
+       "value": "飲料 12パレット"
+      },
+      {
+       "label": "車種",
+       "value": "大型ウイング"
+      },
+      {
+       "label": "運賃",
+       "value": "58,000円で受注"
+      }
+     ],
+     "review": "運賃"
+    },
+    "doc": {
+     "title": "運送引受書",
+     "lines": [
+      {
+       "label": "積み",
+       "value": "18日 8:00 第2倉庫"
+      },
+      {
+       "label": "卸し",
+       "value": "18日 13:00 東センター"
+      },
+      {
+       "label": "荷物",
+       "value": "飲料 12パレット"
+      },
+      {
+       "label": "車種",
+       "value": "大型ウイング"
+      },
+      {
+       "label": "附帯業務",
+       "value": "なし（前回と同じ）"
+      },
+      {
+       "label": "運賃",
+       "value": "58,000円"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "配車",
+    "what": "積み日時・荷物・車種"
+   },
+   "rule": {
+    "text": "運送を引き受けるときは、作業の内容と対価を書いた書面を荷主と交わす義務があります",
+    "source": "国土交通省『運送契約の書面交付』",
+    "url": "https://www.mlit.go.jp/jidosha/content/001865379.pdf"
+   },
+   "sources": [
+    {
+     "title": "FAXの出荷指示をWEB受注に変えた倉庫会社の事例",
+     "publisher": "中小機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20240924.html"
+    },
+    {
+     "title": "中小物流事業者における物流業務のデジタル化実証",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/seisakutokatsu/freight/content/001747273.pdf"
+    },
+    {
+     "title": "旅客自動車運送事業のためのデジタル化の手引き",
+     "publisher": "国土交通省 自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001479813.pdf"
+    },
+    {
+     "title": "FAXの依頼を読み取り請求までつなげた運送会社の記事",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/1023816"
+    }
+   ]
+  },
+  {
+   "id": "logistics-2",
+   "job": "配車",
+   "title": "車ごとの配車表",
+   "kind": "board",
+   "trouble": [
+    "配車は紙の表と",
+    "担当者の",
+    "頭の中で組まれ、",
+    "代わりに",
+    "組める人がいない"
+   ],
+   "change": [
+    "空いた車に",
+    "依頼を入れると、",
+    "運転手の",
+    "次の予定まで",
+    "決まる"
+   ],
+   "users": "配車係・運転手",
+   "touch": "空いた車に入れる",
+   "pains": [
+    "担当者まかせ",
+    "予定が組めない",
+    "紙と手書き"
+   ],
+   "paper": "磁石を貼った配車ボード",
+   "idle": "午後の工具便に、車がまだ付いていません",
+   "mock": {
+    "unit": "時間",
+    "cols": [
+     "6時",
+     "8時",
+     "10時",
+     "12時",
+     "14時",
+     "16時",
+     "18時",
+     "20時"
+    ],
+    "rows": [
+     {
+      "name": "1号車 大型",
+      "bars": [
+       {
+        "from": 1,
+        "span": 3,
+        "label": "佐藤 飲料",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "佐藤 帰り荷",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "2号車 大型",
+      "bars": [
+       {
+        "from": 0,
+        "span": 6,
+        "label": "山本 機械",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "拘束13時間超",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "3号車 4t",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "鈴木 食品5店",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 3,
+        "label": "鈴木 雑貨",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "4号車 4t",
+      "bars": [
+       {
+        "from": 1,
+        "span": 3,
+        "label": "田中 建材",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 2,
+        "label": "田中 引取",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "5号車 2t",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "高橋 部品",
+        "state": "now"
+       }
+      ]
+     },
+     {
+      "name": "未配車",
+      "bars": [
+       {
+        "from": 4,
+        "span": 2,
+        "label": "工具 2t希望",
+        "state": "warn"
+       }
+      ]
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "工具便を、午後が空いた5号車に入れました",
+    "mock": {
+     "unit": "時間",
+     "cols": [
+      "6時",
+      "8時",
+      "10時",
+      "12時",
+      "14時",
+      "16時",
+      "18時",
+      "20時"
+     ],
+     "rows": [
+      {
+       "name": "1号車 大型",
+       "bars": [
+        {
+         "from": 1,
+         "span": 3,
+         "label": "佐藤 飲料",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 3,
+         "label": "佐藤 帰り荷",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "2号車 大型",
+       "bars": [
+        {
+         "from": 0,
+         "span": 6,
+         "label": "山本 機械",
+         "state": "now"
+        },
+        {
+         "from": 6,
+         "span": 2,
+         "label": "拘束13時間超",
+         "state": "warn"
+        }
+       ]
+      },
+      {
+       "name": "3号車 4t",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "鈴木 食品5店",
+         "state": "done"
+        },
+        {
+         "from": 3,
+         "span": 3,
+         "label": "鈴木 雑貨",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "4号車 4t",
+       "bars": [
+        {
+         "from": 1,
+         "span": 3,
+         "label": "田中 建材",
+         "state": "now"
+        },
+        {
+         "from": 5,
+         "span": 2,
+         "label": "田中 引取",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "5号車 2t",
+       "bars": [
+        {
+         "from": 0,
+         "span": 3,
+         "label": "高橋 部品",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "高橋 工具",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "未配車",
+       "bars": []
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "点呼・点検",
+    "what": "運転手の乗務と出庫時刻"
+   },
+   "rule": {
+    "text": "トラック運転者の1日の拘束時間は13時間まで。延ばしても原則15時間までです",
+    "source": "厚生労働省『改善基準告示』",
+    "url": "https://driver-roudou-jikan.mhlw.go.jp/truck/notice"
+   },
+   "sources": [
+    {
+     "title": "中小物流事業者の補助システム導入事例集（配車）",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/report/press/content/002017944.pdf"
+    },
+    {
+     "title": "紙の「横便箋」の配車をやめた運送会社の講演資料",
+     "publisher": "財務省 九州財務局",
+     "url": "https://lfb.mof.go.jp/kyusyu/content/list/028/miyafo-ramu_kouennsiryou_5_20231219.pdf"
+    },
+    {
+     "title": "DX推進ハンドブック（配車表を社内で作った会社）",
+     "publisher": "高知県",
+     "url": "https://www.pref.kochi.lg.jp/doc/2022042000013/file_contents/03_jirei2.pdf"
+    },
+    {
+     "title": "定期便の変更をアプリに入れた会社の実証結果",
+     "publisher": "愛知県",
+     "url": "https://www.pref.aichi.jp/uploaded/attachment/570735.pdf"
+    },
+    {
+     "title": "中小トラック運送業のためのITツール活用ガイドブック（配車）",
+     "publisher": "国土交通省 自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001311692.pdf"
+    }
+   ]
+  },
+  {
+   "id": "logistics-3",
+   "job": "点呼・点検",
+   "title": "出庫前の点呼",
+   "kind": "inspect",
+   "trouble": [
+    "早朝の点呼の",
+    "ためだけに",
+    "管理者が",
+    "出てきて、",
+    "記録も",
+    "手で書いている"
+   ],
+   "change": [
+    "運転手が",
+    "点呼を端末で",
+    "済ませ、",
+    "いつもと違う",
+    "値だけが",
+    "管理者に届く"
+   ],
+   "users": "運転手・運行管理者",
+   "touch": "乗務の判断を頼む",
+   "pains": [
+    "点検と見回り",
+    "紙と手書き"
+   ],
+   "paper": "机の上の点呼簿",
+   "idle": "佐藤さんの血圧が、ふだんより高く出ています",
+   "mock": {
+    "target": "1号車 佐藤 7:00",
+    "items": [
+     {
+      "name": "アルコール",
+      "value": "0.00 mg/L",
+      "result": "良"
+     },
+     {
+      "name": "体温",
+      "value": "36.4℃",
+      "result": "良"
+     },
+     {
+      "name": "血圧 ふだん132/84",
+      "value": "158/94",
+      "result": "注意"
+     },
+     {
+      "name": "睡眠",
+      "value": "6時間30分",
+      "result": "良"
+     },
+     {
+      "name": "休息期間",
+      "value": "11時間20分",
+      "result": "良"
+     },
+     {
+      "name": "日常点検 タイヤ・灯火",
+      "value": "異常なし",
+      "result": "良"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "佐藤さんを乗せてよいか、運行管理者に判断を頼みました",
+    "mock": {
+     "target": "1号車 佐藤 7:00",
+     "items": [
+      {
+       "name": "アルコール",
+       "value": "0.00 mg/L",
+       "result": "良"
+      },
+      {
+       "name": "体温",
+       "value": "36.4℃",
+       "result": "良"
+      },
+      {
+       "name": "血圧 ふだん132/84",
+       "value": "158/94 連絡済",
+       "result": "注意"
+      },
+      {
+       "name": "睡眠",
+       "value": "6時間30分",
+       "result": "良"
+      },
+      {
+       "name": "休息期間",
+       "value": "11時間20分",
+       "result": "良"
+      },
+      {
+       "name": "日常点検 タイヤ・灯火",
+       "value": "異常なし",
+       "result": "良"
+      }
+     ]
+    },
+    "notice": {
+     "to": "運行管理者",
+     "text": "佐藤さんの血圧158/94、ふだん132/84。乗せるか決めてください",
+     "button": "測り直す",
+     "back": "安静にして7:15に再測定"
+    }
+   },
+   "next": {
+    "job": "運行・納品",
+    "what": "1号車が出庫する時刻"
+   },
+   "rule": {
+    "text": "管理者が立ち会わない点呼には、国の認定を受けた機器と運輸支局への届出が要ります",
+    "source": "国土交通省『自動点呼』",
+    "url": "https://www.mlit.go.jp/jidosha/jidosha_tk2_000082.html"
+   },
+   "sources": [
+    {
+     "title": "中小物流事業者の補助システム導入事例集（点呼）",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/report/press/content/002017944.pdf"
+    },
+    {
+     "title": "業務前自動点呼の制度化に向けた最終とりまとめ",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001869578.pdf"
+    },
+    {
+     "title": "物流・配送会社のための物流DX導入事例集",
+     "publisher": "国土交通省 総合政策局（山梨県のページに掲載）",
+     "url": "https://www.pref.yamanashi.jp/documents/112948/dx_zirei.pdf"
+    },
+    {
+     "title": "車の日常点検を紙から端末に変えた会社の記事",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/611116"
+    }
+   ]
+  },
+  {
+   "id": "logistics-4",
+   "job": "運行・納品",
+   "title": "車の位置と荷待ち",
+   "kind": "map",
+   "trouble": [
+    "荷主に",
+    "今どこかと",
+    "聞かれても、",
+    "運転手が",
+    "車を止めるまで",
+    "答えられない"
+   ],
+   "change": [
+    "車の位置と",
+    "荷待ちの長さが",
+    "地図に出て、",
+    "その場で",
+    "答えられる"
+   ],
+   "users": "運行管理者・配車係",
+   "touch": "荷主に遅れを知らせる",
+   "pains": [
+    "電話とFAX",
+    "紙と手書き"
+   ],
+   "paper": "壁の地図と電話メモ",
+   "idle": "東センターの荷待ちが52分になりました",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "車庫",
+      "x": 10,
+      "y": 80,
+      "state": "done",
+      "note": "7:20 出庫"
+     },
+     {
+      "name": "第2倉庫",
+      "x": 26,
+      "y": 52,
+      "state": "done",
+      "note": "8:00 積込"
+     },
+     {
+      "name": "サービスエリア",
+      "x": 46,
+      "y": 24,
+      "state": "done",
+      "note": "11:00 休憩30分"
+     },
+     {
+      "name": "東センター",
+      "x": 72,
+      "y": 30,
+      "state": "now",
+      "note": "荷待ち 52分"
+     },
+     {
+      "name": "B工場",
+      "x": 86,
+      "y": 58,
+      "state": "warn",
+      "note": "1時間遅れの見込み"
+     },
+     {
+      "name": "第5倉庫",
+      "x": 58,
+      "y": 78,
+      "state": "plan",
+      "note": "18:30 着予定"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "B工場に、1時間遅れの16時着と知らせました",
+    "mock": {
+     "route": true,
+     "points": [
+      {
+       "name": "車庫",
+       "x": 10,
+       "y": 80,
+       "state": "done",
+       "note": "7:20 出庫"
+      },
+      {
+       "name": "第2倉庫",
+       "x": 26,
+       "y": 52,
+       "state": "done",
+       "note": "8:00 積込"
+      },
+      {
+       "name": "サービスエリア",
+       "x": 46,
+       "y": 24,
+       "state": "done",
+       "note": "11:00 休憩30分"
+      },
+      {
+       "name": "東センター",
+       "x": 72,
+       "y": 30,
+       "state": "now",
+       "note": "荷待ち 52分"
+      },
+      {
+       "name": "B工場",
+       "x": 86,
+       "y": 58,
+       "state": "plan",
+       "note": "16:00着 連絡済み"
+      },
+      {
+       "name": "第5倉庫",
+       "x": 58,
+       "y": 78,
+       "state": "plan",
+       "note": "18:30 着予定"
+      }
+     ]
+    },
+    "notice": {
+     "to": "B工場",
+     "text": "到着は16時ごろです。前の納品先の荷待ちが長引き、1時間遅れます",
+     "button": "了解",
+     "back": "B工場が見ました 13:54"
+    }
+   },
+   "next": {
+    "job": "請求・入金",
+    "what": "荷待ちの時間と待機料"
+   },
+   "rule": {
+    "text": "荷主の都合で30分以上待ったときは、車の大きさによらず業務記録に残す義務があります",
+    "source": "国土交通省『荷待時間の記録義務』",
+    "url": "https://www.mlit.go.jp/jidosha/content/001865382.pdf"
+   },
+   "sources": [
+    {
+     "title": "働き方DX実践Tips集 運輸業編（残りの拘束時間）",
+     "publisher": "総務省 情報流通行政局",
+     "url": "https://www.soumu.go.jp/main_content/001058177.pdf"
+    },
+    {
+     "title": "中小トラック運送業のためのITツール活用ガイドブック（位置）",
+     "publisher": "国土交通省 自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001311692.pdf"
+    },
+    {
+     "title": "荷待ち時間等の客観的な把握に関する調査 報告書",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001993650.pdf"
+    }
+   ]
+  },
+  {
+   "id": "logistics-5",
+   "job": "車両別収支",
+   "title": "1台ごとの収支表",
+   "kind": "margin",
+   "trouble": [
+    "売上は",
+    "車ごとに",
+    "出ても、",
+    "燃料代や修理代は",
+    "会社で",
+    "一本のまま"
+   ],
+   "change": [
+    "1台ごとの差引が",
+    "月の途中でも",
+    "出て、",
+    "運賃の相談を",
+    "数字で",
+    "切り出せる"
+   ],
+   "users": "社長・運行管理者",
+   "touch": "高速代を運賃に乗せる",
+   "pains": [
+    "もうけが見えない"
+   ],
+   "paper": "燃料・修理の控え帳",
+   "idle": "2号車は燃料と高速代がかさみ、今月6万円の赤字です",
+   "mock": {
+    "unit": "万円",
+    "parts": [
+     "人件費",
+     "燃料・高速",
+     "車両・修理"
+    ],
+    "rows": [
+     {
+      "name": "1号車 大型",
+      "sales": 132,
+      "costs": [
+       48,
+       38,
+       21
+      ]
+     },
+     {
+      "name": "2号車 大型",
+      "sales": 118,
+      "costs": [
+       46,
+       52,
+       26
+      ],
+      "note": "高速代は自社持ち"
+     },
+     {
+      "name": "3号車 4t",
+      "sales": 86,
+      "costs": [
+       36,
+       20,
+       15
+      ]
+     },
+     {
+      "name": "4号車 4t",
+      "sales": 79,
+      "costs": [
+       35,
+       19,
+       24
+      ],
+      "note": "車検と修理の月"
+     },
+     {
+      "name": "5号車 2t",
+      "sales": 61,
+      "costs": [
+       31,
+       11,
+       9
+      ]
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "高速代14万円を乗せた案なら、8万円の黒字です",
+    "mock": {
+     "unit": "万円",
+     "parts": [
+      "人件費",
+      "燃料・高速",
+      "車両・修理"
+     ],
+     "rows": [
+      {
+       "name": "1号車 大型",
+       "sales": 132,
+       "costs": [
+        48,
+        38,
+        21
+       ]
+      },
+      {
+       "name": "2号車 大型",
+       "sales": 132,
+       "costs": [
+        46,
+        52,
+        26
+       ],
+       "note": "高速代を乗せた案"
+      },
+      {
+       "name": "3号車 4t",
+       "sales": 86,
+       "costs": [
+        36,
+        20,
+        15
+       ]
+      },
+      {
+       "name": "4号車 4t",
+       "sales": 79,
+       "costs": [
+        35,
+        19,
+        24
+       ],
+       "note": "車検と修理の月"
+      },
+      {
+       "name": "5号車 2t",
+       "sales": 61,
+       "costs": [
+        31,
+        11,
+        9
+       ]
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "受注",
+    "what": "高速代を乗せた運賃の案"
+   },
+   "sources": [
+    {
+     "title": "価格転嫁実践事例 運送業の事例",
+     "publisher": "秋田県",
+     "url": "https://www.pref.akita.lg.jp/uploads/public/contents_0000093737_00/%E4%BA%8B%E4%BE%8B%E9%9B%86/%E2%91%A3_%E9%81%8B%E9%80%81%E6%A5%AD%E3%81%AE%E4%BA%8B%E4%BE%8B.pdf"
+    },
+    {
+     "title": "中小トラック運送事業者のデジタコ活用事例と課題",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/common/001059661.pdf"
+    },
+    {
+     "title": "1件ごとの採算から配車を見直した運送会社の記事",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/1024051"
+    },
+    {
+     "title": "FAXの依頼を読み取り請求までつなげた運送会社の記事",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/1023816"
+    }
+   ]
+  },
+  {
+   "id": "logistics-6",
+   "job": "倉庫・積込",
+   "title": "荷役と請求の照合",
+   "kind": "match",
+   "trouble": [
+    "ラベル貼りや",
+    "荷待ちは",
+    "現場のメモに",
+    "残るだけで、",
+    "請求書に",
+    "載らずに終わる"
+   ],
+   "change": [
+    "ラベル貼りの",
+    "枚数も",
+    "荷待ちの",
+    "分数も、",
+    "締め日の前に",
+    "請求と",
+    "見比べられる"
+   ],
+   "users": "倉庫の事務・配車係",
+   "touch": "荷主に確かめる",
+   "pains": [
+    "紙と手書き",
+    "もうけが見えない"
+   ],
+   "paper": "作業メモと請求の控え",
+   "idle": "ラベル貼りと荷待ちが、請求に載っていません",
+   "mock": {
+    "left": "現場の記録",
+    "right": "請求の下書き",
+    "rows": [
+     {
+      "item": "保管 水・お茶",
+      "left": "18PL",
+      "right": "18PL"
+     },
+     {
+      "item": "出庫 飲料",
+      "left": "12PL",
+      "right": "12PL"
+     },
+     {
+      "item": "ラベル貼り",
+      "left": "480枚",
+      "right": "なし"
+     },
+     {
+      "item": "積込 1号車",
+      "left": "30分",
+      "right": "30分"
+     },
+     {
+      "item": "運送 東センター",
+      "left": "1便",
+      "right": "1便"
+     },
+     {
+      "item": "荷待ち 東センター",
+      "left": "52分",
+      "right": "なし"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "載っていない2行を、荷主Aに確かめています",
+    "mock": {
+     "left": "現場の記録",
+     "right": "請求の下書き",
+     "rows": [
+      {
+       "item": "保管 水・お茶",
+       "left": "18PL",
+       "right": "18PL"
+      },
+      {
+       "item": "出庫 飲料",
+       "left": "12PL",
+       "right": "12PL"
+      },
+      {
+       "item": "ラベル貼り",
+       "left": "480枚",
+       "right": "なし 確認中"
+      },
+      {
+       "item": "積込 1号車",
+       "left": "30分",
+       "right": "30分"
+      },
+      {
+       "item": "運送 東センター",
+       "left": "1便",
+       "right": "1便"
+      },
+      {
+       "item": "荷待ち 東センター",
+       "left": "52分",
+       "right": "なし 確認中"
+      }
+     ]
+    },
+    "notice": {
+     "to": "荷主A",
+     "text": "18日のラベル貼り480枚と荷待ち52分を、請求に入れてよいですか",
+     "button": "入れてよい",
+     "back": "荷主Aが2行とも承知"
+    }
+   },
+   "next": {
+    "job": "請求・入金",
+    "what": "ラベル貼りと荷待ちの料金"
+   },
+   "rule": {
+    "text": "荷主の都合で30分を超えて待った分は、運賃とは別の「待機時間料」になります",
+    "source": "国土交通省『標準的運賃Q&A集』",
+    "url": "https://www.mlit.go.jp/jidosha/content/001841395.pdf"
+   },
+   "sources": [
+    {
+     "title": "働き方DX実践Tips集 運輸業編（待機の記録）",
+     "publisher": "総務省 情報流通行政局",
+     "url": "https://www.soumu.go.jp/main_content/001058177.pdf"
+    },
+    {
+     "title": "荷待ち時間等の客観的な把握に関する調査 報告書",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001993650.pdf"
+    },
+    {
+     "title": "倉庫の請求を明細ごとに照らし合わせた会社の記事",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/1025502"
+    }
+   ]
+  }
+ ]
+}
