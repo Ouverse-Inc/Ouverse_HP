@@ -1,9 +1,10 @@
-// /dx-map の「探す・うちもこれ・順番に見せる・相談へ渡す」を確かめる。使い方: node design-proposals/_tools/dxmap-find.mjs <url> <出力フォルダ> [words flow focus layout:1440x810 industry:1440x810 head:1440x810 show:1440x810 covered:1000x760 contrast:1440x810 pace qr …]
-//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み。お客さんが打ちそうな文は dxmap-find-asks.json（文・先頭 3 件に出るべき画面。探す仕組みを見ずに、画面の題と困りごとだけから作った。「未」はまだ出せない文で、出せるようになったら外す）
+// /dx-map の「探す・うちもこれ・順番に見せる・相談へ渡す」を確かめる。使い方: node design-proposals/_tools/dxmap-find.mjs <url> <出力フォルダ> [words flow focus layout:1440x810 industry:1440x810 said:1440x810 head:1440x810 show:1440x810 covered:1000x760 contrast:1440x810 pace qr …]
+//   words              引き方だけ（ブラウザを使わない）: 札の数と、開いた先の数・言い換え・2 語・0 件・同じ仕組み。お客さんが打ちそうな文は dxmap-find-asks.json（文・先頭 3 件に出るべき画面。探す仕組みを見ずに、画面の題と困りごとだけから作った。more は、言い換え find/ways.json を足した回に、別の担当が画面の題と困りごとだけから作った文。「未」はまだ出せない文で、出せるようになったら外す）
 //   flow               探す → 開く → 選ぶ → 並べ替え・外す・戻す → 順番に見せる → リンク → 相談。キーボードと、動きを減らす設定でも同じことができるか。打った言葉が住所にも端末にも残らないか
 //   focus              押した釦が消えても・窓を縮めても・発表の間に Tab を回しても、焦点が外へ落ちないか。ブラウザの「戻る」で、探した一覧まで戻るか
 //   layout:<大きさ>    一覧の場面で、切れ・はみ出し・重なり・語の途中の改行・小さい字・小さい押す所。写しも残す
 //   industry:<大きさ>  24 業種の段で、困りごとの 1 行と、球・ほかの名前・目盛りとの重なり
+//   said:<大きさ>      24 業種で「うちもこれ」に入れて閉じる・外して閉じると出る知らせが、業種の段の文字と押す所に重ならないか（いちばん長い題でも）
 //   head:<大きさ>      3 つ選んだまま全部の業務を開き、題の帯の部品どうしの重なり
 //   show:<大きさ>      159 画面を順番に見せて、紙・画面・結果の 3 拍で測る
 //   covered:<大きさ>   盤が一覧を隠す幅で、一覧と画面のどちらか片方だけが見え、1 つずつ戻れるか
@@ -18,7 +19,7 @@ import { makeIndex } from '../../scripts/dxmap-index.mjs';
 import { makeFinder } from '../../src/pages/dxmap/find/finder.ts';
 import { asked, browser, fail, flush, isBad, measurePaper, measureScreen, only, out, ratios, report, url } from './dxmap-tour.mjs';
 
-const runs = asked.length ? asked : ['words', 'flow', 'focus', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `industry:${s}`, `head:${s}`, `show:${s}`]), 'layout:390x844', 'covered:1000x760', 'covered:390x844', 'contrast:1440x810', 'pace', 'qr'];
+const runs = asked.length ? asked : ['words', 'flow', 'focus', ...['1440x810', '1280x720', '1920x1080'].flatMap((s) => [`layout:${s}`, `industry:${s}`, `said:${s}`, `head:${s}`, `show:${s}`]), 'layout:390x844', 'covered:1000x760', 'covered:390x844', 'contrast:1440x810', 'pace', 'qr'];
 mkdirSync(out, { recursive: true });
 const finder = makeFinder(await makeIndex()), wait = (page, ms) => page.waitForTimeout(ms);
 const G3 = 'logistics.map,construction.payables,care.timeline', G8 = 'logistics.map,construction.payables,care.timeline,manufacturing.inspect,food.stock,common.attendance,construction.schedule,retail.forecast';
@@ -49,16 +50,23 @@ function words() {
   ok('「運送」は、業種 1 つを指す', search('運送').industry === 5, search('運送').industry);
   ok('かな・カナ・全角の違いを見ない', ids('ＦＡＸ').join() === ids('fax').join() && ids('ふぁっくす').length > 0);
   ok('文のままでも見つかる', (search('請求書を作るのに時間がかかって困っている')?.hits.length ?? 0) > 0);
-  ok('無い言葉は 0 件', !ids('ドローン').length && !search('ドローン')?.rest.length);
-  ok('近い言葉は、押すと見つかるものだけ', ['ドローン', '量子', '在庫管理ソフト', '予約アプリ', '日報くん'].every((t) => finder.suggest(t).every((w) => search(w)?.hits.length)));
+  ok('無い言葉は 0 件', !ids('メタバース').length && !search('メタバース')?.rest.length);
+  ok('近い言葉は、押すと見つかるものだけ', ['メタバース', '量子', '在庫管理ソフト', '予約アプリ', '日報くん'].every((t) => finder.suggest(t).every((w) => search(w)?.hits.length)));
   ok('空の言葉は、探さない', search('') === null && search(' 　') === null);
   const asks = JSON.parse(readFileSync(new URL('./dxmap-find-asks.json', import.meta.url), 'utf8')), top = (q) => ids(q).slice(0, 3), met = ([q, want]) => top(q).some((id) => want.split(' ').includes(id));
   const known = new Set(finder.screens.map((s) => s.id)), quiet = ([q]) => !ids(q).length, judge = (list, good) => ({ n: list.filter(good).length, lost: list.filter((a) => !good(a) && a.at(-1) !== '未'), won: list.filter((a) => good(a) && a.at(-1) === '未') });
-  ok('文の組の番地は、どれもある画面', asks.find.every(([, want]) => want.split(' ').every((id) => known.has(id))), asks.find.filter(([, want]) => !want.split(' ').every((id) => known.has(id))).map(([q]) => q).join());
-  for (const [what, list, good] of [['文で打っても、出るべき画面が先頭 3 件に入る', asks.find, met], ['中身の語が無い文は、無理に当てない', asks.none, quiet]]) {
+  ok('文の組の番地は、どれもある画面', [...asks.find, ...asks.more].every(([, want]) => want.split(' ').every((id) => known.has(id))), asks.find.filter(([, want]) => !want.split(' ').every((id) => known.has(id))).map(([q]) => q).join());
+  for (const [what, list, good] of [['文で打っても、出るべき画面が先頭 3 件に入る', asks.find, met], ['別の担当が作った文でも同じ', asks.more, met], ['中身の語が無い文は、無理に当てない', asks.none, quiet]]) {
     const { n, lost, won } = judge(list, good);
     ok(`${what}（${n}/${list.length}。${won.length ? `「未」を外せる: ${won.map(([q]) => q).join('・')}` : `残りは「未」`}）`, !lost.length, lost.map(([q]) => `${q} → ${top(q).join(' ')}`).join(' / '));
   }
+  const people = 'care.board utilities.timeline facility.map facility.board logistics.board manufacturing.board agriculture.board staffing.map'.split(' ');
+  for (const q of ['足りない', 'いつも足りなくて困っている', '時間が足りない', '手が足りない', '人が足りない', '人手不足', '人材不足', '人手が足りなくて困っている', '若い人が入ってこない']) ok(`「${q}」は、予定・当番・人手の画面が先`, top(q).length === 3 && top(q).every((id) => people.includes(id)), top(q).join());
+  ok('「ドライバーが足りない」は、配車が先', top('ドライバーが足りない')[0] === 'logistics.board', top('ドライバーが足りない').join());
+  for (const q of ['材料が足りない', 'ねじが足りない', '在庫が足りない']) ok(`「${q}」は、物の不足のまま`, top(q).some((id) => /\.(stock|inspect|forecast)$/.test(id)) && !search(q).about.includes('担当者まかせ'), top(q).join());
+  for (const [q, first, later] of [['写真を残したい', 'facility.capture', 'mining.map'], ['写真を撮って残したい', 'facility.capture', 'mining.map'], ['日報を手書きしている', 'construction.daily', 'facility.sheet']]) ok(`「${q}」は、言い換えだけの画面が、題に同じ言葉がある画面より後ろ`, ids(q).includes(first) && (!ids(q).includes(later) || ids(q).indexOf(first) < ids(q).indexOf(later)), ids(q).join());
+  ok('「詳しい人がいない」は、人手の話にしない', !ids('ITに詳しい人がいない').length);
+  ok('業種を名乗れば、その業種の画面が 3 枚は出る', ['採石場で、砕いた石があとどれだけあるか知りたい', 'うちは運送屋で、荷物の写真を残したい'].every((q) => search(q).hits.filter((h) => h.industry === search(q).industry).length >= 3));
   ok('「何から始めればいい」「AIを使いたい」は、困りごとの札と相談を見せる', ['何から始めればいい', 'AIを使いたい'].every((t) => search(t).vague && !search(t).rest.length));
   ok('名乗った業種の画面が先', ['うちは運送屋で配車が大変', '旅館です。チェックインでお待たせしてしまう'].every((t) => search(t).hits[0].industry === search(t).industry));
   const kinds = [...new Set(finder.screens.map((s) => s.kind))];
@@ -264,7 +272,7 @@ function measure(root) {
 /** 一覧の場面。fn が場面まで進める */
 const type = (text) => async (page, small) => { await page.locator('.dxm-seek input').click(); await page.keyboard.type(text); await wait(page, 500); if (await page.locator('.dxm-seek input').inputValue() !== text) report(text, ['打った字が、欄に入らない']); if (small) await page.evaluate(() => scrollTo(0, 0)); };
 const SCENES = {
-  札: { act: type('') }, 二重入力: { act: type('二重入力') }, 運送: { act: type('運送') }, ハンコ: { act: type('ハンコ') }, '0件': { act: type('ドローン') }, 近い言葉: { act: type('量子計算の見積') },
+  札: { act: type('') }, 二重入力: { act: type('二重入力') }, 運送: { act: type('運送') }, ハンコ: { act: type('ハンコ') }, '0件': { act: type('メタバース') }, 近い言葉: { act: type('量子計算の見積') },
   '1つ': { go: 'logistics.map' }, '3つ': { go: G3 }, '8つ': { go: G8 }, 並べ替え: { go: G8, act: (page) => page.locator('.dxm-link', { hasText: '順番を変える' }).click() }, 外した: { go: G8, act: (page) => page.locator('.dxm-drop').nth(2).click() }, 空: { go: 'logistics.map', act: (page) => page.locator('.dxm-link', { hasText: '全部外す' }).click() },
   '8つと画面': { go: G8, act: async (page) => { await page.locator('.dxm-hit').nth(4).click(); await page.waitForSelector('[data-open] .res'); } },
   選んだ: { go: G3, act: async (page) => { await page.locator('.dxm-hit').nth(1).click(); await page.waitForSelector('[data-open] .res'); await page.locator('.dxm-take').evaluate((e) => e.click()); } },
@@ -362,6 +370,34 @@ async function pains(size) {
   });
   flush(`業種の段の困りごと ${size}（${n} 行）`);
 }
+async function saidRun(size) {
+  const long = finder.screens.map((s) => s.title).sort((a, b) => b.length - a.length)[0];
+  await industries(size, '', async (page, name) => {
+    const bad = [];
+    for (const [what, text] of [['入れました', `「${long}」を、3つめに入れました`], ['外しました', `「${long}」を外しました`]]) {
+      await page.locator('.dxm-job').first().evaluate((e) => e.click()); await page.waitForSelector('[data-open] .dxm-take'); await wait(page, 250);
+      await page.locator('.dxm-take').evaluate((e) => e.click()); await wait(page, 60); await page.locator('.dxm-panel .dxm-close').evaluate((e) => e.click());
+      await page.waitForFunction(() => !document.querySelector('[data-open]')); await wait(page, 450);
+      bad.push(...await page.evaluate(([what, text]) => {
+        const box = document.querySelector('.dxm-said'), p = box.querySelector('p'), out = [], g = document.createRange(), walk = document.createTreeWalker(document.querySelector('.dxm-stage'), NodeFilter.SHOW_TEXT);
+        if (!('on' in box.dataset) || !p?.textContent.includes(what)) return [`知らせが出ていない（${what}）`];
+        const seen = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.3) return false; } return true; };
+        const others = []; while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (!n.data.trim() || e.closest('.sr-only, .dxm-tip, [data-gone], .dxm-title, .dxm-scale button span, .dxm-said') || !seen(e)) continue; g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width > 1) { const m = (r.top + r.bottom) / 2, half = parseFloat(getComputedStyle(e).fontSize) * 0.46; others.push([n.data.trim().slice(0, 14), { left: r.left, right: r.right, top: m - half, bottom: m + half }]); } }
+        for (const b of document.querySelectorAll('.dxm-stage button, .dxm-stage a')) if (!b.matches('.dxm-label') && !b.closest('.dxm-said, .dxm-panel') && seen(b)) others.push([`押す所 ${b.textContent.trim().slice(0, 10) || b.getAttribute('aria-label')}`, b.getBoundingClientRect()]);
+        for (const t of [null, text]) {
+          if (t) { const copy = p.cloneNode(); copy.textContent = t; p.hidden = true; p.after(copy); } // React の持つ文は書き換えない
+          const r = box.getBoundingClientRect();
+          if (r.left < 8 || r.right > innerWidth - 8 || r.top < 4) out.push('画面の外');
+          for (const [w, o] of others) if (r.left < o.right + 4 && r.right > o.left - 4 && r.top < o.bottom + 4 && r.bottom > o.top - 4) out.push(`知らせ（${what}）が「${w}」に重なる`);
+        }
+        p.nextSibling.remove(); p.hidden = false;
+        return [...new Set(out)];
+      }, [what, text]));
+    }
+    report(name, bad);
+  });
+  flush(`業種の段の知らせ ${size}`);
+}
 async function head(size) {
   let n = 0, near = 999;
   await industries(size, G3, async (page, name) => {
@@ -456,6 +492,6 @@ async function qr() {
 }
 
 try {
-  for (const run of runs) { const [name, size] = run.split(':'), t = Date.now(); await { words, flow, focus: focusRun, layout, industry: pains, head, show: present, covered, contrast, pace, qr }[name](size); console.log(`  … ${run} ${((Date.now() - t) / 1000).toFixed(0)} 秒`); }
+  for (const run of runs) { const [name, size] = run.split(':'), t = Date.now(); await { words, flow, focus: focusRun, layout, industry: pains, said: saidRun, head, show: present, covered, contrast, pace, qr }[name](size); console.log(`  … ${run} ${((Date.now() - t) / 1000).toFixed(0)} 秒`); }
 } finally { await browser.close(); }
 process.exit(isBad() ? 1 : 0);
