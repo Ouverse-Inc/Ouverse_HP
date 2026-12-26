@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { findScreen, hasContent, idOf, industryOf, loadContent, nextJob, type Arrival, type IndustryContent, type Progress } from './content';
 import { INDUSTRIES } from './data';
 import type { List } from './find/Lists';
@@ -190,7 +190,8 @@ export function useMapState(covered: () => boolean) {
     // 言葉を打ち替えるたびには書かない（Safari は、短い間に何度も書くと止める）
     if (more || hash !== location.hash || JSON.stringify(now) !== JSON.stringify(was)) history[more ? 'pushState' : 'replaceState'](withPlace(now), '', location.pathname + location.search + hash);
   }, [covered]);
-  useEffect(() => { here.current = state; sync(); }, [state, sync]);
+  // 画面の例が、開いた時の進み具合を知らせる（mark）より先に、履歴を書き終える
+  useLayoutEffect(() => { here.current = state; sync(); }, [state, sync]);
   /** 履歴の場所へ戻る */
   const restore = useCallback((p: Saved) => {
     const kept = keeps.get(p.kept), known = p.industry;
