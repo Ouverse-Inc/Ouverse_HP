@@ -134,7 +134,8 @@
      "publisher": "フリー株式会社",
      "url": "https://www.freee.co.jp/cases/ontheslope"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "common-2",
@@ -358,7 +359,8 @@
      "publisher": "フリー株式会社",
      "url": "https://www.freee.co.jp/cases/ontheslope"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "common-3",
@@ -538,7 +540,8 @@
      "publisher": "株式会社invox",
      "url": "https://invox.jp/interview20220822"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "common-4",
@@ -911,7 +914,8 @@
      "publisher": "株式会社SmartHR",
      "url": "https://smarthr.jp/case/netz-asahikawa/"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "common-5",
@@ -1041,7 +1045,8 @@
      "publisher": "株式会社ヒューマンテクノロジーズ（KING OF TIME）",
      "url": "https://www.kingoftime.jp/case/youthcommunications/"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "common-6",
@@ -1178,7 +1183,8 @@
      "publisher": "株式会社SmartHR",
      "url": "https://smarthr.jp/case/kubotalogistics/"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "common-7",
@@ -1355,7 +1361,8 @@
      "publisher": "LINE WORKS",
      "url": "https://line-works.com/line-works/cases/toride2016/"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "common-8",
@@ -1518,7 +1525,8 @@
      "publisher": "東京都中小企業振興公社（デジタル化推進ポータル）",
      "url": "https://iot-robot.jp/case/i-tharc/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "common-9",
@@ -1617,7 +1625,8 @@
      "publisher": "NotePM",
      "url": "https://notepm.jp/blog/3881"
     }
-   ]
+   ],
+   "stock": "memo"
   },
   {
    "id": "common-10",
@@ -1758,7 +1767,8 @@
      "publisher": "あさかわシステムズ",
      "url": "https://keiryo.jp/case/08.html"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "common-11",
@@ -1892,7 +1902,8 @@
      "publisher": "IPA（情報処理推進機構）",
      "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol01.html"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

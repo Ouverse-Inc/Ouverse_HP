@@ -146,7 +146,8 @@
      "publisher": "中小企業基盤整備機構 J-Net21",
      "url": "https://j-net21.smrj.go.jp/special/dx/20260918.html"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "care-2",
@@ -441,7 +442,8 @@
      "publisher": "厚生労働省（障害者総合福祉推進事業）",
      "url": "https://www.mhlw.go.jp/content/12200000/000654236.pdf"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "care-3",
@@ -585,7 +587,8 @@
      "publisher": "厚生労働省",
      "url": "https://www.mhlw.go.jp/content/12300000/sasazuenkasuga.pdf"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "care-4",
@@ -717,7 +720,8 @@
      "publisher": "ユニファ",
      "url": "https://lookmee.jp/case/detail_26.html"
     }
-   ]
+   ],
+   "stock": "carbon"
   },
   {
    "id": "care-5",
@@ -842,7 +846,8 @@
      "publisher": "ダイハツ工業",
      "url": "https://www.daihatsu.co.jp/rakupita/news/interview01.htm"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "care-6",
@@ -905,7 +910,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/199/4199172/"
     }
-   ]
+   ],
+   "stock": "slip"
   }
  ]
 }

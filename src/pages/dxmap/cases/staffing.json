@@ -141,7 +141,8 @@
      "publisher": "Lステップ",
      "url": "https://linestep.jp/?p=69394"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "staffing-2",
@@ -303,7 +304,8 @@
      "publisher": "マッチングッド",
      "url": "https://www.matchingood.co.jp/case/jobcom/"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "staffing-3",
@@ -603,7 +605,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/072/4072160/"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "staffing-4",
@@ -678,7 +681,8 @@
      "publisher": "コラボス",
      "url": "https://collabos-service.jp/case/%e6%a0%aa%e5%bc%8f%e4%bc%9a%e7%a4%be%e3%82%b8%e3%82%a7%e3%82%a4%e3%82%b7%e3%83%bc%e3%82%b7%e3%83%bc/"
     }
-   ]
+   ],
+   "stock": "slip"
   },
   {
    "id": "staffing-5",
@@ -883,7 +887,8 @@
      "publisher": "マッチングッド",
      "url": "https://www.matchingood.co.jp/case/primary-assist/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "staffing-6",
@@ -1060,7 +1065,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/072/4072160/"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

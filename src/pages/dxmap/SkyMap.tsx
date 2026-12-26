@@ -8,9 +8,12 @@ import { ConsultLink } from './ConsultLink';
 import { JOB_KINDS, nextJob, type Job, type Progress } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from './data';
 import { JobRail, type RailHandle } from './JobRail';
+import type { Route } from './paper/flight';
+import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
-import { prefetchIndustry, useMapState, type View } from './useMapState';
+import { prefetchIndustry, useMapState, type ScreenView, type View } from './useMapState';
+import type { Opening } from './paper/Duo';
 
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
@@ -18,6 +21,8 @@ const NOTICE_MS = 6000;
 const JOB_SIDE = ['left', 'below', 'below', 'below', 'right', 'left', 'below', 'right', 'right', 'under', 'under', 'under', 'under', 'above', 'above', 'above', 'under'];
 /** 3D の読み込みがこの時間進まなければ、一覧の版に切り替える */
 const GIVE_UP_MS = 15000;
+/** 紙が球から飛んでくる窓の幅。これより狭いと、盤が球を隠す */
+const FLY_FROM = 1200;
 
 const ICONS = {
   soundOff: 'M2.5 7v4h2.8L9 14.2V3.8L5.3 7zM12 6.6l4 4.8M16 6.6l-4 4.8',
@@ -110,12 +115,16 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
 
   const { at } = view;
   /* 盤に出す中身。閉じる動きの間は残し、次の業務へ替えるときは、前の中身が消えてから（onFaded）入れ替える */
-  const [page, setPage] = useState({ view: at === 'screen' ? view : null, open: at === 'screen' });
+  const [page, setPage] = useState<{ view: ScreenView | null; open: boolean; /** 紙が飛んでくる道 */ route: Route }>({ view: at === 'screen' ? view : null, open: at === 'screen', route: 'map' });
   const fading = at === 'screen' && loaded && page.open && page.view?.content === view.content && page.view.job !== view.job;
-  if (at === 'screen' ? page.view !== view && !fading : page.open) setPage({ view: at === 'screen' ? view : page.view, open: at === 'screen' });
-  const turnPage = () => { if (view.at === 'screen') setPage({ view, open: true }); };
+  if (at === 'screen' ? page.view !== view && !fading : page.open) setPage({ view: at === 'screen' ? view : page.view, open: at === 'screen', route: 'map' });
+  const turnPage = () => { if (view.at === 'screen') setPage({ view, open: true, route: 'rail' }); };
   /* 盤の中身は細切れに描く（見え始めるのは開いて 160ms 後）。業務を替えるときは、前の中身が消えている間にすぐ入れ替える */
   const late = useDeferredValue(page), shown = late.open && page.open ? page : late;
+  /** 紙は、押した業務の球から飛ぶ。前の業務から届いたとき・履歴から戻ったとき・盤が幅いっぱいの窓では、画面から見せる */
+  const opening: Opening = shown.view && !shown.view.from && !shown.view.start && innerWidth >= FLY_FROM
+    ? { by: 'fly', route: shown.route, ball: () => { const b = engine.current?.jobBall(shown.view!.job), o = stageRef.current!.getBoundingClientRect(); return b ? { x: b.x + o.left, y: b.y + o.top, r: b.r } : null; } }
+    : { by: 'screen' };
   /* 押した手ごたえと「この後」の印は、左の並びの球に付ける */
   const shownView = shown.view, coming = shownView ? nextJob(shownView.content.jobs, shownView.content.jobs[shownView.job].screens[shownView.screen]) : -1;
   const onProgress = useCallback((now: Progress, delay: number, pressed: boolean) => {
@@ -126,6 +135,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   /** 触れた業種の業務の一覧と模型を、押す前に用意しておく */
   const prepare = useCallback((i: number) => { prefetchIndustry(i)?.then(({ jobs }) => engine.current?.prepare(i, modelsOf(jobs)), () => { /* 押したときにもう一度読む */ }); }, []);
   useEffect(() => { if (at === 'sky' && active >= 0) prepare(active); }, [at, active, prepare]);
+  // 触れた業務の、紙と手書きの書体を読んでおく
+  useEffect(() => { const info = at !== 'sky' && jobs?.[active]?.screens[0]; if (info) void readAhead(info); }, [at, jobs, active]);
+  useReadAhead(jobs);
   // 業務の札が画面からはみ出すときは、内側へ寄せる
   useLayoutEffect(() => {
     const tip = at === 'industry' && active >= 0 ? jobLabels.current[active]?.querySelector<HTMLElement>('.dxm-tip') : null;
@@ -280,7 +292,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       </div>
 
       <section className="dxm-panel" ref={panelRef} tabIndex={-1} aria-label={jobs && job >= 0 ? `${jobs[job].name}の画面の例` : undefined}>
-        {shownView && <shownView.content.Panel job={shownView.content.jobs[shownView.job]} screen={shownView.screen} visit={shownView.visit} from={shownView.from} start={shownView.start} onScreen={pickScreen} onProgress={onProgress} onNext={goNext} onClose={back} />}
+        {shownView && <shownView.content.Panel job={shownView.content.jobs[shownView.job]} screen={shownView.screen} visit={shownView.visit} from={shownView.from} start={shownView.start} opening={opening} onScreen={pickScreen} onProgress={onProgress} onNext={goNext} onClose={back} />}
       </section>
       <JobRail handle={rail} nav={sideRef} jobs={named} current={at === 'screen' ? view.job : page.view?.job ?? 0} open={at === 'screen'} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
 

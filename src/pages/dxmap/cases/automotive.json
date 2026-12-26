@@ -123,7 +123,8 @@
      "publisher": "LINEヤフー for Business",
      "url": "https://www.lycbiz.com/jp/case-study/line-official-account/fantasista/"
     }
-   ]
+   ],
+   "stock": "memo"
   },
   {
    "id": "automotive-2",
@@ -285,7 +286,8 @@
      "publisher": "ブロードリーフ",
      "url": "https://www.broadleaf.co.jp/products/showcase/carpod/as-shonan.html"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "automotive-3",
@@ -616,7 +618,8 @@
      "publisher": "レスポンス",
      "url": "https://response.jp/article/2026/12/14/420169.html"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "automotive-4",
@@ -739,7 +742,8 @@
      "publisher": "国土交通省",
      "url": "https://www.mlit.go.jp/jidosha/content/001473357.pdf"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "automotive-5",
@@ -939,7 +943,8 @@
      "publisher": "TKC",
      "url": "https://tkc.jp/fx4/case/201911_01"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "automotive-6",
@@ -1106,7 +1111,8 @@
      "publisher": "ブロードリーフ",
      "url": "https://www.broadleaf.co.jp/products/showcase/carpod/as-shonan.html"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

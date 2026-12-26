@@ -197,7 +197,8 @@
      "publisher": "北九州市",
      "url": "https://ssl.city.kitakyushu.lg.jp/files/001160289.pdf"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "media-2",
@@ -473,7 +474,8 @@
      "publisher": "ユーザックシステム株式会社",
      "url": "https://www.usknet.com/uploads/20181219tokiwa.pdf"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "media-3",
@@ -572,7 +574,8 @@
      "publisher": "Google News Initiative",
      "url": "https://newsinitiative.withgoogle.com/ja-jp/resources/stories/improving-news-editing-efficiency-with-original-generative-ai-minsuke/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "media-4",
@@ -697,7 +700,8 @@
      "publisher": "Impress Watch",
      "url": "https://www.watch.impress.co.jp/docs/news/1146608.html"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "media-5",
@@ -898,7 +902,8 @@
      "publisher": "宣伝会議 AdverTimes.",
      "url": "https://www.advertimes.com/20210609/article351085/"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "media-6",
@@ -1063,7 +1068,8 @@
      "publisher": "富士フイルムグローバルグラフィックシステムズ",
      "url": "https://fujifilm.jp/business/printing/jobwf/xmf/pack/pdf/case15.pdf"
     }
-   ]
+   ],
+   "stock": "note"
   }
  ]
 }

@@ -174,12 +174,15 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 | 業種ごとの業務と画面のデータ | `src/pages/dxmap/cases/<業種 id>.json`（業種共通は `common.json`）。型は `cases/types.ts` と `result/types.ts` |
 | 画面の例と、押した結果（相手のスマホ・書類・画面の中の変化） | `src/pages/dxmap/result/`（ひな形 13 種類は `kinds/`、動きは `motion.ts`） |
 | 建設の専用の 6 画面と、費用・期間の目安 | `src/pages/dxmap/built.ts`、`src/pages/dxmap/result/built/` |
+| いまの紙（画面が置き換える、紙・ホワイトボード・台帳）と、紙から画面へ替えるつまみ | `src/pages/dxmap/paper/`（書く場所は `read.ts` が画面から測る。ひな形ごとの書き方は `kinds.tsx`、球から飛ぶ動きは `flight.ts`）。素材は `src/assets/dxmap/paper/`、手書きの書体は `fonts/hand/` |
 | 3D モデル | `design-proposals/_tools/dxmap-models/`（Blender の台本。`bake.mjs` で圧縮した `*.glbz` を `src/assets/dxmap/` に置く） |
 
 - 最初の表示: 題字・業種の一覧・入口の絵は、ビルドのときに `/dx-map` の HTML に書き込みます（`src/pages/dxmap/shell.tsx` を `scripts/prerender-meta.mjs` が読む）。3D が描けたら、絵の上に重ねて切り替えます。球の位置・モデル・光を変えたら、`dxmap-poster.mjs` で絵を撮り直します。
 - WebGL が使えない・3D の読み込みが 15 秒進まない・途中で失われたとき: 一覧の版（`ListMap.tsx`）に切り替えます。
 - 書体: 使う字だけを切り出して `src/assets/dxmap/fonts/` に置いています。文を足したり変えたりしたら、`node scripts/dxmap-fonts.mjs --make` を流します（足りない字があると、この道具が教えます）。
 - 画面のデータを差し替えるとき: `node design-proposals/_tools/dxmap-cases.mjs <JSON のフォルダ> <検査の台本>`。取り込むのは画面に出す項目だけで、調べたときの記録は入れません。地の絵・印・書類の様式など、見せ方を決める欄は `dxmap-marks.mjs` が初期値を足します（合わないときは JSON を直します）。
+- 画面のデータの検査: `npm run build` の始めに `scripts/dxmap-data.mjs` が全部の業種を調べ、欄が欠けたり名前が違ったりすると、そこで止めます。画面の側には、欠けたときの分岐を置きません。
+- 紙の種類は、画面ごとの `stock`（ホワイトボードは `wb`、台帳は `note` など。一覧は `paper/stock.ts`）で決めます。
 - 模型の首振りと目盛りの輪の回転は、「自動の動きは 5 秒以内」の例外です。代わりに、右上に動きを止めるボタンを置いています。
 - three.js は、ほかのページと別に組みます（`vite.config.ts`）。共用にすると、マップで使う部品の分だけ、ほかのページの JS が重くなるためです。
 - 画面のデータはすべて架空です。簡単な画面には費用も「開発実績あり」も付けず、参考にした公開事例の公開元と資料の名前だけを出します。取り組んだ会社の名前と効果の数字は書きません。
@@ -208,6 +211,7 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 | `shot.mjs` | `node design-proposals/_tools/shot.mjs <url> <出力フォルダ>` | ページ全体（1440px と 390px）。高いページでは 3D が欠けることがある。そのときは `frames-metal.mjs` で見る |
 | `dxmap-check.mjs` | `node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810]` | `/dx-map` の文字の重なり・切れ・大きさ、押せる高さ、fps、何も無い画面が出ないこと。`sky:` は入口の、`jobs:` は 24 業種すべての業務の置き方だけを速く測る。問題があれば終了コード 1 |
 | `dxmap-results.mjs` | `node design-proposals/_tools/dxmap-results.mjs <url> <出力フォルダ> [layout:1440x810 contrast:1440x810 pace:1440x810 keys] [--only=業種名の一部]` | `/dx-map` の全部の画面の例を開き、押す前・押した後・返事・書類・元に戻すまでの文字の切れ・重なり・明るさの比・読めるまでの時間・キーボードの操作。問題があれば終了コード 1 |
+| `dxmap-paper.mjs` | `node design-proposals/_tools/dxmap-paper.mjs <url> <出力フォルダ> [layout:1440x810 contrast:1440x810 keys pace] [--only=業種名の一部]` | `/dx-map` の全部のいまの紙の、字の切れ・重なり・明るさの比、つまみの操作、飛ぶ間のコマ落ち。問題があれば終了コード 1（`dxmap-results.mjs` と共通の部分は `dxmap-tour.mjs`） |
 | `dxmap-poster.mjs` | `node design-proposals/_tools/dxmap-poster.mjs <開発サーバーの /dx-map の URL>` | 3D が描けるまで敷く入口の絵 |
 | `gif-metal.mjs` | `node design-proposals/_tools/gif-metal.mjs <url> <出力gif> [幅] [高さ]` | 動きの GIF |
 

@@ -189,7 +189,8 @@
      "publisher": "ITトレンド",
      "url": "https://it-trend.jp/design_drawings_management/17515/case_studies/33"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "manufacturing-2",
@@ -472,7 +473,8 @@
      "publisher": "中小機構 J-Net21",
      "url": "https://j-net21.smrj.go.jp/special/dx/20241118.html"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "manufacturing-3",
@@ -582,7 +584,8 @@
      "publisher": "愛知県",
      "url": "https://www.pref.aichi.jp/uploaded/attachment/570733.pdf"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "manufacturing-4",
@@ -676,7 +679,8 @@
      "publisher": "日本政策金融公庫総合研究所",
      "url": "https://www.jfc.go.jp/n/findings/pdf/soukenrepo_24_06_21.pdf"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "manufacturing-5",
@@ -905,7 +909,8 @@
      "publisher": "中小機構 よろず支援拠点",
      "url": "https://yorozu.smrj.go.jp/support/toyama_kakaku_22/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "manufacturing-6",
@@ -1058,7 +1063,8 @@
      "publisher": "中小機構 よろず支援拠点",
      "url": "https://yorozu.smrj.go.jp/support/shizuoka_towa-kanbutsu/"
     }
-   ]
+   ],
+   "stock": "note"
   }
  ]
 }

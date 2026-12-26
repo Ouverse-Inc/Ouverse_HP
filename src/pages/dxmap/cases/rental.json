@@ -300,7 +300,8 @@
      "publisher": "船井総合研究所",
      "url": "https://kuruma-biz.funaisoken.co.jp/blogs/column/column-21069"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "rental-2",
@@ -428,7 +429,8 @@
      "publisher": "IT Leaders（インプレス）",
      "url": "https://it.impress.co.jp/articles/-/24007"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "rental-3",
@@ -560,7 +562,8 @@
      "publisher": "ハイテックシステムズ",
      "url": "https://hitecsys.co.jp/casestudies"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "rental-4",
@@ -688,7 +691,8 @@
      "publisher": "SORABITO（PR TIMES）",
      "url": "https://prtimes.com/main/html/rd/p/000000177.000015533.html"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "rental-5",
@@ -872,7 +876,8 @@
      "publisher": "データ・マックス",
      "url": "https://data-max.co.jp/article/73655"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "rental-6",
@@ -1035,7 +1040,8 @@
      "publisher": "サイボウズ",
      "url": "https://kintone-sol.cybozu.co.jp/cases/daiwa.html"
     }
-   ]
+   ],
+   "stock": "map"
   }
  ]
 }

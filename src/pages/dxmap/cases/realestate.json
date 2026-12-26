@@ -126,7 +126,8 @@
      "publisher": "Facilo（製品を売る会社の導入事例）",
      "url": "https://www.facilo.jp/case/hellohome/"
     }
-   ]
+   ],
+   "stock": "memo"
   },
   {
    "id": "realestate-2",
@@ -426,7 +427,8 @@
      "publisher": "株式会社明和不動産",
      "url": "https://www.meiwa.jp/information/article/08773210/"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "realestate-3",
@@ -614,7 +616,8 @@
      "publisher": "キマルーム（製品を売る会社の導入事例）",
      "url": "https://service.kimaroom.co.jp/case/skycourt-pm"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "realestate-4",
@@ -742,7 +745,8 @@
      "publisher": "ITmedia ビジネスオンライン",
      "url": "https://www.itmedia.co.jp/business/articles/2502/12/news005.html"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "realestate-5",
@@ -918,7 +922,8 @@
      "publisher": "GMO賃貸DX（製品を売る会社の導入事例）",
      "url": "https://chintaidx.com/media/202611_saiwahousing/"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "realestate-6",
@@ -1051,7 +1056,8 @@
      "publisher": "Facilo（製品を売る会社の導入事例）",
      "url": "https://www.facilo.jp/case/arcrest/"
     }
-   ]
+   ],
+   "stock": "file"
   }
  ]
 }

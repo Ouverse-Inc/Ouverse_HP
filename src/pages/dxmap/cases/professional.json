@@ -115,7 +115,8 @@
      "publisher": "サイボウズ",
      "url": "https://kintone-sol.cybozu.co.jp/cases/yamanotesyakaihokenroumushihojin.pdf"
     }
-   ]
+   ],
+   "stock": "memo"
   },
   {
    "id": "professional-2",
@@ -241,7 +242,8 @@
      "publisher": "LINE WORKS",
      "url": "https://line-works.com/paperon/case/chuo-mirai/"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "professional-3",
@@ -376,7 +378,8 @@
      "publisher": "グラフィソフト",
      "url": "https://graphisoft.com/content/uploads/sites/4/2023/12/株式会社ライフジャム一級建築士事務所.pdf"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "professional-4",
@@ -527,7 +530,8 @@
      "publisher": "サイボウズ",
      "url": "https://cybozu.co.jp/products/catalog/pdf/cybozu-zeirisi.pdf"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "professional-5",
@@ -694,7 +698,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/075/4075643/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "professional-6",
@@ -860,7 +865,8 @@
      "publisher": "新日本法規出版",
      "url": "https://www.sn-hoki.co.jp/example/example4616511/"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

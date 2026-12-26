@@ -223,7 +223,8 @@
      "publisher": "ナビッピドットコム",
      "url": "https://www.navi-p.com/reporta/case3/"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "recycling-2",
@@ -359,7 +360,8 @@
      "publisher": "CAMINOVA MARKETING",
      "url": "https://www.caminova-m.co.jp/case/0011.htm"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "recycling-3",
@@ -487,7 +489,8 @@
      "publisher": "北陸コンピュータ・サービス",
      "url": "https://www.hcs.co.jp/casestudy/237-industrial-waste-measurement-management-case/"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "recycling-4",
@@ -607,7 +610,8 @@
      "publisher": "Smart Attack",
      "url": "https://www.smartattack.jp/example/3747/"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "recycling-5",
@@ -812,7 +816,8 @@
      "publisher": "TKC",
      "url": "https://tkc.jp/fx4/case/202505_02"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "recycling-6",
@@ -1012,7 +1017,8 @@
      "publisher": "あさかわシステムズ",
      "url": "https://keiryo.jp/case/09.html"
     }
-   ]
+   ],
+   "stock": "note"
   }
  ]
 }

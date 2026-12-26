@@ -1,5 +1,5 @@
 # 使う字だけの woff2 を作る。dxmap-fonts.mjs --make が、字の一覧（JSON）を渡して呼ぶ。
-# 元の名前「Plex」は OFL の予約名で、切り出しは改変に当たるので、名前を OV Sans JP / OV Archivo に変える
+# 元の名前「Plex」は OFL の予約名で、切り出しは改変に当たるので、名前を OV Sans JP / OV Archivo / OV Hand に変える
 import json, os, sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -23,7 +23,9 @@ def save(font, text, features, family, style, name):
     print(f'{name}  {os.path.getsize(path) / 1024:.1f} KB  {len(set(text))} 字' + (f'  元の書体に無い字: {"".join(sorted(missing))}' if missing else ''))
 
 for f in plan['files']:
-    if f['weight'] is None:
+    if f.get('hand'):
+        save(TTFont(f'{src}/KleeOne-Regular.ttf'), f['text'], ['palt', 'ccmp'], 'OV Hand', 'Regular', f['name'])
+    elif f['weight'] is None:
         v = instancer.instantiateVariableFont(TTFont(f'{src}/Archivo.ttf'), {'wdth': (112, 112, 125), 'wght': (400, 400, 600)})
         save(v, f['text'], ['kern', 'tnum', 'lnum', 'ccmp'], 'OV Archivo', 'Regular', f['name'])
     else:

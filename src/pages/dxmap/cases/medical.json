@@ -364,7 +364,8 @@
      "publisher": "アイブリー（株式会社IVRy）",
      "url": "https://ivry.jp/case/hanadadental"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "medical-2",
@@ -470,7 +471,8 @@
      "publisher": "Ubie株式会社",
      "url": "https://intro.dr-ubie.com/cases/31"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "medical-3",
@@ -619,7 +621,8 @@
      "publisher": "MEDIXS（株式会社メドレー）",
      "url": "https://medixs.jp/case/seki-todakoen"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "medical-4",
@@ -766,7 +769,8 @@
      "publisher": "株式会社ゼスト",
      "url": "https://zest.jp/case/nana"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "medical-5",
@@ -912,7 +916,8 @@
      "publisher": "厚生労働省",
      "url": "https://www.mhlw.go.jp/content/000935033.pdf"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "medical-6",
@@ -1073,7 +1078,8 @@
      "publisher": "DENTIS（株式会社メドレー）",
      "url": "https://www.dentis-cloud.com/blog/melmo_ambassador2025-2"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

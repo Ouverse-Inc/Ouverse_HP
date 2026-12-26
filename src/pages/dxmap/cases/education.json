@@ -368,7 +368,8 @@
      "publisher": "Comiru",
      "url": "https://comiru.co/case/example7/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "education-2",
@@ -468,7 +469,8 @@
      "publisher": "文部科学省",
      "url": "https://www.mext.go.jp/content/20230322-mxt_zaimu01-000028353_3.pdf"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "education-3",
@@ -561,7 +563,8 @@
      "publisher": "hacomono",
      "url": "https://hacomono.jp/cases/sae"
     }
-   ]
+   ],
+   "stock": "memo"
   },
   {
    "id": "education-4",
@@ -685,7 +688,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/101/4101077/"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "education-5",
@@ -761,7 +765,7 @@
     "stateCol": 4,
     "marks": [
      "ng",
-     "wait",
+     "ng",
      "plan",
      "ok",
      "ok"
@@ -818,7 +822,7 @@
      "stateCol": 4,
      "marks": [
       "ok",
-      "wait",
+      "ng",
       "plan",
       "ok",
       "ok"
@@ -855,7 +859,8 @@
      "publisher": "hacomono",
      "url": "https://hacomono.jp/cases/sanacheer"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "education-6",
@@ -1019,7 +1024,8 @@
      "publisher": "hacomono",
      "url": "https://hacomono.jp/cases/seed"
     }
-   ]
+   ],
+   "stock": "carbon"
   }
  ]
 }
