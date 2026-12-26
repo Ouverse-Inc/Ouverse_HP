@@ -18,7 +18,7 @@ page.on('pageerror', (e) => console.error('ERR', e.message));
 await page.goto(`${base}/design-proposals/_tools/dxmap-models/view.html`);
 await page.waitForFunction(() => 'sheet' in window);
 for (const id of ids) {
-  await page.evaluate((i) => window.sheet(i, true), id);
+  await page.evaluate((i) => window.sheet(i), id);
   await page.screenshot({ path: join(out, `${id}.png`) });
   console.log(join(out, `${id}.png`));
 }

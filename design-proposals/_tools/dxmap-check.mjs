@@ -59,6 +59,29 @@ function inspect(minFont) {
   return { smallest, problems };
 }
 
+/** 入口の球と名前の重なり。惑星がひとりでに行き来する両端と真ん中で測る（位置はエンジンが計算して返す） */
+function inspectSky() {
+  const stage = document.querySelector('.dxm-stage'), problems = [], box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r;
+  const fixed = [['題', '.dxm-head h1'], ['説明', '.dxm-head p'], ['一覧', '.dxm-rail'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
+  for (const sway of [-1, 0, 1]) {
+    const detail = { sway };
+    stage.dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
+    const name = (i) => `${String(i + 1).padStart(2, '0')}`, say = (t) => problems.push(`${t}（行き来 ${sway}）`);
+    detail.balls.forEach((a, i) => {
+      if (a.x - a.r < 0 || a.x + a.r > innerWidth || a.y - a.r < 0 || a.y + a.r > innerHeight) say(`球 ${name(i)} が画面の外`);
+      for (const [what, b] of fixed) if (gap(b, a) < 0) say(`球 ${name(i)} × ${what}`);
+      detail.balls.forEach((b, j) => { if (j > i && Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 0.93) say(`球 ${name(i)} × 球 ${name(j)}`); });
+      if (!a.label) return;
+      const l = a.label.box;
+      if (l[0] < 0 || l[1] < 0 || l[2] > innerWidth || l[3] > innerHeight) say(`名前 ${name(i)} が画面の外`);
+      detail.balls.forEach((b, j) => { if (gap(l, b) < (j === i ? 0 : 6)) say(`名前 ${name(i)} × 球 ${name(j)}`); });
+      for (const [what, b] of [...fixed, ...detail.balls.flatMap((b, j) => (j > i && b.label ? [[`名前 ${name(j)}`, b.label.box]] : []))]) if (l[0] < b[2] && l[2] > b[0] && l[1] < b[3] && l[3] > b[1]) say(`名前 ${name(i)} × ${what}`);
+    });
+  }
+  return problems;
+}
+
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = false;
 
@@ -93,12 +116,15 @@ async function desktop(size) {
   await page.waitForSelector('[data-ready]', { timeout: 30000 });
   await page.waitForTimeout(2200);
   note('入口', await page.evaluate(inspect, minFont)); await shot('1-sky');
+  const crowded = await page.evaluate(inspectSky);
+  if (crowded.length) failed = true;
+  log.push(`  入口の球と名前: ${crowded.length ? `✗ ${crowded.join(' / ')}` : 'OK（行き来の両端でも重なりなし）'}`);
   await page.locator('.dxm-rail button', { hasText: '建設・工事業' }).click();
   await page.waitForTimeout(450); await shot('2-wave');
   await page.waitForTimeout(1500); note("建設", await page.evaluate(inspect, minFont)); await shot('3-industry');
-  const opened = await emptiness(page, () => page.locator('.dxm-label', { hasText: SCREENS[0][0] }).click(), 0.3);
+  const opened = await emptiness(page, () => page.locator('.dxm-job', { hasText: SCREENS[0][0] }).click(), 0.3);
   for (const [n, [job, tab]] of SCREENS.entries()) {
-    if (n) await page.locator('.dxm-label', { hasText: job }).click();
+    if (n) await page.locator('.dxm-job', { hasText: job }).click();
     if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).click();
     await page.waitForTimeout(700);
     const name = tab ?? job;
@@ -173,7 +199,7 @@ async function modes() {
   const keys = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await keys.goto(url); await keys.waitForSelector('[data-ready]');
   const focused = () => keys.evaluate(() => document.activeElement?.textContent ?? '');
-  const tabTo = async (text) => { for (let i = 0; i < 60; i++) { if ((await focused()).startsWith(text)) return true; await keys.keyboard.press('Tab'); } return false; };
+  const tabTo = async (text) => { for (let i = 0; i < 60; i++) { if ((await focused()).includes(text)) return true; await keys.keyboard.press('Tab'); } return false; };
   const at = () => keys.locator('.dxm').getAttribute('data-view');
   expect('Tab で業種の一覧の「建設・工事業」に届く', await tabTo('建設・工事業'));
   await keys.keyboard.press('Enter'); await keys.waitForTimeout(1700);
@@ -185,7 +211,7 @@ async function modes() {
   await keys.keyboard.press('Escape'); await keys.waitForTimeout(1000);
   expect('Esc で業種に戻り、元の業務にフォーカスが返る', await at() === 'industry' && (await focused()).startsWith('施工管理'));
   await keys.keyboard.press('Escape'); await keys.waitForTimeout(300);
-  expect('Esc で全業種に戻り、一覧にフォーカスが返る', await at() === 'sky' && await focused() === '建設・工事業');
+  expect('Esc で全業種に戻り、一覧にフォーカスが返る', await at() === 'sky' && await (await focused()).endsWith('建設・工事業'));
   await keys.close();
 
   const html = await (await fetch(url.replace(/\/$/, ''))).text();

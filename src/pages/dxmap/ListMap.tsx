@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ConsultLink } from './ConsultLink';
-import { GROUPS, INDUSTRIES, JOBS, OPEN_INDUSTRY, PER_GROUP, canEnter } from './data';
+import { hasContent } from './content';
+import { GROUPS, INDUSTRIES, PER_GROUP } from './data';
 import { ScreenPanel } from './ScreenPanel';
 import { useMapState } from './useMapState';
 
@@ -18,9 +19,9 @@ export function ListMap() {
     return () => removeEventListener('keydown', onKey);
   }, [back]);
 
-  const row = (name: string, lit: boolean, what: 'industry' | 'job', open: (() => void) | null, sub?: string) => (
+  const row = (name: string, what: 'industry' | 'job', open: (() => void) | null, sub?: string) => (
     <li key={name}>
-      <button type="button" className="dxm-row" data-lit={lit || undefined} aria-expanded={open ? undefined : asked === name} onClick={open ?? (() => setAsked(asked === name ? null : name))}>
+      <button type="button" className="dxm-row" data-lit={open ? '' : undefined} aria-expanded={open ? undefined : asked === name} onClick={open ?? (() => setAsked(asked === name ? null : name))}>
         <span>{name}{sub && <small>{sub}</small>}</span>
         {open && <i aria-hidden="true">→</i>}
       </button>
@@ -33,23 +34,23 @@ export function ListMap() {
       {view.at === 'screen' ? (
         <>
           <button type="button" className="dxm-btn" onClick={back}>← 業務の一覧</button>
-          <ScreenPanel job={JOBS[view.job]} screen={view.screen} onScreen={pickScreen} />
+          <ScreenPanel job={view.content.jobs[view.job]} screen={view.screen} onScreen={pickScreen} />
         </>
       ) : view.at === 'industry' ? (
         <>
           <button type="button" className="dxm-btn" onClick={back}>← 全業種</button>
-          <h1>{INDUSTRIES.find((i) => i.id === OPEN_INDUSTRY)!.name}</h1>
-          <p>明るい業務を押すと、画面の例が開きます</p>
-          <ul>{JOBS.map((d, i) => row(d.name, d.screens.length > 0, 'job', d.screens.length ? () => pickJob(i) : null, d.sub))}</ul>
+          <h1>{INDUSTRIES[view.content.index].name}</h1>
+          <p>業務を選ぶと、画面の例が開きます</p>
+          <ul>{view.content.jobs.map((d, i) => row(d.name, 'job', d.screens.length ? () => pickJob(i) : null, d.sub))}</ul>
         </>
       ) : (
         <>
-          <h1>中小企業DXマップ</h1>
+          <h1>中小企業<i>DX</i>マップ</h1>
           <p>業種を選ぶと、業務ごとの画面の例が見られます</p>
           {GROUPS.map((g, k) => (
             <section key={g}>
               <h2>{g}</h2>
-              <ul>{INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => row(d.name, d.lit, 'industry', canEnter(d) ? () => pickIndustry(k * PER_GROUP + j) : null))}</ul>
+              <ul>{INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => row(d.name, 'industry', hasContent(d.id) ? () => pickIndustry(k * PER_GROUP + j) : null))}</ul>
             </section>
           ))}
         </>

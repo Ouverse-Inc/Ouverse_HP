@@ -12,8 +12,11 @@ export class Spring {
   /** at: この時刻（秒）になってから動き出す */
   to(target: number, at = 0) { this.queued = { target, at }; }
 
-  /** 押されたように、いったんへこませる */
-  knock(velocity = -6) { this.velocity = velocity; }
+  /** この値に固定する（手で動かしている間） */
+  hold(value: number) { this.value = this.target = value; this.velocity = 0; this.queued = null; }
+
+  /** はじく。今の動きに勢いを足す */
+  kick(velocity: number) { this.velocity += velocity; }
 
   /** calm:「視差効果を減らす」の端末。途中の動きを見せず、行き先へ移す */
   step(dt: number, now: number, calm: boolean) {
