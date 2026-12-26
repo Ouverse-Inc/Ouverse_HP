@@ -230,7 +230,7 @@ export function Pocket({ map }: { map: MapHandle }) {
               {wide && <button type="button" className="pk-shut" aria-label="閉じる" onClick={back}><Icon is="shut" /></button>}
             </header>
             <Well.Provider value={wellOf(form)}>
-              <shownView.content.Panel job={shownView.content.jobs[shownView.job]} screen={shownView.screen} visit={shownView.visit} from={shownView.from} start={shownView.start} opening={{ by: list || shownView.from || shownView.start ? 'screen' : 'paper' }} lead onScreen={pickScreen} onProgress={mark} onNext={goNext}
+              <shownView.content.Panel job={shownView.content.jobs[shownView.job]} screen={shownView.screen} visit={shownView.visit} from={shownView.from} start={shownView.start} opening={{ by: list || shownView.from || shownView.start ? 'screen' : 'turn' }} lead onScreen={pickScreen} onProgress={mark} onNext={goNext}
                 taken={chosen.includes(info.address)} onTake={() => take(info)} kin={list?.at === 'same' ? 0 : kin?.count} onKin={() => { if (kin) showList({ at: 'same', kind: kin.kind }); }} />
             </Well.Provider>
             {beside && <nav className="pk-beside" aria-label="前後の業務">{beside.map((i, k) => (i < 0 ? <span key={k} /> : <button key={k} type="button" onClick={() => pickJob(i)}>{!k && <Icon is="back" />}<span><small>{k ? '次の業務' : '前の業務'}</small>{paneLook.names[i]}</span>{!!k && <Icon is="next" />}</button>))}</nav>}

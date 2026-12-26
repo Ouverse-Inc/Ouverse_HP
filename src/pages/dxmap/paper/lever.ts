@@ -4,7 +4,7 @@ import { calm } from '../result/motion';
 
 export type Side = 'paper' | 'screen';
 export interface LeverParts { duo: HTMLElement; /** 画面の窓と、その中身 */ screen: HTMLElement; screenIn: HTMLElement; /** 紙の窓と、その中身 */ paper: HTMLElement; paperIn: HTMLElement; lever: HTMLElement; knob: HTMLButtonElement }
-export interface Lever { put(p: number): void; /** ms は端から端までの時間 */ go(to: number, ms?: number, done?: () => void): void; size(): void; halt(): void; readonly p: number }
+export interface Lever { put(p: number): void; /** ms は端から端までの時間。wait: 動き出すまで待つ時間 */ go(to: number, ms?: number, done?: () => void, wait?: number): void; size(): void; halt(): void; readonly p: number }
 
 /** 手を押す・「今｜これから」を押す / 離した後に近い側へ寄る */
 const SLIDE = 620, SETTLE = 420, LEAST = 160;
@@ -76,15 +76,16 @@ export function makeLever({ duo, screen, screenIn, paper, paperIn, lever, knob }
     else if (p >= 1 && goal < 1 && !sheet.ready()) ask({ to: goal, ms: CATCH });
     else if (!chasing) put(goal);
   }
-  function go(to: number, ms = SLIDE, done?: () => void) {
+  function go(to: number, ms = SLIDE, done?: () => void, wait = 0) {
     halt();
     if (p >= 1 && to < 1 && !sheet.ready()) { ask({ to, ms, done }); return; }
     goal = to;
     if (calm() || Math.abs(to - p) < 0.001) { put(to); done?.(); return; }
     chasing = !!(drag ?? wipe?.on);
-    const from = p, time = Math.max(LEAST, ms * Math.abs(to - from)), start = performance.now();
+    const from = p, time = Math.max(LEAST, ms * Math.abs(to - from)), start = performance.now() + wait;
     const step = (t: number) => {
-      const k = Math.min(1, Math.max(0, (t - start) / time)), e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
+      if (t < start) { raf = requestAnimationFrame(step); return; }
+      const k = Math.min(1, (t - start) / time), e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
       put(from + (goal - from) * e);
       if (k < 1) { raf = requestAnimationFrame(step); return; }
       chasing = false;
@@ -139,6 +140,7 @@ export function makeLever({ duo, screen, screenIn, paper, paperIn, lever, knob }
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { wipe = null; return; }
       if (Math.abs(dx) < 10) return;
       wipe.on = true;
+      wipe.p = p; // 指を置いた後に、つまみが自分で動いていることがある
       halt();
       duo.setPointerCapture(e.pointerId);
     }

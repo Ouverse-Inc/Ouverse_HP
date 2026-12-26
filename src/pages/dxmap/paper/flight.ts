@@ -10,6 +10,11 @@ const TIME = { map: { land: 0.83, line: 0.73, end: 1.23 }, rail: { land: 0.42, l
 export type Route = keyof typeof TIME;
 /** 2 回目から速くする倍率 */
 const AGAIN = 0.7, SEEN = 'dxm-flown';
+/** 1 秒を何 ms にするか */
+const pace = () => 1000 * (first('sessionStorage', SEEN) ? 1 : AGAIN);
+/** 紙が飛ばない版（スマホ・タブレット・低い窓）で、紙を見せておく秒。つまみは、球から飛んできたときと同じ速さで動く */
+const LOOK = 0.9;
+export function turnTime() { const k = pace(); return { look: LOOK * k, line: (TIME.map.end - TIME.map.line) * k }; }
 const EASE = bezier(0.5, 0, 0.12, 1), mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 interface Pose { x: number; y: number; s: number; rx: number; ry: number; rz: number; /** 浮いている高さ 0〜1 */ z: number }
@@ -31,7 +36,7 @@ function matrix({ x, y, s, rx, ry, rz }: Pose, far: number) {
 export interface Flight { end(): void; /** 主ボタンが押せる所まで来た */ readonly ready: boolean }
 /** line: 金の線を ms かけて走らせる / done: 着いた（途中でやめたときも） */
 export function fly(route: Route, from: Ball, { paper, shade, gloss, plain, line, done }: { paper: HTMLElement; shade: HTMLElement; gloss: HTMLElement; plain: HTMLElement; line(ms: number): void; done(): void }): Flight {
-  const box = paper.getBoundingClientRect(), w = box.width, time = TIME[route], k = 1000 * (first('sessionStorage', SEEN) ? 1 : AGAIN), steps = 36, lift = w * (route === 'map' ? 0.13 : 0.06), start = performance.now(), all: Animation[] = [];
+  const box = paper.getBoundingClientRect(), w = box.width, time = TIME[route], k = pace(), steps = 36, lift = w * (route === 'map' ? 0.13 : 0.06), start = performance.now(), all: Animation[] = [];
   const at: Pose = { x: from.x - box.x - w / 2, y: from.y - box.y - box.height / 2, s: Math.max(0.03, (from.r * 1.15) / w), rx: 8, ry: -16, rz: 4, z: 0 };
   const poses = Array.from({ length: steps + 1 }, (_, i) => pose(at, EASE(i / steps), lift));
   const run = (el: HTMLElement, frames: Keyframe[]) => all.push(el.animate(frames, { duration: time.land * k, fill: 'both', easing: 'linear' }));

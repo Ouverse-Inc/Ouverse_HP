@@ -6,7 +6,7 @@ import { WAVES, cut, type Uniforms } from './field';
 import { GLOW, type Metals } from './metals';
 import { SPACE } from './palette';
 import { ORBITS, RAIL, STRETCH } from './placement';
-import { clamp, smooth } from './time';
+import { clamp } from './time';
 
 const TICKS = 180;
 
@@ -32,27 +32,25 @@ function dialMaterial(base: THREE.Material, glow: string, radius: number, rail: 
 }
 
 /** 峰: 中心の x, 奥行きの番号, 幅, 高さ, 奥行きの幅。左の題字の後ろには山を置かない */
-const PEAKS = [[1.2, 11, 5, 1.46, 11.5], [8.7, 12, 4.4, 1.42, 11], [-4.6, 17, 4.4, 0.5, 9]] as const;
-const RIDGES = 22, POINTS = 720;
+const PEAKS = [[5.4, 9, 4.4, 1.75, 11], [1.3, 14, 3.4, 1.2, 10], [10.2, 14, 4.2, 1.35, 11], [14.2, 7, 4, 1.15, 9], [-3.2, 17, 3.4, 0.6, 8]] as const;
+const RIDGES = 22, POINTS = 620;
 /** HP の主役の山並みを、地平に線で引く。線の下を空の色で塗り、手前の山で奥の山を隠す */
 function buildMountains(u: Uniforms) {
-  /** 角の鋭い山形 */
-  const fold = (x: number) => 1 - Math.abs((((x % 2) + 2) % 2) - 1);
-  const rough = (x: number, z: number) => {
-    let h = 0, a = 1, f = 0.62, w = 1;
-    for (let o = 0; o < 5; o++) { const q = fold(x * f + z * f * 0.42 + o * 1.37 + 0.35 * Math.sin(z * f * 1.3 + o)), r = q * q * w; h += r * a; w = Math.min(1, 0.35 + r * 1.1); a *= 0.52; f *= 1.93; }
-    return h / 1.75;
+  const ridge = (x: number, z: number) => {
+    let h = 0, a = 1, f = 0.5;
+    for (let o = 0; o < 4; o++) { h += a * (1 - Math.abs(Math.sin(x * f + z * 0.5 * f + o * 1.7) + Math.sin(x * f * 0.57 - z * 0.4 * f + o * 2.3)) / 2); a *= 0.5; f *= 2.07; }
+    return h / 1.9;
   };
   const fill: number[] = [], fillIndex: number[] = [], line: number[] = [], bright: number[] = [], lineIndex: number[] = [];
   for (let k = RIDGES - 1; k >= 0; k--) {
-    const z = -10.4 - k * 0.24;
+    const z = -10.4 - k * 0.19;
     for (let i = 0; i <= POINTS; i++) {
       const x = (i / POINTS - 0.5) * 46, at = line.length / 3;
       let e = 0;
-      for (const [c, q, w, h, d] of PEAKS) e = Math.max(e, h * Math.max(0, 1 - Math.hypot((x - c) / w, (k - q) / d)) ** 1.05);
-      const y = e * (0.28 + 0.95 * rough(x, z)) * smooth(0, 7, k);
+      for (const [c, q, w, h, d] of PEAKS) e = Math.max(e, h * Math.max(0, 1 - Math.hypot((x - c) / w, (k - q) / d)) ** 1.15);
+      const y = e * (0.5 + 0.55 * ridge(x, z));
       line.push(x, y, z + 0.02);
-      bright.push(smooth(0, 0.34, y) * smooth(0, 8, k + 1) * (1 - k / 44) * 0.7);
+      bright.push(Math.min(1, y * 1.6) * (1 - k / 50) * 0.6);
       fill.push(x, y, z, x, -0.8, z);
       if (i < POINTS) { lineIndex.push(at, at + 1); fillIndex.push(at * 2, at * 2 + 1, at * 2 + 2, at * 2 + 1, at * 2 + 3, at * 2 + 2); }
     }
@@ -62,10 +60,9 @@ function buildMountains(u: Uniforms) {
   const dim = { value: 1 };
   const lines = new THREE.LineSegments(geometry(line, lineIndex).setAttribute('aBright', new THREE.Float32BufferAttribute(bright, 1)), new THREE.ShaderMaterial({
     uniforms: { ...u, uDim: dim }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'attribute float aBright; varying float k, x; void main() { k = aBright; vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.); x = c.x / c.w * .5 + .5; gl_Position = c; }',
-    // 右上のボタンの後ろ（右端から 280u）では消す
-    fragmentShader: `varying float k, x; uniform float uFc, uS, uDim; uniform vec2 uCss; uniform sampler2D uM;
-      void main() { float a = k * uDim * smoothstep(280., 350., (1. - x) * uCss.x / uS) * texture2D(uM, gl_FragCoord.xy * uFc / uCss).b; gl_FragColor = vec4(vec3(.238, .407, .855) * a * .82, 1.); }`,
+    vertexShader: 'attribute float aBright; varying float k; void main() { k = aBright; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying float k; uniform float uFc, uDim; uniform vec2 uCss; uniform sampler2D uM;
+      void main() { float a = k * uDim * texture2D(uM, gl_FragCoord.xy * uFc / uCss).b; gl_FragColor = vec4(vec3(.238, .407, .855) * a, 1.); }`,
   }));
   lines.frustumCulled = hills.frustumCulled = false;
   return { group: new THREE.Group().add(hills, lines), dim };

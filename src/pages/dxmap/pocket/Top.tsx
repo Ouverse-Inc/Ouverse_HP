@@ -3,7 +3,7 @@ import type { Sky } from '../../../three/dxmap/pocket/sky';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from '../data';
 import { prefetchIndustry } from '../useMapState';
 import { swallow } from './moves';
-import { Ball, Icon } from './parts';
+import { Ball, Icon, Name } from './parts';
 import { wrap } from './useSky';
 
 const N = INDUSTRIES.length, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -106,7 +106,7 @@ const Rows = memo(function Rows({ shown, latest }: { shown: number; latest: Muta
       <h3>{g}</h3>
       <ul>{INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
         const i = k * PER_GROUP + j;
-        return <li key={d.id}><button type="button" className="pk-orb" data-i={i} aria-current={i === shown || undefined} onPointerDown={() => { prefetchIndustry(i)?.catch(() => { /* 押したときにもう一度読む */ }); }} onClick={() => latest.current.onEnter(i)}><Ball industry={i} /><span><b>{numberOf(i)}</b>{d.name}</span></button></li>;
+        return <li key={d.id}><button type="button" className="pk-orb" data-i={i} aria-current={i === shown || undefined} onPointerDown={() => { prefetchIndustry(i)?.catch(() => { /* 押したときにもう一度読む */ }); }} onClick={() => latest.current.onEnter(i)}><Ball industry={i} /><span><b>{numberOf(i)}</b><span><Name>{d.name}</Name></span></span></button></li>;
       })}</ul>
     </section>
   ));
