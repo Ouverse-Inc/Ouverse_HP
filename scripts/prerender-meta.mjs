@@ -38,7 +38,7 @@ async function addShell(html, entry) {
     return `/assets/${found[0]}`;
   }, parts = (chunk) => [`<link rel="stylesheet" crossorigin href="${one(chunk, '.css')}" />`, `<link rel="modulepreload" crossorigin href="${one(chunk, '.js')}" />`];
   // 使う方だけを読むために、窓を見てから書き込む（media を付けた <link> は、使わない方も読まれる）
-  const pick = `<script>document.write(${either.test}?${[either.yes, either.no].map((e) => JSON.stringify([...e.head, ...parts(e.chunk)].join(''))).join(':')})</script>`;
+  const pick = `<script>document.write(${either.test}?${[either.yes, either.no].map((e) => JSON.stringify(parts(e).join(''))).join(':')})</script>`;
   // ほかのページの書体は、最初の描画を待たせずに読む（このページでは使わないが、ほかのページへ移ったときに要る）
   const fonts = /<link (href="https:\/\/fonts\.googleapis\.com[^"]*") rel="stylesheet" \/>/;
   if (!fonts.test(html) || !html.includes('<div id="root"></div>')) throw new Error('index.html の形が変わっています');

@@ -32,7 +32,7 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
       <li key={d.name}>
         <button type="button" className="pk-row" data-job-at={i} data-off={(lit && !lit.includes(i)) || undefined} aria-current={current === i || undefined} onClick={(e) => onOpen(i, undefined, e.currentTarget.firstElementChild!)}>
           <Ball kind={d.screens[0]?.model ?? 'sheet'} />
-          <span className="pk-row__text"><b key={text} data-mine={text !== d.name || undefined}>{text}</b>{!small && (d.pain || d.sub) && <small>{flow(d.pain || d.sub)}</small>}</span>
+          <span className="pk-row__text"><b key={text} data-mine={text !== d.name || undefined}>{flow(text)}</b>{!small && (d.pain || d.sub) && <small>{flow(d.pain || d.sub)}</small>}</span>
           {!small && <Icon is="next" className="pk-ico pk-next" />}
         </button>
       </li>
@@ -50,7 +50,7 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
         {ask && (
           <button type="button" className="pk-ask" onClick={(e) => onOpen(jobAt(jobs, ask.job), ask.screen, e.currentTarget)}>
             <span><Phrases parts={ask.text} /></span>
-            <b>{flow(ask.go ?? `${screenOf(ask.screen).info!.title}を見る`)}<Icon is="next" /></b>
+            <b><span>{flow(ask.go ?? `${screenOf(ask.screen).info!.title}を見る`)}</span><Icon is="next" /></b>
           </button>
         )}
       </header>
@@ -62,7 +62,7 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
         {look.style && (
           <div className="pk-path" key={look.style.name} role="status">
             <ol>{look.style.path.map((p, i) => <li key={p}>{i > 0 && <Icon is="next" />}{p}</li>)}</ol>
-            {first?.info && <button type="button" className="pk-link" onClick={(e) => onOpen(first.job, first.info!.id, e.currentTarget)}>{flow(`${first.info.title}を見る`)}<Icon is="next" /></button>}
+            {first?.info && <button type="button" className="pk-link" onClick={(e) => onOpen(first.job, first.info!.id, e.currentTarget)}><span>{flow(`${first.info.title}を見る`)}</span><Icon is="next" /></button>}
           </div>
         )}
         <h2>仕事の流れ</h2>
@@ -80,7 +80,7 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
               return (
                 <li key={slot} data-unit={slot === 'unit' || undefined}>
                   {k > 0 && <Icon is={k < 3 ? 'down' : 'up'} />}
-                  <button type="button" onClick={(e) => onOpen(i, undefined, e.currentTarget)}><small>{ROLE[slot]}</small><b>{text}</b>{!called.startsWith(ROLE[slot]) && <span>{called}</span>}<Icon is="next" /></button>
+                  <button type="button" onClick={(e) => onOpen(i, undefined, e.currentTarget)}><small>{ROLE[slot]}</small><b>{flow(text)}</b>{!called.startsWith(ROLE[slot]) && <span>{flow(called)}</span>}<Icon is="next" /></button>
                 </li>
               );
             })}

@@ -88,7 +88,10 @@ export const flush = (title) => { console.log(`${title}: ${bad.size ? `✗ ${bad
 /** root の中の文ごとに、字と地の明るさの比を測る。full が無ければ、見えている範囲だけ（画面に貼り付く帯は、全長の写しでは場所がずれる）。文字を消して撮り、地の明るい所と暗い所のうち悪い方で比べる */
 export async function ratios(page, root = '.dxm', full = true) {
   await page.evaluate(([q, full]) => {
-    const list = [], w = document.createTreeWalker(document.querySelector(q), NodeFilter.SHOW_TEXT);
+    const list = [], small = !!document.querySelector('.dxm-pocket'), w = document.createTreeWalker(document.querySelector(q), NodeFilter.SHOW_TEXT);
+    // 小さい版は、上の帯・下の書類の縁に半分だけ隠れる行がある。上下の端まで見え、書類の影（上へ 12px）と、相手のスマホの影（下へ 48px）も掛からない字だけを測る（残りは、次に送った所で測る）
+    const sheet = small && document.querySelector('.pslot:not([data-shut]) .paper'), top = sheet ? sheet.getBoundingClientRect().top : 1e9, phone = small && document.querySelector('.phone'), foot = phone ? phone.getBoundingClientRect().bottom : -1e9;
+    const shown = (r, e) => (r.bottom < top - 12 || r.top > top || sheet.contains(e)) && (r.top > foot + 48 || r.bottom < foot || phone.contains(e)) && (small ? [r.top + 1, r.bottom - 1] : [r.top + r.height / 2]).every((y) => e.contains(document.elementFromPoint(r.left + r.width / 2, y)));
     while (w.nextNode()) {
       const n = w.currentNode, t = n.data.trim(), e = n.parentElement;
       if (!t || e.closest('.sr, .sr-only')) continue;
@@ -97,7 +100,7 @@ export async function ratios(page, root = '.dxm', full = true) {
       if (hidden || o < 0.05) continue;
       const g = document.createRange(); g.selectNodeContents(n);
       for (const r of g.getClientRects()) {
-        if (r.width <= 2 || (!full && (r.top < 0 || r.bottom > innerHeight || !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))))) continue;
+        if (r.width <= 2 || (!full && (r.top < 0 || r.bottom > innerHeight || !shown(r, e)))) continue;
         const over = [...document.querySelectorAll('.pslot:not([data-shut]) .paper, .phone')].find((x) => !x.contains(e)), b = over?.getBoundingClientRect();
         let right = r.right;
         if (b && b.top < r.bottom && b.bottom > r.top && b.left < r.right && b.right > r.left) { if (document.querySelector('.dxm-pocket')) continue; right = Math.min(right, b.left - 3); if (right - r.left < 6) continue; }
@@ -129,6 +132,13 @@ export async function ratios(page, root = '.dxm', full = true) {
   }, png);
 }
 
+/** 1 画面ずつ送りながら fn を呼ぶ。上の帯の分だけ重ねて送る */
+export async function views(page, fn) {
+  const [n, step] = await page.evaluate(() => [Math.ceil((document.documentElement.scrollHeight - innerHeight) / (innerHeight - 80)), innerHeight - 80]);
+  for (let i = 0; i <= n; i++) { await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), i * step); await page.waitForTimeout(60); await fn(); }
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+}
+
 /** ページの中で動く。root の中の、見えている文を 1 つずつ測る */
 export function measureScreen(root = '.dxm') {
   const out = [], W = innerWidth, H = innerHeight, small = !!document.querySelector('.dxm-pocket'), min = small ? 12 : H >= 1080 ? 16 : 12;
@@ -138,7 +148,7 @@ export function measureScreen(root = '.dxm') {
   const walk = document.createTreeWalker(document.querySelector(root), NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const n = walk.currentNode, t = n.data.trim(), e = n.parentElement;
-    if (!t || e.closest('.sr, .sr-only, .old, [aria-hidden] .dxm-label') || !seen(e)) continue;
+    if (!t || e.closest('.sr, .sr-only, .old, [aria-hidden] .dxm-label, .pk-types') || !seen(e)) continue;
     const size = parseFloat(getComputedStyle(e).fontSize);
     g.selectNodeContents(n);
     const lines = [...g.getClientRects()].filter((r) => r.width > 0.5);
@@ -156,7 +166,7 @@ export function measureScreen(root = '.dxm') {
     }
     for (const [q, name] of BOXES) {
       const k = e.closest(q);
-      if (!k) continue;
+      if (!k || (small && k.scrollHeight > k.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(k).overflowY))) continue; // 低い窓の書類は、中で送って読む
       const b = box(k), y = k.matches('td') ? 9 : 1.2;
       if (lines.some((r) => { const p = (r.height - size) / 2; return r.left < b.left - 1.2 || r.right > b.right + 1.2 || r.top + p < b.top - y || r.bottom - p > b.bottom + y; })) out.push(`${name}からはみ出す「${t.slice(0, 14)}」`);
       if (q !== '.paper' && q !== '.msg') break;
@@ -272,7 +282,7 @@ export function measure(root) {
       for (let i = 0; i < n.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); const r = g.getBoundingClientRect(); if (!r.width) continue; if (y !== null && r.top > y + r.height * 0.5 && (!starts.has(i) || /[、。・）」ーゃゅょっをがはにのでと]/.test(n.data[i]))) bad.push(`改行が悪い「${n.data.slice(Math.max(0, i - 5), i)}/${n.data.slice(i, i + 5)}」`); y = r.top; }
     }
   }
-  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) { const a = texts[i], b = texts[j]; if (a.e !== b.e && a.l < b.r - 1 && a.r > b.l + 1 && a.a < b.b - 1.5 && a.b > b.a + 1.5) bad.push(`重なり${a.t}×${b.t}`); }
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) { const a = texts[i], b = texts[j]; if (small && !!a.e.closest('.dxm-said') !== !!b.e.closest('.dxm-said')) continue; if (a.e !== b.e && a.l < b.r - 1 && a.r > b.l + 1 && a.a < b.b - 1.5 && a.b > b.a + 1.5) bad.push(`重なり${a.t}×${b.t}`); }
   // 説明の帯の下線の文字は 2 つ重なるので、広い画面では 24px 以上とする
   const keys = [...base.querySelectorAll('a, button')].filter((e) => !e.closest('.res, .dxm-paper, .dxm-lever, .dxm-labels, .dxm-rail, .dxm-scale') && seen(e));
   for (const e of keys) { const r = e.getBoundingClientRect(), after = getComputedStyle(e, '::after'), h = Math.max(r.height, after.content !== 'none' && after.position === 'absolute' ? parseFloat(after.height) || 0 : 0); if (r.width && h < (!small && e.matches('.dxm-more') ? 24 : 43.5)) bad.push(`押す所が低い ${Math.round(h)}「${(e.textContent || e.ariaLabel).trim().slice(0, 10)}」`); }

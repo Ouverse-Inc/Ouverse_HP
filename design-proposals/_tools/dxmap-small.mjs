@@ -9,14 +9,12 @@
 // 問題があれば終了コード 1。画面の例の中身は dxmap-results.mjs と dxmap-paper.mjs、探す・うちもこれは dxmap-find.mjs が測る
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { READY, asked, browser, fail, flush, isBad, measure, only, open, out, ratios, report, tapOn, url } from './dxmap-tour.mjs';
+import { READY, asked, browser, fail, flush, isBad, measure, only, open, out, ratios, report, tapOn, url, views } from './dxmap-tour.mjs';
 
 const SIZES = ['390x844', '360x640', '320x568', '768x1024', '1180x820', '1366x625', '844x390'];
 const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'flat', 'first', 'fps'];
 mkdirSync(out, { recursive: true });
 const wait = (page, ms) => page.waitForTimeout(ms), at = (page) => page.locator('main.dxm').getAttribute('data-view');
-/** 送る形なら、その箱を。無ければページを、上から 1 画面ずつ */
-const views = async (page, fn) => { const n = await page.evaluate(() => Math.ceil((document.documentElement.scrollHeight - innerHeight) / (innerHeight - 80))); for (let i = 0; i <= n; i++) { await page.evaluate((y) => scrollTo(0, y), i * (await page.evaluate(() => innerHeight - 80))); await wait(page, 60); await fn(); } await page.evaluate(() => scrollTo(0, 0)); };
 
 /** 入口と、24 業種を 4 つのページで回る。fn(page, 名前, ファイル名) */
 async function stages(size, fn, types) {
@@ -173,14 +171,14 @@ async function first() {
     const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), cdp = await page.context().newCDPSession(page); let bytes = 0;
     await cdp.send('Network.enable'); cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200000, uploadThroughput: 93750 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    await page.addInitScript(() => { window.seen = { lcp: 0, shift: 0, fcp: 0 }; new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.seen.lcp = e.startTime; window.seen.what = `${e.element?.className ?? ''} ${(e.url || '').split('/').pop()}`; } }).observe({ type: 'largest-contentful-paint', buffered: true }); new PerformanceObserver((l) => { for (const e of l.getEntries()) window.seen.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.seen.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); });
+    await page.addInitScript(() => { window.seen = { lcp: 0, shift: 0, fcp: 0 }; new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.seen.lcp = e.startTime; window.seen.what = `${e.element?.className ?? ''} ${(e.url || '').split('/').pop()}`; } }).observe({ type: 'largest-contentful-paint', buffered: true }); new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.seen.shift += e.value; (window.seen.from ??= []).push(`${Math.round(e.startTime)}:${e.value.toFixed(2)}:${e.sources.map((x) => x.node?.className ?? x.node?.nodeName).join('+')}`); } }).observe({ type: 'layout-shift', buffered: true }); new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.seen.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); });
     await page.goto(url, { waitUntil: 'commit' });
     // 手前の球の絵が届いて描けるまで
     await page.waitForFunction(() => { const e = document.querySelector('.pk-near'), u = e && getComputedStyle(e).backgroundImage.match(/url\("(.*?)"\)/)?.[1], r = u && performance.getEntriesByName(new URL(u, location).href)[0]; return r?.responseEnd > 0 && (window.pic ??= Math.max(r.responseEnd, window.seen.fcp)); }, null, { timeout: 30000 });
     await page.waitForSelector(READY(true), { timeout: 30000, state: 'attached' }); const ready = await page.evaluate(() => performance.now()), before = bytes;
     await page.screenshot({ path: join(out, `first-${size}.png`) });
     await page.waitForSelector('main[data-live]', { timeout: 60000 }); const live = await page.evaluate(() => performance.now()), s = await page.evaluate(() => ({ ...window.seen, pic: window.pic }));
-    ok(`${size}: 最初の字 ${Math.round(s.fcp)}ms・最初の絵 ${Math.round(s.pic)}ms・押せる ${Math.round(ready)}ms（ここまで ${Math.round(before / 1000)}KB）・3D ${Math.round(live)}ms（${Math.round(bytes / 1000)}KB）・ずれ ${s.shift.toFixed(3)}・LCP ${Math.round(s.lcp)}ms ${s.what}`, s.pic <= limit && s.shift < 0.02);
+    ok(`${size}: 最初の字 ${Math.round(s.fcp)}ms・最初の絵 ${Math.round(s.pic)}ms・押せる ${Math.round(ready)}ms（ここまで ${Math.round(before / 1000)}KB）・3D ${Math.round(live)}ms（${Math.round(bytes / 1000)}KB）・ずれ ${s.shift.toFixed(3)}・LCP ${Math.round(s.lcp)}ms ${s.what}${s.from ? ` ずれの元 ${s.from.join(' / ')}` : ''}`, s.pic <= limit && s.shift < 0.02);
     await page.close();
   }
   end();

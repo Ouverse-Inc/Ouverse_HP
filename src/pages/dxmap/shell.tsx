@@ -16,16 +16,20 @@ import { useMapState } from './useMapState';
 
 const Orrery = () => <SkyMap map={useMapState(() => false)} onUnavailable={() => {}} />, Palm = () => <Pocket map={useMapState(() => true)} />;
 const draw = (Page: () => JSX.Element) => renderToStaticMarkup(<MotionProvider><StaticRouter location="/dx-map"><Page /></StaticRouter></MotionProvider>);
-const image = (href: string) => `<link rel="preload" as="image" type="image/webp" href="${href}" fetchpriority="high" />`;
+/** 絵は media で読み分ける。スクリプトから書き込んだ preload は、Chrome が別の物とみなして 2 回読む */
+const image = (href: string, media: string) => `<link rel="preload" as="image" type="image/webp" href="${href}" media="${media}" fetchpriority="high" />`;
 /** 惑星儀の版を出す端末か。hasWebGL は、使えないと分かったときに html へ no-webgl を付ける */
 const wide = `matchMedia('${ORRERY}').matches&&!document.documentElement.classList.contains('no-webgl')`;
 
 /** どちらの版でも読む部品 */
 export const chunk = 'DxMapPage';
-export const head = [archivo, medium, regular].map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`);
-/** 版ごとの部品と絵。窓の大きさを見て、使う方だけを読む */
-export const either = { test: wide, yes: { chunk: 'SkyMap', head: [image(poster)] }, no: { chunk: 'Pocket', head: [image(plate), image(heroOf(FIRST))] } };
+export const head = [
+  image(poster, ORRERY), ...[plate, heroOf(FIRST)].map((f) => image(f, `not all and ${ORRERY}`)),
+  ...[archivo, medium, regular].map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`),
+];
+/** 版ごとの部品。窓の大きさを見て、使う方だけを読む */
+export const either = { test: wide, yes: 'SkyMap', no: 'Pocket' };
 
-/** 使わない方と、A4 の 1 枚（?sheet）を消す。業種の住所や履歴から着いた人には、入口の字を見せない */
-const choose = `{const s=document.getElementById('${SHELL_ID}'),w=${wide},p=s.lastElementChild;if(new URLSearchParams(location.search).has('sheet'))s.remove();else if(w)p.remove();else{s.firstElementChild.remove();const m=p.firstElementChild;m.dataset.form=(${formOf.toString()})(innerWidth,innerHeight);if(location.hash||history.state?.dxm?.depth)m.dataset.wait=''}}`;
-export const body = `<div id="${SHELL_ID}"><div>${draw(Orrery)}</div><div>${draw(Palm)}</div></div><script>${choose}</script>`;
+/** 使わない方と、A4 の 1 枚（?sheet）を消し、使う方を見せる。業種の住所や履歴から着いた人には、入口の字を見せない */
+const choose = `{const s=document.getElementById('${SHELL_ID}'),w=${wide},p=s.lastElementChild,o=s.firstElementChild;o.hidden=p.hidden=false;if(new URLSearchParams(location.search).has('sheet'))s.remove();else if(w)p.remove();else{o.remove();const m=p.firstElementChild;m.dataset.form=(${formOf.toString()})(innerWidth,innerHeight);if(location.hash||history.state?.dxm?.depth)m.dataset.wait=''}}`;
+export const body = `<div id="${SHELL_ID}"><div hidden>${draw(Orrery)}</div><div hidden>${draw(Palm)}</div></div><script>${choose}</script>`;

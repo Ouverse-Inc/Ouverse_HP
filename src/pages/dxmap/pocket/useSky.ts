@@ -64,9 +64,9 @@ export function useSky({ root, stage, canvas, form, calm, inside, seen, at, onMo
         set('--rx', `${end[0]}px`);
         set('--rt', `${end[1]}px`);
       } else {
-        const b = spot('.pk-spot[data-in]'), y = s.top + b.foot + b.R * 0.06;
+        const b = spot('.pk-spot[data-in]'), y = b.foot + b.R * 0.06;
         set('--tee', `${y}px`);
-        set('--teeo', `${y - (form === 'flat' ? 62 : jobs.getBoundingClientRect().top + 36)}px`);
+        set('--teeo', `${y - (form === 'flat' ? 62 : jobs.getBoundingClientRect().top - s.top + 36)}px`);
       }
     }
     if (!sky.current) return;
@@ -77,7 +77,7 @@ export function useSky({ root, stage, canvas, form, calm, inside, seen, at, onMo
   /** 見えている間だけ描く */
   const show = useCallback(() => {
     const { form, inside, seen } = now.current;
-    sky.current?.show(seen && !document.hidden && ((inside && form === 'flat') || form === 'wide' || scrollY < innerHeight * 0.92));
+    sky.current?.show(seen && !document.hidden && ((inside && form === 'flat') || scrollY < innerHeight * 0.92));
   }, []);
   useEffect(() => {
     addEventListener('scroll', show, { passive: true });

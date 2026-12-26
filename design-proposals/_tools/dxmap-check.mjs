@@ -1,4 +1,4 @@
-// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810 …]
+// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 modes sky:1440x810 jobs:1440x810 …]
 // sky:<大きさ> は入口の、jobs:<大きさ> は 24 業種すべての業務の、置き方だけを速く測る。画面の例（押す前・押した後）は dxmap-results.mjs で測る
 // 測るもの: 文字の重なり・切れ・最小の大きさ・押せる高さ・fps・横はみ出し・エラー・開閉の途中に何も無い画面が無いか。
 // 問題があれば終了コード 1。画面の写しを出力フォルダに残す。
@@ -14,7 +14,7 @@ const { chromium } = createRequire(import.meta.url)(found);
 const sharp = createRequire(import.meta.url)('sharp');
 
 const [url, out, ...only] = process.argv.slice(2);
-const sizes = only.length ? only : ['1280x720', '1440x900', '1920x1080', 'mobile', 'modes'];
+const sizes = only.length ? only : ['1280x720', '1440x900', '1920x1080', 'modes'];
 mkdirSync(out, { recursive: true });
 const SCREENS = [['営業・受注'], ['施工管理'], ['施工管理', '日報・写真'], ['工事原価管理'], ['支払'], ['請求・入金']];
 
@@ -245,40 +245,13 @@ async function jobsOnly(size) {
   return `業務 ${size}（24 業種）: ${problems.length ? `✗ ${[...new Set(problems)].join(' / ')}` : 'OK'}（最小の文字 ${r.smallest.toFixed(1)}px）`;
 }
 
-async function mobile() {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const page = await ctx.newPage(), log = [], asked = [];
-  const note = (where, r) => { if (r.problems.length) failed = true; log.push(`  ${where}: ${r.problems.length ? '✗ ' + [...new Set(r.problems)].join(' / ') : 'OK'}（最小 ${r.smallest.toFixed(1)}px）`); };
-  page.on('request', (r) => { if (/\.glbz|engine/.test(r.url())) asked.push(r.url()); });
-  page.on('pageerror', (e) => { failed = true; log.push(`  エラー ${e.message}`); });
-  await page.goto(url);
-  await page.waitForSelector('.dxm-list');
-  note('一覧', await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, 'mobile-1.png'), fullPage: true });
-  await page.locator('.dxm-row', { hasText: '建設・工事業' }).tap();
-  note('建設', await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, 'mobile-2.png'), fullPage: true });
-  for (const [n, [job, tab]] of SCREENS.entries()) {
-    await page.locator('.dxm-row', { hasText: job }).tap();
-    if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).tap();
-    // スマホは、いまの紙から見せる
-    await page.locator('.dxm-swap button').nth(1).tap(); await page.waitForSelector('.dxm-lever[data-end="r"]', { state: 'attached' });
-    note(tab ?? job, await page.evaluate(inspect, 12));
-    await use(page); await page.screenshot({ path: join(out, `mobile-3-${n + 1}.png`), fullPage: true });
-    const shut = page.locator('.phone .px'); // 知らせの帯は、戻るボタンの上に重なって下りる
-    if (await shut.count()) { await shut.tap(); await page.waitForTimeout(400); }
-    await page.locator('.dxm-btn', { hasText: '業務の一覧' }).tap();
-  }
-  if (asked.length) { failed = true; log.push(`  ✗ 3D を読んでいる: ${asked.length} 件`); }
-  await ctx.close();
-  return `390px\n${log.join('\n')}`;
-}
-
 /** WebGL なし・「視差効果を減らす」・キーボードだけ・直接開いたときの head */
 async function modes() {
   const log = [], expect = (what, ok) => { if (!ok) failed = true; log.push(`  ${ok ? 'OK' : '✗'} ${what}`); };
   const plain = await chromium.launch({ channel: 'chrome', args: ['--disable-webgl', '--disable-3d-apis'] });
   const flat = await plain.newPage({ viewport: { width: 1440, height: 900 } });
   await flat.goto(url);
-  expect('WebGL なしでは一覧の版になる', await flat.waitForSelector('.dxm-list', { timeout: 5000 }).then(() => true, () => false));
+  expect('WebGL なしでは、惑星儀を絵で見せる版になる', await flat.waitForSelector('.dxm-pocket:not([data-live]) .pk-orb:not(#dxm-shell *)', { timeout: 5000 }).then(() => true, () => false));
   await flat.screenshot({ path: join(out, 'no-webgl.png') });
   await plain.close();
 
@@ -315,13 +288,11 @@ async function modes() {
   return `いろいろな端末\n${log.join('\n')}`;
 }
 
-// fps を正しく測るため、画面サイズごとに順に流す（同時に描くと GPU を取り合う）。スマホは 3D が無いので並行でよい
+// fps を正しく測るため、画面サイズごとに順に流す（同時に描くと GPU を取り合う）。スマホ・タブレットの版は dxmap-small.mjs
 const results = [];
-const phone = sizes.includes('mobile') ? mobile().catch((e) => { failed = true; return `390px\n  ✗ ${e.message.slice(0, 400)}`; }) : null;
 for (const s of sizes.filter((x) => /^\d+x/.test(x))) results.push(await desktop(s).catch((e) => { failed = true; return `${s}\n  ✗ ${e.message.slice(0, 400)}`; }));
 results.push(...await Promise.all(sizes.filter((x) => x.startsWith('sky:')).map((x) => skyOnly(x.slice(4)).catch((e) => { failed = true; return `入口 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
 results.push(...await Promise.all(sizes.filter((x) => x.startsWith('jobs:')).map((x) => jobsOnly(x.slice(5)).catch((e) => { failed = true; return `業務 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
-if (phone) results.push(await phone);
 if (sizes.includes('modes')) results.push(await modes().catch((e) => { failed = true; return `いろいろな端末\n  ✗ ${e.message.slice(0, 400)}`; }));
 console.log(results.join('\n'));
 await browser.close();

@@ -6,7 +6,7 @@
 // 問題があれば終了コード 1。幅 1240px 未満か高さ 700px 未満は、スマホ・タブレットの版で開く
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { INDUSTRY, JOB, asked, browser, fail, flush, isBad, measureScreen, named, open, out, ratios, report, show, tapOn, tour } from './dxmap-tour.mjs';
+import { INDUSTRY, JOB, asked, browser, fail, flush, isBad, isSmall, measureScreen, named, open, out, ratios, report, show, tapOn, tour, views } from './dxmap-tour.mjs';
 
 const runs = asked.length ? asked : ['layout:1440x810', 'layout:1280x720', 'layout:1920x1080', 'layout:390x844', 'contrast:1440x810', 'pace:1440x810', 'keys'];
 mkdirSync(out, { recursive: true });
@@ -56,16 +56,19 @@ async function layout(size) {
 }
 
 async function contrast(size) {
+  // スマホ・タブレットの版は、押すと結果まで送られ、書類が窓の下に貼り付く。止まるのを待ち、実際に送りながら、見えている字だけを測る
+  const small = isSmall(size), calm = small ? 700 : 260;
   let low = 99, count = 0;
   const n = await tour(size, true, async (page, name) => {
     const look = async (state) => {
-      const list = await ratios(page);
+      const list = [];
+      if (small) await views(page, async () => list.push(...await ratios(page, '.dxm', false))); else list.push(...await ratios(page));
       count += list.length;
       for (const [t, r] of list) { low = Math.min(low, r); if (r < 4.5) report(`${name} ${state}`, [`${r.toFixed(2)}「${t}」`]); }
     };
     await look('押す前');
-    await press(page); await rest(page, 260); await look('押した直後');
-    if (await page.locator('.res .phone .go').count()) { await page.evaluate(() => document.querySelector('.phone .go').click()); await rest(page, 260); await look('返事'); }
+    await press(page); await rest(page, calm); await look('押した直後');
+    if (await page.locator('.res .phone .go').count()) { await page.evaluate(() => document.querySelector('.phone .go').click()); await rest(page, calm); await look('返事'); }
   });
   flush(`明るさの比 ${size}（${n} 画面・${count} か所・一番低い比 ${low.toFixed(2)}）`);
 }
@@ -140,7 +143,7 @@ async function keys() {
       await page.locator('.dxm-rail button', { hasText: '建設・工事業' }).click(); await wait(page, 1500);
       await page.locator('.dxm-job', { hasText: named('営業・受注') }).click(); await wait(page, 1300);
       await page.goBack(); await wait(page, 2200);
-      ok('別の業種の画面を開いていても、「戻る」で前の業種の結果に戻る', await title(page) === start && await page.locator('.dxm-name').textContent() === '農林水産業', await title(page));
+      ok('画面を開いて「戻る」と、その業種の段（履歴の順のほかは dxmap-back.mjs）', await page.locator('.dxm').getAttribute('data-view') === 'industry' && await page.locator('.dxm-name').textContent() === '建設・工事業', await title(page));
       await page.close();
     })(),
     (async () => {
@@ -170,14 +173,14 @@ async function keys() {
       const { page } = await open('390x844', false);
       await go(page, true, '農林水産業', '作業計画');
       await page.locator('.res .main').click(); await wait(page, 900);
-      const box = () => page.evaluate(() => document.querySelector('.msg')?.getBoundingClientRect().toJSON());
+      const box = () => page.evaluate(() => document.querySelector('.res .phone:has(.msg)')?.getBoundingClientRect().toJSON()), roof = 56;
       const b = await box();
-      ok('スマホ: 知らせが画面の上に出る', b.top >= 0 && b.top < 60 && b.right <= 390, JSON.stringify(b));
+      ok('スマホ: 知らせが、上の帯のすぐ下に出る', b.top >= roof && b.top < roof + 20 && b.right <= 390, JSON.stringify(b));
       ok('スマホ: 結果の文が知らせに隠れない', await page.evaluate(() => document.querySelector('.res .cur').getBoundingClientRect().top >= document.querySelector('.phone').getBoundingClientRect().bottom - 1 || document.querySelector('.res .cur').getBoundingClientRect().bottom <= 0));
       await page.locator('.phone .px').click(); await wait(page, 500);
       ok('スマホ: 知らせをしまえる', !(await box()));
       await page.locator('.res .main').click(); await wait(page, 400); await page.locator('.res .main').click(); await wait(page, 900);
-      ok('スマホ: しまった後にもう一度押すと、また届く', (await box())?.top < 60);
+      ok('スマホ: しまった後にもう一度押すと、また届く', (await box())?.top < roof + 20);
       await page.locator('.res .next').click(); await wait(page, 500);
       ok('スマホ: 次の業務へ移ると、上から見せる', await page.evaluate(() => scrollY) < 5);
       await page.close();
