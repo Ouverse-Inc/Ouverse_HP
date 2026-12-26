@@ -294,7 +294,7 @@ async function reach() {
       if (w.land === 'screen' && flew) wrong.push('飛ばないはずの紙が飛ぶ');
       // スマホ・タブレットの版は、いまの紙を見せてから画面に変わる
       if (await at(page) !== 100) wrong.push(`開いた後が ${await at(page)}`);
-      const knob = page.locator('.dxm-lever button'), k = await knob.boundingBox(), d = await page.locator('.dxm-duo').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
+      const knob = page.locator('.dxm-lever button'), k = await knob.boundingBox(), d = await page.locator('.dxm-duo').boundingBox(), x = Math.min(k.x + k.width / 2, width - 6), y = k.y + k.height / 2;
       if (move === '押す') await page.mouse.click(x, y);
       if (move === 'つかむ') { await page.mouse.move(x, y); await page.mouse.down(); for (const to of [0.8, 0.6, 0.4, 0.3]) { await page.mouse.move(d.x + d.width * to, y, { steps: 3 }); await wait(page, 60); } await page.mouse.up(); }
       if (move === '矢印') { await knob.focus(); await page.keyboard.press('ArrowLeft'); }

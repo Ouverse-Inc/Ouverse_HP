@@ -151,7 +151,7 @@
   .dxm-lever { top: -6px; bottom: -6px; }
   .dxm-lever button { position: sticky; top: calc(50vh - 42px); margin: 120px 0 0 -24px; transform: none; }
   .dxm-lever[data-end='l'] :is(svg, button:hover svg) { transform: translateX(-10px); }
-  .dxm-lever[data-end='r'] :is(svg, button:hover svg) { transform: translateX(10px); }
+  .dxm-lever[data-end='r'] :is(svg, button:hover svg) { transform: translateX(6px); } /* 画面の右端から 8px 見せる。中身の余白 14px には届かない */
   .dxm-tabs button { flex: 1; padding: 0 8px; }
   .dxm-facts { display: block; height: auto; padding: 22px 4px 0; }
   .dxm-facts section { padding-bottom: 14px; }
