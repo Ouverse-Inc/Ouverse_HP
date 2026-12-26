@@ -25,7 +25,7 @@ const NOTICE_MS = 6000;
 /** 業務の名前を出す側（src/three/dxmap/placement.ts の jobPlace と同じ）。under は、名前は球の上、札は球の下 */
 const JOB_SIDE = ['below', 'below', 'below', 'below', 'below', 'left', 'left', 'left', 'right', 'under', 'under', 'under', 'under', 'above', 'above', 'above', 'under'];
 /** 触れた札を出す所（industry/industry.css）。自分の名前と、ほかの業務の名前を隠さない所を、業務ごとに決めてある */
-const TIP_AT = ['below-end', 'side-up', 'over', 'side', 'below', 'over-end', 'left-end', 'over-end', 'right', 'under-start', 'under', 'under', 'under', 'above', 'above-start', 'above-start', 'under'];
+const TIP_AT = ['below-end', 'side-up', 'over', 'side', 'below', 'over-ball', 'left-end', 'over-end', 'right', 'under-start', 'under', 'under', 'under', 'above', 'above-start', 'above-start', 'under'];
 /** 3D の読み込みがこの時間進まなければ、一覧の版に切り替える */
 const GIVE_UP_MS = 15000;
 
@@ -202,8 +202,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     let cancelled = false, made: Engine | null = null;
     const snd = sound.current = createSound();
     const giveUp = () => { if (!cancelled) handlers.current.onUnavailable(); };
-    let timer = 0;
-    const wait = () => { clearTimeout(timer); timer = window.setTimeout(giveUp, GIVE_UP_MS); };
+    let timer = 0, started = false;
+    // 業種を早く選ぶと、模型がそろう前に始まる。その後に届いた模型で、見切りの時計を掛け直さない
+    const wait = () => { clearTimeout(timer); if (!started) timer = window.setTimeout(giveUp, GIVE_UP_MS); };
     wait();
     loadEngine().then(({ createEngine }) => {
       if (cancelled) return;
@@ -218,7 +219,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
         onAway: () => handlers.current.back(),
         onFaded: () => handlers.current.turnPage(),
         onProgress: wait,
-        onReady: () => { clearTimeout(timer); setReady(true); },
+        onReady: () => { started = true; clearTimeout(timer); setReady(true); },
         onLost: giveUp,
         onWave: snd.wave,
         onHush: snd.hush,

@@ -58,7 +58,7 @@
 
 /* ---- 業務の名前 ---- */
 /* 盤と球の光の上でも読めるように、影を 3 重にする */
-:is(.dxm-job, .dxm-cap) { text-shadow: 0 1px 3px rgba(4, 11, 24, .95), 0 0 calc(var(--u) * 7) rgba(4, 11, 24, .85), 0 0 calc(var(--u) * 12) rgba(4, 11, 24, .6); }
+:is(.dxm-job, .dxm-slot) { text-shadow: 0 1px 3px rgba(4, 11, 24, .95), 0 0 calc(var(--u) * 7) rgba(4, 11, 24, .85), 0 0 calc(var(--u) * 12) rgba(4, 11, 24, .6); }
 .dxm-job[data-at='left'] { text-align: right; }
 .dxm-job[data-at='right'] { text-align: left; }
 /* 流れには番号。画面の無い業務は薄くする */
@@ -68,7 +68,7 @@
 .dxm-job[data-lit]:is([data-kind='step'], [data-kind='cost']) { font: var(--t-step); font-feature-settings: "palt"; }
 .dxm-job[data-lit] > i { color: var(--gold); }
 /* 押せる範囲を、名前より少し広げる */
-:is(.dxm-job, .dxm-cap)::before { content: ""; position: absolute; inset: calc(var(--u) * -8) calc(var(--u) * -10); }
+:is(.dxm-job, .dxm-slot)::before { content: ""; position: absolute; inset: calc(var(--u) * -8) calc(var(--u) * -10); }
 /* 名前の下の困りごと。流れの 5 つと芯の 1 つだけに、いつも出す。左の名前は、この行も含めて球の中心にそろう */
 .dxm-pain { display: block; width: max-content; margin-top: calc(var(--u) * 3); color: #c9d6ea; font: 400 var(--t13)/1.4 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; transition: color .25s; }
 [data-at='left'] > .dxm-pain { max-width: 9.6em; margin-left: auto; white-space: normal; word-break: keep-all; text-wrap: balance; }
@@ -105,6 +105,8 @@
 [data-tip='side-up'] > .dxm-tip { bottom: calc(var(--u) * 15); }
 [data-tip='over'] > .dxm-tip { left: 50%; bottom: calc(100% + var(--u) * 172); transform: translateX(-50%); }
 [data-tip='over-end'] > .dxm-tip { right: calc(var(--u) * -8); bottom: calc(100% + var(--u) * 8); }
+/* 左の問いにかからないように、球の上へ寄せる */
+[data-tip='over-ball'] > .dxm-tip { right: calc(var(--u) * -56); bottom: calc(100% + var(--u) * 8); }
 [data-tip='below'] > .dxm-tip { left: 50%; top: calc(100% + var(--u) * 12); transform: translateX(-38%); }
 [data-tip='below-end'] > .dxm-tip { right: calc(var(--u) * 3); top: calc(100% + var(--u) * 12); }
 [data-tip='left-end'] > .dxm-tip { right: 0; top: calc(100% + var(--u) * 11); }
@@ -116,16 +118,16 @@
 [data-tip='above-start'] > .dxm-tip { left: calc(var(--u) * -20); bottom: calc(100% + var(--u) * 8); }
 
 /* お金の流れの説明。球のそばに出る */
-.dxm-cap { font: var(--t-name); font-feature-settings: "palt"; }
-.dxm-cap > * { display: block; }
-.dxm-cap > small { color: var(--gold); font: var(--t-label); letter-spacing: .05em; }
-.dxm-cap:is([data-slot='pay'], [data-slot='cost']) > small { color: var(--silver); }
-.dxm-cap[data-slot='unit'] > small { color: var(--sub); }
-.dxm-cap > b { color: #fff; font: var(--t-step); font-feature-settings: "palt"; }
-.dxm-cap[data-slot='unit'] > b { font: var(--t-pane); font-feature-settings: "palt"; }
-.dxm-cap > span { color: var(--sub); font: var(--t-desc); font-feature-settings: "palt"; }
-.dxm-label.dxm-cap[data-hot]::after { display: none; }
-.dxm-cap[data-hot] > b { text-decoration: underline 1.5px var(--gold); text-underline-offset: .25em; }
+.dxm-slot { font: var(--t-name); font-feature-settings: "palt"; }
+.dxm-slot > * { display: block; }
+.dxm-slot > small { color: var(--gold); font: var(--t-label); letter-spacing: .05em; }
+.dxm-slot:is([data-slot='pay'], [data-slot='cost']) > small { color: var(--silver); }
+.dxm-slot[data-slot='unit'] > small { color: var(--sub); }
+.dxm-slot > b { color: #fff; font: var(--t-step); font-feature-settings: "palt"; }
+.dxm-slot[data-slot='unit'] > b { font: var(--t-pane); font-feature-settings: "palt"; }
+.dxm-slot > span { color: var(--sub); font: var(--t-desc); font-feature-settings: "palt"; }
+.dxm-label.dxm-slot[data-hot]::after { display: none; }
+.dxm-slot[data-hot] > b { text-decoration: underline 1.5px var(--gold); text-underline-offset: .25em; }
 
 /* ---- 盤の下 ---- */
 /* 業態を選ぶ前は案内、選ぶと流れの言葉。光が進むのに合わせて左から灯り、最後に、最初に見る画面への入口が出る。札より後ろに置く */
