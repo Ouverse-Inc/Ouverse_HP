@@ -21,7 +21,7 @@ const SCREEN = ['id', 'job', 'title', 'kind', 'trouble', 'change', 'users', 'tou
 const OVERVIEW = ['purpose', 'styles', 'ask', 'measure', 'money', 'links', 'ai', 'also', 'terms'];
 const pick = (from, keys) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
 const ids = only.length ? only : readdirSync(from).filter((f) => /^[a-z]+\.json$/.test(f)).map((f) => f.slice(0, -5));
-/** ひな形のある型（src/pages/dxmap/mocks/MockScreen.tsx） */
+/** ひな形のある型（src/pages/dxmap/result/kinds） */
 const KINDS = ['board', 'match', 'capture', 'stock', 'inspect', 'forecast', 'map', 'ledger', 'talk', 'sheet', 'sensor', 'timeline', 'margin'];
 const NAMES = new Map(INDUSTRIES.map((d) => [d.id, d.name]));
 let bad = 0;
