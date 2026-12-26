@@ -35,8 +35,9 @@ type Action =
   | { type: 'screen'; index: number }
   /** 画面を開く。list: 開いた後も出しておく一覧 */
   | { type: 'open'; to: Target; list: List['at'] | null }
-  | { type: 'list'; list: List }
-  | { type: 'back' }
+  /** covered: 画面が一覧を隠すので、並べて出さない。一覧を見るときは画面を閉じる */
+  | { type: 'list'; list: List; covered: boolean }
+  | { type: 'back'; covered: boolean }
   | { type: 'sky' }
   | { type: 'hush' };
 
@@ -72,15 +73,16 @@ function reduce(s: MapState, a: Action): MapState {
       return show(s, a.to, list && a.list === list.at ? list : a.to.content.index < 0 ? { at: 'find', text: '' } : null);
     case 'list': {
       const next = a.list;
-      if (next.at === 'same') return list?.at === 'same' ? s : { ...at(s, { view, list: next, scene }), home: { view, list, scene } };
+      if (next.at === 'same') return list?.at === 'same' ? s : { ...at(s, a.covered ? { ...SKY, list: next } : { view, list: next, scene }), home: { view, list, scene } };
       // 言葉を打ち替える間と、「うちもこれ」を見る間は、開いている画面を残す
-      const keep = view.at === 'screen' && (next.at === 'mine' || list?.at === 'find');
+      const keep = !a.covered && view.at === 'screen' && (next.at === 'mine' || list?.at === 'find');
       return { ...at(s, keep ? { view, list: next, scene } : { ...SKY, list: next }), home: null };
     }
     case 'back': {
-      if (view.at !== 'screen') return list?.at === 'find' && list.text ? at(s, { ...SKY, list: { at: 'find', text: '' } }) : at(s, SKY);
-      if (!list) return at(s, { view: { at: 'industry', content: view.content }, list, scene: { content: view.content, job: -1 } });
       const { home } = s;
+      if (view.at !== 'screen' && !home) return list?.at === 'find' && list.text ? at(s, { ...SKY, list: { at: 'find', text: '' } }) : at(s, SKY);
+      if (view.at === 'screen' && !list) return at(s, { view: { at: 'industry', content: view.content }, list, scene: { content: view.content, job: -1 } });
+      if (view.at === 'screen' && a.covered) return { ...at(s, { ...SKY, list }), home };
       if (!home) return at(s, { ...SKY, list });
       return { ...at(s, home), home: null };
     }
@@ -97,7 +99,8 @@ const saved = () => (history.state as { dxm?: Saved } | null)?.dxm;
 const withPlace = (dxm: Saved) => ({ ...(history.state as object | null), dxm });
 const START: Progress = { step: 'before', open: true };
 
-export function useMapState() {
+/** covered: いま、画面の例が一覧を隠すか。いつも同じ関数を渡す */
+export function useMapState(covered: () => boolean) {
   const [state, dispatch] = useReducer(reduce, { ...SKY, home: null, notice: null, visits: 0 });
   /** 最後に選んだ業種か画面。読んでいる間に別のものを選んだら、後の方だけを開く */
   const wanted = useRef<number | string>('');
@@ -126,12 +129,12 @@ export function useMapState() {
         const { job, screen, from, step, open, list } = p, go = () => dispatch({ type: 'open', to: { content, job, screen, from, start: { step, open } }, list });
         const { view, list: now } = here.current;
         // 別の業種の画面を開いているときは、いったん閉じてから移る
-        if (view.at === 'screen' && view.content !== content && !now) { dispatch({ type: 'back' }); requestAnimationFrame(go); } else go();
+        if (view.at === 'screen' && view.content !== content && !now) { dispatch({ type: 'back', covered: covered() }); requestAnimationFrame(go); } else go();
       });
     };
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
-  }, [load]);
+  }, [load, covered]);
 
   return {
     ...state,
@@ -150,7 +153,7 @@ export function useMapState() {
         dispatch({ type: 'open', to: { content, ...spot }, list: list.at });
       });
     }, [load]),
-    showList: useCallback((list: List) => { wanted.current = ''; dispatch({ type: 'list', list }); }, []),
+    showList: useCallback((list: List) => { wanted.current = ''; dispatch({ type: 'list', list, covered: covered() }); }, [covered]),
     /** 画面の例の進み具合を覚える */
     mark: useCallback((now: Progress) => {
       progress.current = now;
@@ -168,7 +171,7 @@ export function useMapState() {
       history.pushState(withPlace({ industry, job, screen: 0, from: arrival, list: where, ...START }), '');
       dispatch({ type: 'open', to: { content, job, screen: 0, from: arrival }, list: where });
     }, []),
-    back: useCallback(() => { wanted.current = ''; dispatch({ type: 'back' }); }, []),
+    back: useCallback(() => { wanted.current = ''; dispatch({ type: 'back', covered: covered() }); }, [covered]),
     /** 入口へまっすぐ戻る */
     toSky: useCallback(() => { wanted.current = ''; dispatch({ type: 'sky' }); }, []),
     hush: useCallback(() => dispatch({ type: 'hush' }), []),

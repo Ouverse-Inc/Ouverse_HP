@@ -12,6 +12,7 @@ import { useFind } from './find/useFind';
 import { trip } from './go/trip';
 import { JobRail, type RailHandle } from './JobRail';
 import type { Route } from './paper/flight';
+import { covered } from './page';
 import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
@@ -25,8 +26,6 @@ const NOTICE_MS = 6000;
 const JOB_SIDE = ['left', 'below', 'below', 'below', 'right', 'left', 'below', 'right', 'right', 'under', 'under', 'under', 'under', 'above', 'above', 'above', 'under'];
 /** 3D の読み込みがこの時間進まなければ、一覧の版に切り替える */
 const GIVE_UP_MS = 15000;
-/** 紙が球から飛んでくる窓の幅。これより狭いと、盤が球を隠す */
-const FLY_FROM = 1200;
 
 const ICONS = {
   soundOff: 'M2.5 7v4h2.8L9 14.2V3.8L5.3 7zM12 6.6l4 4.8M16 6.6l-4 4.8',
@@ -72,7 +71,7 @@ function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICO
 
 export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const { prefersStill } = useMotion();
-  const { view, list, scene, notice, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = useMapState();
+  const { view, list, scene, notice, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = useMapState(covered);
   /** 開いている画面の例 */
   const open = view.at === 'screen' ? view : null;
   /** 3D の台。左に一覧を出している間は、開いている画面と別のことがある */
@@ -135,7 +134,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   /* 盤の中身は細切れに描く（見え始めるのは開いて 160ms 後）。業務を替えるときは、前の中身が消えている間にすぐ入れ替える */
   const late = useDeferredValue(page), shown = late.open && page.open ? page : late;
   /** 紙は、押した業務の球から飛ぶ。一覧から開いたとき・前の業務から届いたとき・履歴から戻ったとき・盤が幅いっぱいの窓では、画面から見せる */
-  const opening: Opening = shown.view && !list && !shown.view.from && !shown.view.start && innerWidth >= FLY_FROM
+  const opening: Opening = shown.view && !list && !shown.view.from && !shown.view.start && !covered()
     ? { by: 'fly', route: shown.route, ball: () => { const b = engine.current?.jobBall(shown.view!.job), o = stageRef.current!.getBoundingClientRect(); return b ? { x: b.x + o.left, y: b.y + o.top, r: b.r } : null; } }
     : { by: 'screen' };
   /* 押した手ごたえと「この後」の印は、左の並びの球に付ける */
@@ -238,14 +237,15 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   useEffect(() => { latest.current = now; });
   useEffect(() => {
     const prev = before.current, { at, list, address } = before.current = latest.current;
-    // 一覧の行から画面を開いたときは、続けて ↑↓ で選べるように、行に置いたままにする
+    // 一覧の行から画面を開いたときは、続けて ↑↓ で選べるように、行に置いたままにする（盤が一覧を隠す幅では、盤へ移す）
     if (prev.at === at && prev.list === list) return;
-    if (at === 'screen' && list && prev.list === list) return;
+    const alone = at === 'screen' && (!list || covered());
+    if (at === 'screen' && !alone && prev.list === list) return;
     const hit = (q: string) => columnRef.current?.querySelector<HTMLElement>(q), panel = (q: string) => panelRef.current?.querySelector<HTMLElement>(q);
     const target = () => {
+      if (alone) return panel(prev.list === 'same' && list !== 'same' ? '.dxm-kin' : '.dxm-close');
       if (list === 'find') return (prev.at === 'screen' && prev.address && hit(`[data-hit='${prev.address}']`)) || fieldRef.current;
       if (list) return hit(`[data-hit='${address ?? prev.address}']`) ?? hit('[data-hit]') ?? backRef.current;
-      if (at === 'screen') return panel(prev.list === 'same' ? '.dxm-kin' : '.dxm-close');
       if (at === 'sky') return prev.list ? fieldRef.current : railButtons.current[prev.industry];
       return prev.at === 'screen' ? jobLabels.current[prev.job] : backRef.current;
     };
@@ -267,12 +267,12 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       if (e.isComposing) return;
       if (e.key === 'Escape') back();
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      if (e.key === 'k') { e.preventDefault(); if (!finding) search(''); fieldRef.current!.focus({ preventScroll: true }); fieldRef.current!.select(); }
+      if (e.key === 'k') { e.preventDefault(); if (!finding || (open && covered())) search(''); fieldRef.current!.focus({ preventScroll: true }); fieldRef.current!.select(); }
       if (e.key === 'z' && !(e.target as Element).closest('input, textarea') && trip.canUndo()) { e.preventDefault(); undo(); }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [back, search, undo, finding]);
+  }, [back, search, undo, finding, open]);
 
   useEffect(() => {
     if (!notice) return;

@@ -81,6 +81,7 @@ html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
 /* 幅 1200px 未満の見せ方は設計を待っている。盤が上まで来るので、画面の例を開いている間だけ左上を 1 行に畳む */
 @media (max-width: 1199px) {
   [data-open] .dxm-logo { display: none; }
+  [data-open] > .dxm-side { visibility: hidden; }
   [data-open] .dxm-back span { display: none; }
   [data-open] .dxm-head { left: calc(var(--u) * 28); top: calc(var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 16); }
   [data-open] :is(.dxm-back, .dxm-name) { position: static; }
@@ -186,7 +187,6 @@ html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
 .dxm-bar { display: flex; justify-content: space-between; margin-bottom: 16px; }
 .dxm-list > .dxm-btn { margin-top: 12px; }
 .dxm-list > .dxm-seek { height: 48px; margin: 16px 0 0; }
-.dxm-solo > .dxm-side { max-height: 300px; display: flex; margin-bottom: 16px; }
 .dxm-list section { margin-top: 28px; }
 .dxm-list section > h2 { margin-bottom: 4px; color: var(--gold); font-size: 1rem; font-weight: 500; }
 .dxm-list > ul { margin-top: 16px; }

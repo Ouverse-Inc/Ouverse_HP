@@ -8,9 +8,11 @@ import { WIDE } from './page';
 import { useReadAhead } from './paper/load';
 import { useMapState } from './useMapState';
 
+/** 画面と一覧は、いつも片方だけ出す */
+const alone = () => true;
 /** 一覧から選ぶ簡単な版（スマホと、WebGL の使えない端末）。three.js は読まない */
 export function ListMap() {
-  const { view, list, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back } = useMapState();
+  const { view, list, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back } = useMapState(alone);
   const { kit, chosen, text, answer, said, say, search, undo, take, show, openShow, endShow } = useFind(list, showList, view.at === 'screen');
   /** 相談の案内を開いている行 */
   const [asked, setAsked] = useState<string | null>(null);
@@ -51,7 +53,6 @@ export function ListMap() {
       {open && info ? (
         <>
           {bar(list ? '一覧' : '業務の一覧')}
-          {list?.at === 'same' && kit && <div className="dxm-side"><kit.Lists list={list} answer={null} open={info.address} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={() => { /* 3D が無い */ }} onUp={() => { /* 欄が無い */ }} say={say} /></div>}
           <open.content.Panel job={open.content.jobs[open.job]} screen={open.screen} visit={open.visit} from={open.from} start={open.start} opening={{ by: list || open.from || open.start ? 'screen' : 'paper' }} onScreen={pickScreen} onProgress={mark} onNext={goNext}
             taken={chosen.includes(info.address)} onTake={() => take(info)} kin={list?.at === 'same' ? 0 : kin?.count} onKin={() => { if (kin) showList({ at: 'same', kind: kin.kind }); }} />
         </>
