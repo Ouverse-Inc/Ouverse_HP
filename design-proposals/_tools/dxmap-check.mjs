@@ -1,5 +1,5 @@
-// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 …]
-// sky:<大きさ> は、入口の置き方だけを速く測る
+// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810 …]
+// sky:<大きさ> は入口の、jobs:<大きさ> は 24 業種すべての業務の、置き方だけを速く測る
 // 測るもの: 文字の重なり・切れ・最小の大きさ・押せる高さ・fps・横はみ出し・エラー・開閉の途中に何も無い画面が無いか。
 // 問題があれば終了コード 1。画面の写しを出力フォルダに残す。
 import { createRequire } from 'node:module';
@@ -91,6 +91,26 @@ function inspectSky() {
   return problems;
 }
 
+/** 業種の場面: 球と名前と文字の重なり。位置はエンジンが計算して返す（最後の 1 つは中央の惑星） */
+function inspectJobs() {
+  const detail = {}, problems = [], unit = Math.min(innerWidth / 1440, innerHeight / 810), box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  document.querySelector('.dxm-stage').dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
+  const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r, apart = (a, b) => Math.max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]);
+  const names = [...document.querySelectorAll('.dxm-job')].map((el) => el.querySelector(':scope > span').textContent), name = (i) => names[i] ?? '中央の惑星';
+  const fixed = [['題', '.dxm-name'], ['説明', '.dxm-head p'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
+  detail.balls.forEach((a, i) => {
+    if (a.x - a.r < 4 || a.x + a.r > innerWidth - 4) problems.push(`球「${name(i)}」が画面の外`);
+    for (const [what, b] of fixed) if (gap(b, a) < 4 * unit) problems.push(`球「${name(i)}」× ${what}`);
+    detail.balls.forEach((b, j) => { if (j > i && Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r < 5 * unit) problems.push(`球「${name(i)}」× 球「${name(j)}」`); });
+    if (!a.label) return;
+    const l = a.label.box;
+    if (l[0] < 8 || l[2] > innerWidth - 8) problems.push(`名前「${name(i)}」が画面の外`);
+    detail.balls.forEach((b, j) => { if (gap(l, b) < 5 * unit) problems.push(`名前「${name(i)}」× 球「${name(j)}」`); });
+    for (const [what, b] of [...fixed, ...detail.balls.flatMap((b, j) => (j > i && b.label ? [[`名前「${name(j)}」`, b.label.box]] : []))]) if (apart(l, b) < 4 * unit) problems.push(`名前「${name(i)}」× ${what}`);
+  });
+  return problems;
+}
+
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = false;
 
@@ -178,6 +198,31 @@ async function skyOnly(size) {
   return `入口 ${size}: ${problems.length ? `✗ ${[...new Set(problems)].join(' / ')}` : 'OK'}（最小の文字 ${smallest.toFixed(1)}px・球の半径 ${biggest[0].toFixed(0)}〜${biggest.at(-1).toFixed(0)}px）`;
 }
 
+/** 24 業種を下の目盛りで続けて替えながら、業務の置き方を測る */
+async function jobsOnly(size) {
+  const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height } }), problems = [], /** 問題 → それが出た業種 */ found = new Map();
+  page.on('pageerror', (e) => problems.push(`エラー ${e.message}`));
+  await page.goto(url);
+  await page.waitForSelector('[data-ready]', { timeout: 30000 });
+  await page.locator('.dxm-rail button').first().click();
+  await page.waitForSelector('.dxm-scale');
+  for (let i = 0; i < 24; i++) {
+    const button = page.locator('.dxm-scale button').nth(i), name = await button.locator('span').textContent();
+    await button.click();
+    await page.waitForFunction((n) => document.querySelector('.dxm-name')?.textContent.endsWith(n), name);
+    await page.waitForTimeout(120);
+    for (const t of await page.evaluate(inspectJobs)) found.set(t, [...(found.get(t) ?? []), name]);
+    const lit = await page.locator('.dxm-job[data-lit]').count();
+    if (lit < 16) problems.push(`${name}: 画面のある業務が ${lit}`);
+  }
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(inspect, height >= 1080 ? 16 : 12);
+  problems.push(...r.problems, ...[...found].map(([t, names]) => `${t}（${names.length > 3 ? `${names.length} 業種` : names.join('・')}）`));
+  await page.close();
+  if (problems.length) failed = true;
+  return `業務 ${size}（24 業種）: ${problems.length ? `✗ ${[...new Set(problems)].join(' / ')}` : 'OK'}（最小の文字 ${r.smallest.toFixed(1)}px）`;
+}
+
 async function mobile() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), log = [], asked = [];
@@ -232,7 +277,7 @@ async function modes() {
   expect('Enter で画面が開く', await at() === 'screen');
   expect('Tab で画面の中のボタンに届く', await tabTo('雨で 1 日のばす'));
   await keys.keyboard.press('Escape'); await keys.waitForTimeout(1000);
-  expect('Esc で業種に戻り、元の業務にフォーカスが返る', await at() === 'industry' && (await focused()).startsWith('施工管理'));
+  expect('Esc で業種に戻り、元の業務にフォーカスが返る', await at() === 'industry' && (await focused()).includes('施工管理'));
   await keys.keyboard.press('Escape'); await keys.waitForTimeout(300);
   expect('Esc で全業種に戻り、一覧にフォーカスが返る', await at() === 'sky' && await (await focused()).endsWith('建設・工事業'));
   await keys.close();
@@ -247,6 +292,7 @@ const results = [];
 const phone = sizes.includes('mobile') ? mobile().catch((e) => { failed = true; return `390px\n  ✗ ${e.message.slice(0, 400)}`; }) : null;
 for (const s of sizes.filter((x) => /^\d+x/.test(x))) results.push(await desktop(s).catch((e) => { failed = true; return `${s}\n  ✗ ${e.message.slice(0, 400)}`; }));
 results.push(...await Promise.all(sizes.filter((x) => x.startsWith('sky:')).map((x) => skyOnly(x.slice(4)).catch((e) => { failed = true; return `入口 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
+results.push(...await Promise.all(sizes.filter((x) => x.startsWith('jobs:')).map((x) => jobsOnly(x.slice(5)).catch((e) => { failed = true; return `業務 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
 if (phone) results.push(await phone);
 if (sizes.includes('modes')) results.push(await modes().catch((e) => { failed = true; return `いろいろな端末\n  ✗ ${e.message.slice(0, 400)}`; }));
 console.log(results.join('\n'));

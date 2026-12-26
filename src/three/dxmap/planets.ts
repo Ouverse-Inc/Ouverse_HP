@@ -32,7 +32,7 @@ export interface GlassBall {
   /** dark: 画面の無い業務。中の見えない暗い球にする */
   setDark(dark: boolean): void;
   /** 盤の上の (x, z) に、半径 radius で置く。lift は波や押し込みで上下する高さ、size は全体の倍率（0 で消える） */
-  put(x: number, z: number, radius: number, lift: number, size: number): void;
+  put(x: number, z: number, radius: number, lift: number, size: number, /** 支柱と台座を出す割合 */ stand?: number): void;
   /** hot: 触れている（0〜1）。sunk: ほかの球に触れている。pressed: 押している */
   light(hot: number, sunk: number, pressed: number): void;
   /** 模型の向きと、クレーンの首振り */
@@ -125,7 +125,7 @@ export function createBallFactory(scene: THREE.Scene, mirror: Mirror, metals: Me
           smoke.visible = twinSmoke.visible = dark;
           cup.visible = band.visible = shell.visible = holder.visible = twinCup.visible = twinBand.visible = twinShell.visible = !dark;
         },
-        put(x, z, radius, lift, size) {
+        put(x, z, radius, lift, size, stand = 1) {
           root.visible = twin.visible = size > 0.01;
           if (!root.visible) return;
           const y = standing(radius) + lift;
@@ -134,8 +134,9 @@ export function createBallFactory(scene: THREE.Scene, mirror: Mirror, metals: Me
           const born = Math.min(1, size);
           body.position.y = y * born;
           body.scale.setScalar(radius * size);
-          stem.scale.set(born, Math.max(0.01, y * born - radius * size * (dark ? 1 : 0.96)), born);
-          foot.scale.set(radius, 1, radius).setY(1).multiplyScalar(born);
+          const post = Math.max(0.001, born * stand);
+          stem.scale.set(post, Math.max(0.01, y * born - radius * size * (dark ? 1 : 0.96)), post);
+          foot.scale.set(radius, 1, radius).multiplyScalar(post);
           for (const [a, b] of [[twin, root], [twinBody, body], [twinStem, stem], [twinFoot, foot]]) { a.position.copy(b.position); a.scale.copy(b.scale); }
           center.set(x, y * born, z);
           materials.floor.value = center.y - sink * radius * size;

@@ -7,11 +7,11 @@ export type Box = readonly [left: number, top: number, right: number, bottom: nu
 export interface Spot {
   /** 名前を付ける相手の、画面での位置と半径 */
   x: number; y: number; radius: number;
-  /** 0: 下（中央そろえ）、1: 右。途中の値はその間 */
-  side: number;
+  /** 相手のどちら側に出すか。下と上は中央そろえ */
+  at: 'below' | 'above' | 'left' | 'right';
   gap: number;
 }
-/** 右に置くとき、球の中心より上に出す割合（番号の行の分だけ上げると、名前が球の中心にそろって見える） */
+/** 左右に置くとき、球の中心より上に出す割合（番号の行の分だけ上げると、名前が球の中心にそろって見える） */
 export const ABOVE = 0.62;
 
 export function createLabels(stage: HTMLElement, wallLeft: () => number, calm: boolean) {
@@ -25,7 +25,9 @@ export function createLabels(stage: HTMLElement, wallLeft: () => number, calm: b
     return l;
   };
   const boxOf = (el: HTMLElement, s: Spot): Box => {
-    const l = measure(el), k = s.side, left = (s.x - l.w / 2) * (1 - k) + (s.x + s.radius + s.gap) * k, top = (s.y + s.gap) * (1 - k) + (s.y - l.h * ABOVE) * k;
+    const l = measure(el);
+    const left = s.at === 'right' ? s.x + s.radius + s.gap : s.at === 'left' ? s.x - s.radius - s.gap - l.w : s.x - l.w / 2;
+    const top = s.at === 'below' ? s.y + s.gap : s.at === 'above' ? s.y - s.radius - s.gap - l.h : s.y - l.h * ABOVE;
     return [left, top, left + l.w, top + l.h];
   };
   return {

@@ -17,7 +17,7 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 .dxm i { font-family: var(--dx-font-wide); font-stretch: 125%; font-style: normal; font-weight: 500; }
 
 /* ---- 3D の版 ---- */
-.dxm-stage { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.dxm-stage { position: fixed; inset: 0; overflow: clip; user-select: none; -webkit-user-select: none; }
 .dxm-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .8s; }
 .dxm-stage[data-ready] > canvas { opacity: 1; }
 .prefers-still .dxm-stage > canvas { transition: none; }
@@ -40,10 +40,19 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 [data-view='sky'] .dxm-head p { position: absolute; margin: 0; left: calc(var(--u) * 44); top: calc(var(--u) * 156); color: var(--sub); font: var(--t-sub); letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
 /* 子はそれぞれ画面の左上から置く */
 .dxm-head { position: absolute; left: 0; top: 0; }
-.dxm-stage:not([data-view='sky']) .dxm-head { left: calc(var(--u) * 44); top: calc(var(--u) * 30); }
-.dxm-head p { margin-top: calc(var(--u) * 14); color: var(--sub); letter-spacing: .03em; white-space: nowrap; }
-.dxm-head .dxm-name { margin: calc(var(--u) * 16) 0 0; font: var(--t-stage); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; }
-.dxm-head .dxm-name i { margin: 0 .7em 0 0; color: var(--gold); font: var(--t-num); font-size: .56em; font-stretch: 112%; vertical-align: .2em; }
+/* 業種の場面。画面を開くと、題を小さくして戻るボタンの横に寄せる */
+.dxm-back { position: absolute; left: calc(var(--u) * 134); top: calc(var(--u) * 28); display: flex; align-items: center; gap: calc(var(--u) * 7); height: max(44px, var(--u) * 44); padding: 0 calc(var(--u) * 20) 0 calc(var(--u) * 14); border: 1px solid var(--edge); border-radius: 99px; background: rgba(6, 16, 33, .6); color: var(--white); font: var(--t-btn); letter-spacing: .04em; white-space: nowrap; transition: background-color .12s, border-color .12s; }
+.dxm-back:hover { border-color: rgba(220, 232, 250, .8); background: rgba(38, 56, 88, .7); }
+.dxm-back span { margin-left: calc(var(--u) * -7); }
+.dxm-back svg { width: calc(var(--u) * 16); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-name { position: absolute; left: calc(var(--u) * 43); top: calc(var(--u) * 86); font: 500 calc(var(--u) * 44)/1.1 var(--jp); letter-spacing: .015em; font-feature-settings: "palt"; white-space: nowrap; pointer-events: none; }
+.dxm-name i { display: none; color: var(--gold); font: var(--t-num); font-stretch: 112%; }
+[data-view='industry'] .dxm-head p { position: absolute; left: calc(var(--u) * 45); top: calc(var(--u) * 143); color: var(--sub); font: var(--t-sub); letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
+[data-view='screen'] .dxm-logo, [data-view='screen'] .dxm-back span { display: none; }
+[data-view='screen'] .dxm-head { z-index: 3; left: calc(var(--u) * 28); top: calc(var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 16); }
+[data-view='screen'] :is(.dxm-back, .dxm-name) { position: static; }
+[data-view='screen'] .dxm-name { font: var(--t-step); font-feature-settings: "palt"; }
+[data-view='screen'] .dxm-name i { display: block; }
 
 .dxm-tools { --side: max(44px, calc(var(--u) * 44)); position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 28); display: flex; align-items: center; gap: calc(var(--u) * 10); }
 .dxm-round { display: grid; place-items: center; width: var(--side); height: var(--side); border: 1px solid var(--edge); border-radius: 50%; background: rgba(8, 20, 40, .55); color: #dfe9f8; transition: background-color .12s; }
@@ -52,7 +61,8 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 .dxm-cta { display: inline-flex; align-items: center; justify-content: center; height: var(--side); padding: 0 calc(var(--u) * 24); border-radius: 99px; background: #fff; color: var(--pill-ink); font: var(--t-btn); letter-spacing: .04em; white-space: nowrap; transition: background-color .12s, transform .12s; }
 .dxm-cta:hover { background: #dfe9fb; }
 .dxm-cta:active { transform: scale(.97); }
-[data-view='screen'] > .dxm-tools, [data-view='screen'] .dxm-head p { visibility: hidden; }
+[data-view='screen'] > .dxm-tools { visibility: hidden; }
+[data-view='screen'] .dxm-head p { display: none; }
 
 /* 業種の一覧: 2 列 × 2 段。キーボードの順（上から下、左の列から右の列）と見た目の順をそろえる */
 .dxm-rail { position: absolute; left: calc(var(--u) * 44); top: calc(var(--u) * 222); display: grid; grid: auto auto / auto-flow auto; gap: calc(var(--u) * 22) calc(var(--u) * 26); transition: opacity .3s, transform .45s var(--ease-out), visibility 0s; }
@@ -77,7 +87,7 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 .dxm-label[data-side] { text-align: left; }
 .dxm-label > i { display: block; color: var(--gold); font: var(--t-num); line-height: 1.25; font-stretch: 118%; letter-spacing: .04em; }
 .dxm-label[data-hero] > i { font-size: calc(4px + 11 * var(--u)); }
-.dxm-label[data-hot]:not([data-small])::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -4); height: 2px; background: var(--gold); }
+.dxm-label[data-hot]:not([data-small], .dxm-job)::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -4); height: 2px; background: var(--gold); }
 /* 小さい球は番号だけ。触れると、番号の所に名前の札が出る */
 .dxm-label[data-small] > i { font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
 .dxm-label[data-small] > span { display: none; }
@@ -87,13 +97,47 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 /* 右の端の球は、名前を番号の左に出す */
 .dxm-label[data-flip][data-hot]::before { inset-inline: 0 calc(var(--u) * -9); border-radius: 0 4px 4px 0; }
 .dxm-label[data-flip][data-hot] > span { left: auto; right: 100%; padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 11); border-radius: 4px 0 0 4px; }
-.dxm-job { color: var(--dx-text-2); font-size: max(12px, var(--dx-px) * 14); font-weight: 400; }
-.dxm-job[data-lit] { color: var(--dx-text); font-weight: 500; }
-.dxm-job[data-lit][data-kind='step'], .dxm-job[data-kind='cost'] { font-size: var(--dx-fs-label); }
-.dxm-label small { display: block; color: var(--dx-text-2); font-size: var(--dx-fs-min); font-weight: 400; }
-[data-view='screen'] .dxm-label small { display: none; }
-[data-view='screen'] .dxm-job { padding: .25em .7em; border-radius: var(--r-pill); }
-.dxm-label[aria-current] { background: var(--dx-gold); color: var(--dx-on-gold); text-shadow: none; }
+
+/* 業務の名前。流れには番号。画面の無い業務は薄くする */
+.dxm-job[data-at='left'] { text-align: right; }
+.dxm-job[data-at='right'] { text-align: left; }
+.dxm-job { color: var(--sub); font-weight: 400; }
+.dxm-job > i { color: var(--sub); font-size: max(12px, 4px + 11 * var(--u)); }
+.dxm-job[data-lit] { color: var(--white); font-weight: 500; }
+.dxm-job[data-lit]:is([data-kind='step'], [data-kind='cost']) { font: var(--t-step); font-feature-settings: "palt"; }
+.dxm-job[data-lit] > i { color: var(--gold); }
+/* 押せる範囲を、名前より少し広げる */
+.dxm-job::before { content: ""; position: absolute; inset: calc(var(--u) * -8) calc(var(--u) * -10); }
+.dxm-label.dxm-job[data-hot] { z-index: 3; color: #fff; }
+/* 触れたときの札 */
+.dxm-tip { position: absolute; z-index: 2; padding: calc(var(--u) * 8) calc(var(--u) * 14); border-radius: 4px; background: #eef3fa; box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 20) rgba(2, 6, 14, .5); color: var(--pill-ink); font: var(--t-td); font-feature-settings: "palt"; letter-spacing: .03em; text-align: left; text-shadow: none; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.dxm-tip small, .dxm-tip b { display: block; font-size: inherit; font-weight: 400; }
+.dxm-tip small { color: #3a4d6b; }
+.dxm-tip b { font-weight: 500; }
+[data-lit] > .dxm-tip b { color: #1d47bd; }
+[data-hot] > .dxm-tip { opacity: 1; }
+[data-at='below'] > .dxm-tip { left: calc(100% + var(--u) * 14); bottom: calc(var(--u) * -4); }
+[data-at='above'] > .dxm-tip { left: 50%; bottom: calc(100% + var(--u) * 8); transform: translateX(-50%); }
+/* 球の直径と、支柱の分だけ下げる */
+[data-at='under'] > .dxm-tip { left: 50%; top: calc(100% + var(--u) * 92); transform: translateX(-50%); }
+[data-at='left'] > .dxm-tip { left: 0; top: calc(100% + var(--u) * 11); }
+[data-at='right'] > .dxm-tip { left: 0; top: calc(100% + var(--u) * 11); }
+
+/* 24 業種の目盛り */
+.dxm-scale { position: absolute; inset: auto 0 0; height: max(48px, var(--u) * 54); padding: 0 calc(var(--u) * 44); display: grid; grid-template-columns: repeat(4, 1fr); column-gap: calc(var(--u) * 18); background: linear-gradient(0deg, rgba(4, 11, 24, .96) 55%, rgba(4, 11, 24, 0)); animation: dxm-rise .4s .5s var(--ease-out) backwards; }
+@keyframes dxm-rise { from { opacity: 0; transform: translateY(100%); } }
+.dxm-scale section { display: flex; align-items: stretch; min-width: 0; }
+.dxm-scale h2 { align-self: center; padding-right: calc(var(--u) * 8); color: var(--sub); font: var(--t-note); line-height: 1; font-feature-settings: "palt"; letter-spacing: .03em; white-space: nowrap; }
+.dxm-scale button { position: relative; flex: 1; color: #d8a748; font: var(--t-num); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.dxm-scale button::before { content: ""; position: absolute; left: 50%; top: calc(var(--u) * 8); width: 1px; height: calc(var(--u) * 6); background: currentColor; opacity: .7; }
+.dxm-scale button:hover { color: #ffd37a; }
+.dxm-scale button[aria-current] { color: #fff; }
+.dxm-scale button[aria-current]::before { width: calc(var(--u) * 3); height: calc(var(--u) * 14); top: 0; margin-left: calc(var(--u) * -1.5); background: var(--gold); opacity: 1; }
+.dxm-scale button:focus-visible { box-shadow: inset 0 0 0 2px #fff; }
+.dxm-scale button span { position: absolute; left: 50%; bottom: calc(100% + 2px); padding: calc(var(--u) * 8) calc(var(--u) * 13); border-radius: 4px; background: #eef3fa; color: var(--pill-ink); font: var(--t-btn); line-height: 1.2; font-feature-settings: "palt"; white-space: nowrap; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .1s; }
+.dxm-scale section:first-of-type button:nth-of-type(-n+2) span { left: 0; transform: none; }
+.dxm-scale section:last-of-type button:nth-last-of-type(-n+3) span { left: auto; right: 0; transform: none; }
+.dxm-scale button:is(:hover, :focus-visible) span { opacity: 1; }
 
 .dxm-notice { position: absolute; left: 50%; bottom: 28px; display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 22px; border: 1px solid var(--dx-edge); border-radius: 14px; background: var(--dx-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); white-space: nowrap; visibility: hidden; opacity: 0; transform: translate(-50%, 20px); transition: opacity .3s, transform .35s var(--ease-out), visibility 0s .3s; }
 .dxm-notice[data-on] { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity .3s, transform .35s var(--ease-out); }

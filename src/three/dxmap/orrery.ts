@@ -1,10 +1,11 @@
 /* 惑星儀の台: 盤、目盛りの付いた 4 つの輪、中心の金の球、地平の山並みの線、波に乗る十字のマス目 */
 
 import * as THREE from 'three';
+import { clamp } from '../motion';
 import { CLEARING_GLSL, type Clearing } from './clearing';
 import { sunInGlass } from './glass';
 import type { Metals } from './materials';
-import { ORBITS, STRETCH } from './placement';
+import { JOB_STRETCH, ORBITS, STRETCH } from './placement';
 import { SPACE } from './studio';
 import { WAVE_FRONT_GLSL, WAVE_GLSL, type Waves } from './waves';
 
@@ -38,7 +39,7 @@ export class Mirror {
 }
 
 /** 目盛りの付いた輪 */
-export function buildRing(radius: number, stretch: number, metal: THREE.Material): THREE.Group {
+function buildRing(radius: number, stretch: number, metal: THREE.Material): THREE.Group {
   const at = (a: number, y: number) => new THREE.Vector3(Math.cos(a) * radius * stretch, y, Math.sin(a) * radius);
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: 240 }, (_, i) => at((i / 120) * Math.PI, 0.02)), true);
   const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 420, 0.012, 8, true), metal);
@@ -103,7 +104,7 @@ function buildPlate(clearing: Clearing) {
         float sheen = pow(max(0., 1. - pow(dot(vec3(-rd.y, 0., rd.x), hv), 2.)), 46.);
         float groove = mix(1., .55 + .9 * hh(floor(gr * 70.)), clamp(1.4 - fwidth(gr) * 112., 0., 1.));
         outgoingLight += vec3(.36, .5, .86) * sheen * groove * .085 * smoothstep(10., 1.2, gr);
-        outgoingLight *= mix(.36, 1., shading());
+        outgoingLight *= shading();
         #include <opaque_fragment>`);
   };
   const plate = new THREE.Mesh(new THREE.CircleGeometry(30, 128).rotateX(-Math.PI / 2), mat);
@@ -115,14 +116,13 @@ function buildPlate(clearing: Clearing) {
 /** 十字のマス目。1 枚の板に描く。交点の十字は、波の先端が通ると 90 度回って光る
     （十字は 90 度回すと同じ形なので、戻す動きが要らない）。線は、波が通った所だけ見える */
 function buildGrid(waves: Waves, clearing: Clearing) {
-  const uniforms = { ...waves.uniforms, ...clearing.uniforms, uC: { value: new THREE.Vector2() }, uRest: { value: 1 }, uHot: { value: new THREE.Vector3() } };
+  const uniforms = { ...waves.uniforms, ...clearing.uniforms, uRest: { value: 1 }, uHot: { value: new THREE.Vector3() } };
   const grid = new THREE.Mesh(new THREE.PlaneGeometry(44, 34, 240, 186).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms,
     vertexShader: `${WAVE_GLSL}
       varying vec2 w;
       void main() { vec3 p = position; p.y = .006 + max(0., rip(vec3(p.x, 0., p.z))) * .3; w = p.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
     fragmentShader: `${WAVE_GLSL}${WAVE_FRONT_GLSL}${CLEARING_GLSL}
-      uniform vec2 uC;     // 濃さが薄れていく中心
       uniform float uRest; // 止まっている間の明るさ
       uniform vec3 uHot;   // 触れている球の足元（x, z）と強さ。近くの十字が金に光る
       varying vec2 w;
@@ -139,7 +139,7 @@ function buildGrid(waves: Waves, clearing: Clearing) {
         // 線。十字の手前で切る
         vec2 k = abs(l), ln = (1. - smoothstep(vec2(px * .35), vec2(px * 1.25), k)) * smoothstep(s * 1.4, s * 2.2, k.yx);
         float y = max(ln.x, ln.y);
-        float fade = smoothstep(11.5, 3., length((w - uC) * vec2(${S}, 1.))), near = exp(-pow(distance(c, uHot.xy) / 1.7, 2.)) * uHot.z;
+        float fade = smoothstep(11.5, 3., length(w * vec2(${S}, 1.))), near = exp(-pow(distance(c, uHot.xy) / 1.7, 2.)) * uHot.z;
         vec3 blue = vec3(.42, .58, .95), gold = vec3(1.5, .92, .26);
         vec3 col = x * (mix(blue * .27, vec3(1., .72, .3) * .9, near) * uRest * fade + gold * f.x) + y * (blue * .006 * uRest * fade + gold * .3 * g.x);
         float A = max(col.r, max(col.g, col.b)); if (A < .002) discard;
@@ -155,13 +155,14 @@ export interface Orrery {
   mirror: Mirror;
   /** 金の球に写す絵を作る（studio.reflect）ときに、写さないもの */
   selfie: { at: THREE.Vector3; hide: readonly THREE.Object3D[]; gold: THREE.MeshStandardMaterial };
-  /** away: 業種に入った割合（0〜1）。panel: 画面を開いた割合（0〜1）。center: 今いる惑星の位置 */
-  update(away: number, panel: number, center: THREE.Vector3): void;
+  /** away: 業種に入った割合（0〜1）。aside: 画面を開いた割合（0〜1） */
+  update(away: number, aside: number): void;
   /** 触れている球の足元と強さ。rings: 輪ごとの光り方（0〜1） */
   touch(x: number, z: number, strength: number, rings: readonly number[]): void;
 }
 
-const SUN = { radius: 0.78, y: 0.98 };
+/** 中心の金の球。業種に入ると、中央の台の井戸へ沈んで、上の 0.18 だけが灯として残る */
+const SUN = { radius: 0.78, y: 0.98, sunk: -0.6 };
 
 export function buildOrrery(scene: THREE.Scene, waves: Waves, metals: Metals, clearing: Clearing): Orrery {
   const mirror = new Mirror(metals, clearing);
@@ -175,10 +176,12 @@ export function buildOrrery(scene: THREE.Scene, waves: Waves, metals: Metals, cl
     m.emissiveIntensity = 0;
     return m;
   });
-  ORBITS.forEach((r, i) => { const ring = buildRing(r, STRETCH, ringMetals[i]); scene.add(ring); mirror.add(ring); });
+  const rings = new THREE.Group().add(...ORBITS.map((r, i) => buildRing(r, STRETCH, ringMetals[i])));
+  scene.add(rings);
+  const ringsTwin = mirror.add(rings);
 
-  // 中心の金の球と台座
-  const heart = new THREE.Group();
+  // 中心の金の球と、入口でそれを支える台座
+  const heart = new THREE.Group(), stand = new THREE.Group();
   const turned = (top: number, bottom: number, height: number, y: number, metal: THREE.Material) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, 48), metal);
     m.position.y = y + height / 2;
@@ -188,9 +191,10 @@ export function buildOrrery(scene: THREE.Scene, waves: Waves, metals: Metals, cl
   const ball = new THREE.Mesh(new THREE.SphereGeometry(SUN.radius, 128, 96), metals.gold);
   ball.position.y = SUN.y;
   ball.castShadow = true;
-  heart.add(ball, turned(0.07, 0.07, 0.24, 0, metals.steel), turned(0.5, 0.56, 0.07, 0, metals.ink), turned(0.4, 0.4, 0.03, 0.07, metals.brass));
+  stand.add(turned(0.07, 0.07, 0.24, 0, metals.steel), turned(0.5, 0.56, 0.07, 0, metals.ink), turned(0.4, 0.4, 0.03, 0.07, metals.brass));
+  heart.add(ball, stand);
   scene.add(heart);
-  const heartTwin = mirror.add(heart);
+  const heartTwin = mirror.add(heart), [ballTwin, standTwin] = heartTwin.children;
   const lamp = new THREE.PointLight(0xffc27a, 7, 9, 1.9);
   lamp.position.y = 1.1;
   scene.add(lamp);
@@ -202,19 +206,22 @@ export function buildOrrery(scene: THREE.Scene, waves: Waves, metals: Metals, cl
   return {
     mirror,
     selfie: { at: ball.position.clone(), hide: [heart, mirror.group], gold: metals.gold },
-    update(away, panel, center) {
-      const here = Math.max(0, 1 - away);
-      uniforms.uRest.value = 1 - 0.5 * away - 0.36 * panel;
-      uniforms.uC.value.set(center.x * away, center.z * away);
-      for (const m of ringMetals) m.opacity = 1 - 0.86 * away;
-      heart.visible = heartTwin.visible = here > 0.02;
-      heart.scale.setScalar(Math.max(0.001, here));
-      heartTwin.scale.copy(heart.scale);
-      sunInGlass.value.set(0, SUN.y * here, 0, SUN.radius * here);
-      // 金の球が退くと、光は選んだ惑星へ移る
-      lamp.position.set(center.x * away, 1.1 - 0.8 * away, center.z * away);
-      lamp.intensity = 7 - 5.6 * away;
-      mountains.lines.material.color.setScalar(1 - 0.45 * away);
+    update(away, aside) {
+      const here = clamp(1 - away, 0, 1), y = SUN.sunk + (SUN.y - SUN.sunk) * here;
+      uniforms.uRest.value = 1 - 0.5 * away - 0.36 * aside;
+      for (const m of ringMetals) m.opacity = 1 - 0.5 * aside;
+      rings.scale.x = ringsTwin.scale.x = 1 + (JOB_STRETCH / STRETCH - 1) * away;
+      ball.position.y = ballTwin.position.y = y;
+      // 業種の場面は盤が明るいので、名前の後ろを暗くしすぎると、四角い影に見える
+      clearing.uniforms.uShade.value = 0.36 + 0.4 * away;
+      stand.scale.setScalar(Math.max(0.001, here));
+      standTwin.scale.copy(stand.scale);
+      // 盤より下へ沈んだら、映り込みが盤の上に出ないように消す
+      heartTwin.visible = y > 0.05;
+      sunInGlass.value.set(0, y, 0, SUN.radius);
+      lamp.position.y = 1.1 - 0.68 * away;
+      lamp.intensity = 7 - 2 * away;
+      mountains.lines.material.color.setScalar(1 - 0.72 * aside);
     },
     touch(x, z, strength, rings) {
       uniforms.uHot.value.set(x, z, strength);

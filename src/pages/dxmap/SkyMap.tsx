@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as KeyboardEventOf } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KeyboardEventOf } from 'react';
 import { Link } from 'react-router-dom';
 import { CONTACT_PAGE_PATH } from '../../components/layout/nav';
 import { Logo } from '../../components/ui/Logo';
 import { useMotion } from '../../motion/MotionProvider';
 import type { Engine } from '../../three/dxmap/engine';
 import { ConsultLink } from './ConsultLink';
-import { JOB_KINDS } from './content';
+import { JOB_KINDS, type Job } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from './data';
+import { JobRail } from './JobRail';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { ScreenPanel } from './ScreenPanel';
 import { createSound, type Sound } from './sound';
@@ -14,6 +15,8 @@ import { prefetchIndustry, useMapState } from './useMapState';
 
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
+/** 業務の名前を出す側（src/three/dxmap/placement.ts の jobPlace と同じ）。札の向きを決める。under は、名前は球の上、札は球の下 */
+const JOB_SIDE = ['left', 'below', 'below', 'below', 'right', 'left', 'below', 'right', 'right', 'under', 'under', 'under', 'under', 'above', 'above', 'above', 'under'];
 /** 3D の読み込みがこの時間進まなければ、一覧の版に切り替える */
 const GIVE_UP_MS = 15000;
 
@@ -33,6 +36,18 @@ function Title() {
   );
 }
 
+/** 業務の名前。触れると、その業務の範囲と、押すと起きることの札が出る */
+function JobLabel({ job, step }: { job: Job; /** 流れの何番目か。流れでなければ 0 */ step: number }) {
+  const titles = job.screens.map((s) => s.title);
+  return (
+    <>
+      {step > 0 && <i>{step}</i>}
+      <span>{job.name}</span>
+      <span className="dxm-tip">{job.sub && <small>{job.sub}</small>}<b>{!titles.length ? 'この業務を相談する' : titles.length > 2 ? `${titles[0]}など${titles.length}つの画面を見る` : `${titles.join('と')}を見る`}</b></span>
+    </>
+  );
+}
+
 function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICONS; label: string; pressed: boolean; onClick(): void }) {
   return (
     <button type="button" className="dxm-round" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
@@ -46,7 +61,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const { view, notice, pickIndustry, pickJob, pickScreen, back, hush } = useMapState();
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  /** 触れている業種（球・名前・一覧のどれでも） */
+  /** 触れている業種か業務（球・名前・一覧のどれでも） */
   const [active, setActive] = useState(-1);
   const [pressed, setPressed] = useState(-1);
   const [paused, setPaused] = useState(false);
@@ -77,7 +92,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     }
     pickJob(i);
   }, [jobs, view.at, pickJob]);
-  const point = useCallback((i: number, keyboard = false) => { setActive(i); engine.current?.highlight(i, keyboard); if (i >= 0) prefetchIndustry(i); }, []);
+  const point = useCallback((i: number, keyboard = false) => { setActive(i); engine.current?.highlight(i, keyboard); }, []);
   const press = useCallback((i: number, down: boolean) => { setPressed(down ? i : -1); engine.current?.press(i, down); }, []);
   /** 一覧: 上下で前後の業種、左右で隣の列 */
   const onRailKey = (e: KeyboardEventOf<HTMLElement>, i: number) => {
@@ -86,6 +101,17 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     e.preventDefault();
     railButtons.current[(i + step + INDUSTRIES.length) % INDUSTRIES.length]?.focus();
   };
+
+  const { at } = view;
+  useEffect(() => { if (at === 'sky' && active >= 0) prefetchIndustry(active); }, [at, active]);
+  // 業務の札が画面からはみ出すときは、内側へ寄せる
+  useLayoutEffect(() => {
+    const tip = at === 'industry' && active >= 0 ? jobLabels.current[active]?.querySelector<HTMLElement>('.dxm-tip') : null;
+    if (!tip) return;
+    tip.style.translate = '';
+    const { left, right } = tip.getBoundingClientRect(), edge = innerWidth - 16;
+    tip.style.translate = `${Math.max(16 - left, Math.min(0, edge - right))}px`;
+  }, [at, active]);
 
   // エンジンから呼ばれる最新の関数（エンジンは作り直さない）
   const handlers = useRef({ pickIndustry, chooseJob, back, onUnavailable });
@@ -106,7 +132,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
         jobs: JOB_KINDS.map((kind, i) => ({ kind, label: jobLabels.current[i]! })),
         onPick: (i) => handlers.current.pickIndustry(i),
         onPickJob: (i) => handlers.current.chooseJob(i),
-        onHover: (i) => { setActive(i); if (i >= 0) prefetchIndustry(i); },
+        onHover: setActive,
         onAway: () => handlers.current.back(),
         onProgress: wait,
         onReady: () => { clearTimeout(timer); setReady(true); },
@@ -167,9 +193,10 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       <header className="dxm-head">
         {content ? (
           <>
-            <button ref={backRef} type="button" className="dxm-btn" onClick={() => { back(); if (view.at === 'screen') back(); }}>← 全業種</button>
+            <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /></Link>
+            <button ref={backRef} type="button" className="dxm-back" onClick={() => { back(); if (view.at === 'screen') back(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
             <h1 className="dxm-name"><i>{numberOf(content.index)}</i>{INDUSTRIES[content.index].name}</h1>
-            <p>業務を選ぶと、画面の例が開きます</p>
+            <p>業務を選ぶと、画面の例が見られます</p>
           </>
         ) : (
           <>
@@ -192,7 +219,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
             {INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
               const i = k * PER_GROUP + j;
               return (
-                <button key={d.id} ref={(el) => { railButtons.current[i] = el; }} type="button" data-hot={active === i || undefined} data-down={pressed === i || undefined}
+                <button key={d.id} ref={(el) => { railButtons.current[i] = el; }} type="button" data-hot={(at === 'sky' && active === i) || undefined} data-down={pressed === i || undefined}
                   onClick={() => pickIndustry(i)} onPointerEnter={() => point(i)} onPointerLeave={() => { point(-1); if (pressed === i) press(i, false); }}
                   onPointerDown={() => press(i, true)} onPointerUp={() => press(i, false)} onKeyDown={(e) => onRailKey(e, i)}
                   onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(i, true); }} onBlur={() => point(-1)}>
@@ -208,16 +235,17 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       {/* 球の名前。位置はエンジンが決める。業種は左の一覧からキーボードで選べるので、Tab では回さない */}
       <div className="dxm-labels">
         {INDUSTRIES.map((d, i) => (
-          <button key={d.id} ref={(el) => { industryLabels.current[i] = el; }} type="button" tabIndex={-1} aria-hidden="true" className="dxm-label" data-hero={d.id === 'construction' || undefined} data-hot={active === i || undefined}
+          <button key={d.id} ref={(el) => { industryLabels.current[i] = el; }} type="button" tabIndex={-1} aria-hidden="true" className="dxm-label" data-hero={d.id === 'construction' || undefined} data-hot={(at === 'sky' && active === i) || undefined}
             onClick={() => pickIndustry(i)} onPointerEnter={() => point(i)} onPointerLeave={() => { point(-1); if (pressed === i) press(i, false); }}
             onPointerDown={() => press(i, true)} onPointerUp={() => press(i, false)}><i>{numberOf(i)}</i><span>{d.name}</span></button>
         ))}
         {JOB_KINDS.map((kind, i) => {
           const d = jobs?.[i];
           return (
-            <button key={i} ref={(el) => { jobLabels.current[i] = el; }} type="button" className="dxm-label dxm-job" data-kind={kind} data-lit={d?.screens.length ? '' : undefined}
-              aria-current={job === i || undefined} onClick={() => chooseJob(i)} onPointerEnter={() => engine.current?.highlight(i)} onPointerLeave={() => engine.current?.highlight(-1)}>
-              {d?.name}{d?.sub && <small>{d.sub}</small>}
+            <button key={i} ref={(el) => { jobLabels.current[i] = el; }} type="button" className="dxm-label dxm-job" data-kind={kind} data-at={JOB_SIDE[i]} data-lit={d?.screens.length ? '' : undefined} data-hot={(at === 'industry' && active === i) || undefined}
+              onClick={() => chooseJob(i)} onPointerEnter={() => point(i)} onPointerLeave={() => point(-1)}
+              onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(i); }} onBlur={() => point(-1)}>
+              {d && <JobLabel job={d} step={kind === 'step' ? i + 1 : 0} />}
             </button>
           );
         })}
@@ -226,6 +254,22 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       <section className="dxm-panel" ref={panelRef} tabIndex={-1} aria-label={jobs && job >= 0 ? `${jobs[job].name}の画面の例` : undefined}>
         <LastPanel view={view} onScreen={pickScreen} onClose={back} />
       </section>
+      {jobs && job >= 0 && <JobRail jobs={jobs} current={job} onPick={chooseJob} onMap={back} />}
+
+      {/* 24 業種の目盛り。入口の一覧を 1 行に畳んだもので、ほかの業種へ直接移れる */}
+      {at === 'industry' && (
+        <nav className="dxm-scale" aria-label="ほかの業種">
+          {GROUPS.map((g, k) => (
+            <section key={g}>
+              <h2>{g}</h2>
+              {INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
+                const i = k * PER_GROUP + j;
+                return <button key={d.id} type="button" aria-current={i === industry || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prefetchIndustry(i)}>{numberOf(i)}<span>{d.name}</span></button>;
+              })}
+            </section>
+          ))}
+        </nav>
+      )}
 
       <div className="dxm-notice" role="status" data-on={notice ? '' : undefined}>
         {notice && <><span>{notice.name}</span><ConsultLink what={notice.what} /></>}
