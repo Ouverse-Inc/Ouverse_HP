@@ -252,6 +252,8 @@ async function mobile() {
   for (const [n, [job, tab]] of SCREENS.entries()) {
     await page.locator('.dxm-row', { hasText: job }).tap();
     if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).tap();
+    // スマホは、いまの紙から見せる
+    await page.locator('.dxm-swap button').nth(1).tap(); await page.waitForSelector('.dxm-lever[data-end="r"]', { state: 'attached' });
     note(tab ?? job, await page.evaluate(inspect, 12));
     await use(page); await page.screenshot({ path: join(out, `mobile-3-${n + 1}.png`), fullPage: true });
     const shut = page.locator('.phone .px'); // 知らせの帯は、戻るボタンの上に重なって下りる

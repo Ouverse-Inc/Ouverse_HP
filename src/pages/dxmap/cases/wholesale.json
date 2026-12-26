@@ -156,7 +156,8 @@
      "publisher": "ユーザックシステム（PR TIMES）",
      "url": "https://prtimes.com/main/html/rd/p/000000230.000012889.html"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "wholesale-2",
@@ -319,7 +320,8 @@
      "publisher": "内田洋行",
      "url": "https://www.uchida.co.jp/system/report/20170016.html"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "wholesale-3",
@@ -434,7 +436,8 @@
      "publisher": "堺市産業振興センター",
      "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/sakaidxshindan.files/jireisyu.pdf"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "wholesale-4",
@@ -583,7 +586,8 @@
      "publisher": "ODIN 配送計画（オンラインコンサルタント）",
      "url": "https://delivery-planning.com/customer_feedback/2021/02/16/mundial-foods/"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "wholesale-5",
@@ -755,7 +759,8 @@
      "publisher": "三菱電機デジタルイノベーション",
      "url": "https://www.mitsubishielectric.co.jp/medigital/case/nakano-gs/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "wholesale-6",
@@ -887,7 +892,8 @@
      "publisher": "パナソニック",
      "url": "https://www2.panasonic.biz/jp/report/denzai/news_pdf/76/P17-18.pdf"
     }
-   ]
+   ],
+   "stock": "carbon"
   }
  ]
 }

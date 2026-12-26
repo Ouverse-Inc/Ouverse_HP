@@ -334,7 +334,8 @@
      "publisher": "はてなベース株式会社",
      "url": "https://hatenabase.jp/?p=13233"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "it-2",
@@ -482,7 +483,8 @@
      "publisher": "厚生労働省",
      "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/2017/29report_05.pdf"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "it-3",
@@ -610,7 +612,8 @@
      "publisher": "株式会社ベガシステム（ドクセル）",
      "url": "https://www.docswell.com/s/vegasystems/K82R9X-2025-02-07-132127"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "it-4",
@@ -686,7 +689,8 @@
      "publisher": "JAPAN AI株式会社",
      "url": "https://japan-ai.co.jp/case-study/25-03-25/"
     }
-   ]
+   ],
+   "stock": "slip"
   },
   {
    "id": "it-5",
@@ -806,7 +810,8 @@
      "publisher": "Aurant Technologies",
      "url": "https://aurant-technologies.com/case-study/system-integrator-management-advisory/"
     }
-   ]
+   ],
+   "stock": "cal"
   },
   {
    "id": "it-6",
@@ -937,7 +942,8 @@
      "publisher": "厚生労働省",
      "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/2017/29report_05.pdf"
     }
-   ]
+   ],
+   "stock": "docs"
   }
  ]
 }

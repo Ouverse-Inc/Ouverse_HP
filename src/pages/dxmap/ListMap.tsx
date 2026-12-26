@@ -36,7 +36,7 @@ export function ListMap() {
       {view.at === 'screen' ? (
         <>
           <button type="button" className="dxm-btn" onClick={back}>← 業務の一覧</button>
-          <view.content.Panel job={view.content.jobs[view.job]} screen={view.screen} visit={view.visit} from={view.from} start={view.start} onScreen={pickScreen} onProgress={mark} onNext={goNext} />
+          <view.content.Panel job={view.content.jobs[view.job]} screen={view.screen} visit={view.visit} from={view.from} start={view.start} opening={{ by: view.from || view.start ? 'screen' : 'paper' }} onScreen={pickScreen} onProgress={mark} onNext={goNext} />
         </>
       ) : view.at === 'industry' ? (
         <>

@@ -206,7 +206,8 @@
      "publisher": "福原産業株式会社",
      "url": "http://fukuhara-gg.jp/pdf/saiseki2025.pdf"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "mining-2",
@@ -354,7 +355,8 @@
      "publisher": "熊本礦業株式会社",
      "url": "https://www.kumakoh.jp/crushed_stone/"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "mining-3",
@@ -515,7 +517,8 @@
      "publisher": "ハイテクインター株式会社",
      "url": "https://hytec.co.jp/solution/video/video15/23541.html"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "mining-4",
@@ -635,7 +638,8 @@
      "publisher": "山本グループ",
      "url": "https://www.yamamoto-gp.com/aboutus"
     }
-   ]
+   ],
+   "stock": "carbon"
   },
   {
    "id": "mining-5",
@@ -824,7 +828,8 @@
      "publisher": "株式会社あさかわシステムズ",
      "url": "https://keiryo.jp/case/10.html"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "mining-6",
@@ -1249,7 +1254,8 @@
      "publisher": "国土交通省",
      "url": "https://www.mlit.go.jp/tec/constplan/content/001993020.pdf"
     }
-   ]
+   ],
+   "stock": "wb"
   }
  ]
 }

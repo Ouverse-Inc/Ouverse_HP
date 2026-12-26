@@ -196,7 +196,8 @@
      "publisher": "LOGISTICS TODAY",
      "url": "https://www.logi-today.com/1023816"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "logistics-2",
@@ -475,7 +476,8 @@
      "publisher": "国土交通省 自動車局",
      "url": "https://www.mlit.go.jp/jidosha/content/001311692.pdf"
     }
-   ]
+   ],
+   "stock": "magnet"
   },
   {
    "id": "logistics-3",
@@ -616,7 +618,8 @@
      "publisher": "LOGISTICS TODAY",
      "url": "https://www.logi-today.com/611116"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "logistics-4",
@@ -777,7 +780,8 @@
      "publisher": "国土交通省 物流・自動車局",
      "url": "https://www.mlit.go.jp/jidosha/content/001993650.pdf"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "logistics-5",
@@ -950,7 +954,8 @@
      "publisher": "LOGISTICS TODAY",
      "url": "https://www.logi-today.com/1023816"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "logistics-6",
@@ -1091,7 +1096,8 @@
      "publisher": "LOGISTICS TODAY",
      "url": "https://www.logi-today.com/1025502"
     }
-   ]
+   ],
+   "stock": "docs"
   }
  ]
 }

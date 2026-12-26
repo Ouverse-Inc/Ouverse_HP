@@ -242,7 +242,8 @@
      "publisher": "フリー",
      "url": "https://www.freee.co.jp/cases/kowa"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "construction-2",
@@ -401,7 +402,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/411/4411096/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "construction-3",
@@ -537,7 +539,8 @@
      "publisher": "三重県 県土整備部",
      "url": "https://www.pref.mie.lg.jp/common/content/001237502.pdf"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "construction-4",
@@ -667,7 +670,8 @@
      "publisher": "サイボウズ",
      "url": "https://kintone-sol.cybozu.co.jp/cases/shinkoprotec.html"
     }
-   ]
+   ],
+   "stock": "file"
   }
  ],
  "crafted": [
@@ -695,7 +699,8 @@
     "text": "国や自治体の工事を直接請けるには、原則、経営事項審査を受けておく必要があります",
     "source": "関東地方整備局『経営事項審査』",
     "url": "https://www.ktr.mlit.go.jp/kensan/kensan00000013.html"
-   }
+   },
+   "stock": "note"
   },
   {
    "id": "schedule",
@@ -721,7 +726,8 @@
     "text": "工事に通常かかる期間より著しく短い工期で契約することは、禁止されています",
     "source": "国土交通省『建設業法令遵守ガイドライン』",
     "url": "https://www.mlit.go.jp/totikensangyo/const/content/001979927.pdf"
-   }
+   },
+   "stock": "wb"
   },
   {
    "id": "daily",
@@ -748,7 +754,8 @@
    "next": {
     "job": "工事原価管理",
     "what": "A現場の6人分の手間"
-   }
+   },
+   "stock": "form"
   },
   {
    "id": "cost",
@@ -768,7 +775,8 @@
    "next": {
     "job": "経営管理",
     "what": "F事務所の赤字の見込み"
-   }
+   },
+   "stock": "note"
   },
   {
    "id": "payables",
@@ -800,7 +808,8 @@
     "text": "注文者から支払を受けた元請は、1か月以内に下請へ支払う決まりがあります",
     "source": "国土交通省『建設業法令遵守ガイドライン』",
     "url": "https://www.mlit.go.jp/totikensangyo/const/content/001979927.pdf"
-   }
+   },
+   "stock": "docs"
   },
   {
    "id": "billing",
@@ -821,7 +830,8 @@
    "next": {
     "job": "会計",
     "what": "入金7件の仕訳"
-   }
+   },
+   "stock": "docs"
   }
  ]
 }

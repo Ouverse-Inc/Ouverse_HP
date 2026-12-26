@@ -275,7 +275,8 @@
      "publisher": "ジャガーノート（@DIME に掲載の発表文）",
      "url": "https://dime.jp/company_news/detail/?pr=2777341"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "facility-2",
@@ -430,7 +431,8 @@
      "publisher": "全国ビルメンテナンス協会",
      "url": "https://www.j-bma.or.jp/feature/102686"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "facility-3",
@@ -534,7 +536,8 @@
      "publisher": "広島県（Hiroshima DX）",
      "url": "https://dx-hiroshima.jp/shindan/case.php?cid=73"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "facility-4",
@@ -668,7 +671,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/426/4426040/"
     }
-   ]
+   ],
+   "stock": "carbon"
   },
   {
    "id": "facility-5",
@@ -868,7 +872,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/420/4420327/"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "facility-6",
@@ -1039,7 +1044,8 @@
      "publisher": "TECH+（マイナビニュース）",
      "url": "https://news.mynavi.jp/techplus/article/20251031-3603712/"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

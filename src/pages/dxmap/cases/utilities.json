@@ -192,7 +192,8 @@
      "publisher": "ニイミ産業（PR TIMES）",
      "url": "https://prtimes.com/main/html/rd/p/000000006.000081569.html"
     }
-   ]
+   ],
+   "stock": "map"
   },
   {
    "id": "utilities-2",
@@ -336,7 +337,8 @@
      "publisher": "ソフトバンク",
      "url": "https://www.softbank.jp/business/content/blog/202604/tsukumi"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "utilities-3",
@@ -467,7 +469,8 @@
      "publisher": "Magic Software",
      "url": "https://www.magicsoftware.com/ja/success-story/meiji-sangyo/"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "utilities-4",
@@ -596,7 +599,8 @@
      "publisher": "Magic Software",
      "url": "https://www.magicsoftware.com/ja/success-story/meiji-sangyo/"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "utilities-5",
@@ -712,7 +716,8 @@
      "publisher": "岐阜電力（ドリームニュース）",
      "url": "https://www.dreamnews.jp/press/0000185759"
     }
-   ]
+   ],
+   "stock": "cal"
   },
   {
    "id": "utilities-6",
@@ -837,7 +842,8 @@
      "publisher": "東洋計器",
      "url": "https://www.toyo-keiki.co.jp/case/lpgas/01.html"
     }
-   ]
+   ],
+   "stock": "pair"
   }
  ]
 }

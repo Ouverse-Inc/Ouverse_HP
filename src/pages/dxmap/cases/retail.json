@@ -177,7 +177,8 @@
      "publisher": "インプレス IT Leaders",
      "url": "https://it.impress.co.jp/articles/-/26838"
     }
-   ]
+   ],
+   "stock": "cal"
   },
   {
    "id": "retail-2",
@@ -329,7 +330,8 @@
      "publisher": "中小企業基盤整備機構",
      "url": "https://labour-saving.smrj.go.jp/casestudy/0014-03-kouri-2.pdf"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "retail-3",
@@ -480,7 +482,8 @@
      "publisher": "インプレス IT Leaders",
      "url": "https://it.impress.co.jp/articles/-/27653"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "retail-4",
@@ -600,7 +603,8 @@
      "publisher": "LINEヤフー for Business",
      "url": "https://www.lycbiz.com/jp/case-study/line-official-account/hoshinokuni/"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "retail-5",
@@ -781,7 +785,8 @@
      "publisher": "電波新聞デジタル",
      "url": "https://dempa-digital.com/article/696085"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "retail-6",
@@ -978,7 +983,8 @@
      "publisher": "堺市",
      "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/digital-tools-guide.files/case-studies.pdf"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

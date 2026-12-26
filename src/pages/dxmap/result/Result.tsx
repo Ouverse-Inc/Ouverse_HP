@@ -1,6 +1,6 @@
 /* 6 つの専用の画面（built）の決まりより先に読む */
 import './result.css';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentType, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { WIDE } from '../page';
 import type { Arrival, Progress, ScreenInfo } from '../content';
@@ -37,11 +37,13 @@ export interface ResultProps {
   /** 次の業務へ */
   onNext(): void;
 }
+/** 紙と見比べる側（paper/Duo.tsx）から使う */
+export interface ResultGrip extends Omit<Size, 'w'> { root: HTMLElement; /** 押す前のまま */ fresh: boolean; /** 動きを付けずに、押す前へ戻す */ reset(): void }
 const START: Progress = { step: 'before', open: true };
 
 /** 画面の例と、ボタンを押した結果。before → done →（相手の返事）reply。
     画面はいつも状態から描き直し、動きは前の姿との差を motion.ts が後から足す */
-export function Result({ info, from, start = START, onProgress, onNext }: ResultProps) {
+export function Result({ info, from, start = START, onProgress, onNext, grip }: ResultProps & { grip: Ref<ResultGrip> }) {
   const { act, body } = info, { after } = act, { notice, doc } = after;
   const [now, setNow] = useState(start), { step, open } = now, done = step !== 'before';
   /** 狭い画面で、知らせの帯をしまった */
@@ -172,6 +174,18 @@ export function Result({ info, from, start = START, onProgress, onNext }: Result
       if (y) scrollBy({ top: y, behavior: calm() ? 'auto' : 'smooth' });
     }
   };
+
+  useImperativeHandle(grip, () => ({
+    m, u, root: root.current!, fresh: !done && said === null && !arrived,
+    reset() {
+      if (!done && said === null && !arrived) return;
+      stop();
+      root.current!.classList.remove('was-on', 'spot');
+      flushSync(() => { setNow(START); setArrived(undefined); setSaid(null); });
+      push();
+      onProgress(START, 0, false);
+    },
+  }));
 
   const toggle = useCallback((open: boolean) => {
     const next: Progress = { step: 'done', open };
