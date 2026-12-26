@@ -225,7 +225,8 @@
      "publisher": "CSB",
      "url": "https://hoken-system.com/voice/casestudy-exeinsurance/"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "finance-2",
@@ -382,7 +383,8 @@
      "publisher": "LINE WORKS",
      "url": "https://line-works.com/ainote/case/mishima-shinkin"
     }
-   ]
+   ],
+   "stock": "pair"
   },
   {
    "id": "finance-3",
@@ -510,7 +512,8 @@
      "publisher": "キヤノン",
      "url": "https://canon.jp/business/case/document-soft/saishin"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "finance-4",
@@ -639,7 +642,8 @@
      "publisher": "hokan",
      "url": "https://hkn.jp/case/happylife/"
     }
-   ]
+   ],
+   "stock": "file"
   },
   {
    "id": "finance-5",
@@ -753,7 +757,8 @@
      "publisher": "CSB",
      "url": "https://hoken-system.com/column/holos-rpa/"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "finance-6",
@@ -867,7 +872,8 @@
      "publisher": "CSB",
      "url": "https://hoken-system.com/column/holos-rpa/"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

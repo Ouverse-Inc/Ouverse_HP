@@ -372,7 +372,8 @@
      "publisher": "堺市",
      "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/digital-tools-guide.files/case-studies.pdf"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "life-2",
@@ -504,7 +505,8 @@
      "publisher": "Chatwork（導入事例）",
      "url": "https://go.chatwork.com/ja/case/matsuokaya.html"
     }
-   ]
+   ],
+   "stock": "docs"
   },
   {
    "id": "life-3",
@@ -615,7 +617,8 @@
      "publisher": "Chatwork（導入事例）",
      "url": "https://go.chatwork.com/ja/case/matsuokaya.html"
     }
-   ]
+   ],
+   "stock": "carbon"
   },
   {
    "id": "life-4",
@@ -774,7 +777,8 @@
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/435/4435561/"
     }
-   ]
+   ],
+   "stock": "carbon"
   },
   {
    "id": "life-5",
@@ -850,7 +854,7 @@
     ],
     "marks": [
      "ng",
-     "wait",
+     "ng",
      "plan",
      "ok",
      "plan"
@@ -907,7 +911,7 @@
      ],
      "marks": [
       "ok",
-      "wait",
+      "ng",
       "plan",
       "ok",
       "plan"
@@ -950,7 +954,8 @@
      "publisher": "中小企業基盤整備機構（ここからアプリ）",
      "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000i4i.html"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "life-6",
@@ -1086,7 +1091,8 @@
      "publisher": "株式会社テラスカイ",
      "url": "https://www.terrasky.co.jp/case/_docs/salesforce_memoria-hd.pdf"
     }
-   ]
+   ],
+   "stock": "file"
   }
  ]
 }

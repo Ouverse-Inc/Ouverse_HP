@@ -58,11 +58,15 @@ function phrases(text: string): string[] {
   return [0, ...at].map((a, i) => tidy(t.slice(a, at[i])).replace(/([℃％%㎡円件])(?=[ぁ-ん])/g, '$1\u2060').replace(/([=＝–−+＋×.])(?=[\w–−])|([\w])(?=[=＝–−+＋×])/g, '$&\u2060'));
 }
 const known = new Map<string, string[]>();
-/** 文節で折り返す文 */
-export function flow(text: string): ReactNode {
+/** 折り返してよい所で分けた文（つなげると 1 文） */
+export function phrasesOf(text: string) {
   let parts = known.get(text);
   if (!parts) known.set(text, parts = phrases(text));
-  return parts.map((p, i) => <Fragment key={i}>{i > 0 && <wbr />}{p}</Fragment>);
+  return parts;
+}
+/** 文節で折り返す文 */
+export function flow(text: string): ReactNode {
+  return phrasesOf(text).map((p, i) => <Fragment key={i}>{i > 0 && <wbr />}{p}</Fragment>);
 }
 
 /** 1 行に入らない短い名前を、語の切れ目で 2 行（だめなら 3 行）に分ける。空白・「・」の後・助詞の後の順に選び、行の頭に「・」「で」「中」を置かない */

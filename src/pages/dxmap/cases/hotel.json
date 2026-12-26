@@ -123,7 +123,8 @@
      "publisher": "tripla",
      "url": "https://tripla.io/portfolio-item/mikiya/"
     }
-   ]
+   ],
+   "stock": "slip"
   },
   {
    "id": "hotel-2",
@@ -244,7 +245,8 @@
      "publisher": "観光庁",
      "url": "https://www.mlit.go.jp/kankocho/content/001999518.pdf"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "hotel-3",
@@ -395,7 +397,8 @@
      "publisher": "カミナシ",
      "url": "https://kaminashi.jp/case/furuyaryokan"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "hotel-4",
@@ -730,7 +733,8 @@
      "publisher": "観光庁 省力化投資補助事業事務局",
      "url": "https://kanko-jinzai.go.jp/cases/1670/"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "hotel-5",
@@ -862,7 +866,8 @@
      "publisher": "観光庁",
      "url": "https://www.mlit.go.jp/kankocho/content/001621208.pdf"
     }
-   ]
+   ],
+   "stock": "cal"
   },
   {
    "id": "hotel-6",
@@ -1050,7 +1055,8 @@
      "publisher": "観光庁",
      "url": "https://www.mlit.go.jp/kankocho/content/001884635.pdf"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

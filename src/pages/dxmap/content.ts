@@ -3,6 +3,7 @@
 import { BUILT, type BuiltId } from './built';
 import type { CaseScreen, CommonCases, IndustryCases, JobText, Overview, Source } from './cases/types';
 import { INDUSTRIES } from './data';
+import type { Stock } from './paper/stock';
 import type { Act, MockKind } from './result/types';
 import type { ScreenPanel } from './ScreenPanel';
 
@@ -21,6 +22,9 @@ export interface ScreenInfo {
   body: { built: BuiltId } | { mock: CaseScreen };
   /** 押す前と後の文・ボタン・結果 */
   act: Act;
+  /** いま使っている紙の名前と、その見た目（paper/stock.ts） */
+  paper: string;
+  stock: Stock;
 }
 /** 画面の例の進み具合。step: 押す前 / 押した後 / 相手の返事が来た後。open: できた書類を開いているか */
 export interface Progress { step: 'before' | 'done' | 'reply'; open: boolean }
@@ -45,7 +49,7 @@ const read = async <T extends IndustryCases | CommonCases>(id: string) => (await
 
 const overviews = import.meta.glob<Overview>('./overview/*.json', { import: 'default' });
 
-const fromCase = (s: CaseScreen): ScreenInfo => ({ id: s.id, title: s.title, trouble: s.trouble, change: s.change, users: s.users, sources: s.sources, model: s.kind, body: { mock: s }, act: s });
+const fromCase = (s: CaseScreen): ScreenInfo => ({ id: s.id, title: s.title, trouble: s.trouble, change: s.change, users: s.users, sources: s.sources, model: s.kind, body: { mock: s }, act: s, paper: s.paper, stock: s.stock });
 
 /** 中身のある業種。無い業種は、相談の案内を出す */
 export const hasContent = (id: string) => `./cases/${id}.json` in files;
@@ -64,7 +68,7 @@ export function loadContent(id: string, index: number): Promise<IndustryContent>
 async function compose(id: string, index: number): Promise<IndustryContent> {
   const [own, common, overview, { ScreenPanel: Panel }] = await Promise.all([read<IndustryCases>(id), read<CommonCases>('common'), overviews[`./overview/${id}.json`]?.(), import('./ScreenPanel')]);
   if (!own) throw new Error(`no content: ${id}`);
-  const built = BUILT.flatMap((s) => { const act = own.crafted?.find((c) => c.id === s.id); return act ? [{ ...s, act }] : []; });
+  const built = BUILT.flatMap((s) => { const act = own.crafted?.find((c) => c.id === s.id); return act ? [{ ...s, act, paper: act.paper, stock: act.stock }] : []; });
   /** 専用に作った画面があれば先に出す。業種共通の業務は、専用の画面があればそれだけにする */
   const job = (kind: Job['kind'], { name, sub }: JobText): Job => {
     const mine = built.filter((s) => s.job === name), shared = kind === 'core' || kind === 'common' ? common : own;

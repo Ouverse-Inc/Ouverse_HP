@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
-import { withMarks } from './dxmap-marks.mjs';
+import { withMarks, withStock } from './dxmap-marks.mjs';
 
 const [from, validate, ...only] = process.argv.slice(2);
 const place = (name) => { const dir = fileURLToPath(new URL(`../../src/pages/dxmap/${name}/`, import.meta.url)); mkdirSync(dir, { recursive: true }); return (id, data) => writeFileSync(join(dir, `${id}.json`), `${JSON.stringify(data, null, 1)}\n`); };
@@ -49,11 +49,11 @@ for (const id of ids) {
   if (later.length) console.log(`… ${id}: ひな形がまだ無いので外した: ${later.map((s) => `${s.job}（${s.kind}）`).join('・')}`);
   // 見せ方の欄（印・地図の地・書類の様式）を足す。文が変わっていなければ、いまの JSON の欄を引き継ぐ
   const kept = keptScreens(id);
-  const screens = d.screens.filter((s) => KINDS.includes(s.kind)).map((s) => ({ ...withMarks(pick(s, SCREEN), kept.get(s.id)), sources: sources(s.cases) }));
+  const screens = d.screens.filter((s) => KINDS.includes(s.kind)).map((s) => ({ ...withStock(withMarks(pick(s, SCREEN), kept.get(s.id))), sources: sources(s.cases) }));
   if (id === 'common') writeCases(id, { id, screens });
   else {
     if (d.short && NAMES.get(id) !== d.short) console.log(`… ${id}: 短い名前が data.ts と違う: ${d.short}`);
-    writeCases(id, { id, ...(d.short && { name: d.name }), page: d.page, flow: d.flow.map(text), core: text(d.core), screens, crafted: d.crafted?.map((s) => pick(s, SCREEN)) });
+    writeCases(id, { id, ...(d.short && { name: d.name }), page: d.page, flow: d.flow.map(text), core: text(d.core), screens, crafted: d.crafted?.map((s) => withStock(pick(s, SCREEN))) });
     if (d.purpose) writeOverview(id, { id, ...pick(d, OVERVIEW) });
   }
   console.log(`✓ ${id}: 画面 ${screens.length}・出典 ${new Set(screens.flatMap((s) => s.sources.map((x) => x.url))).size}`);

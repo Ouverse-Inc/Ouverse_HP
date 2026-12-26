@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ConsultLink } from './ConsultLink';
 import { hasContent } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP } from './data';
+import { useReadAhead } from './paper/load';
 import { useMapState } from './useMapState';
 
 /** 一覧から選ぶ簡単な版（スマホと、WebGL の使えない端末）。three.js は読まない */
@@ -10,6 +11,7 @@ export function ListMap() {
   /** 相談の案内を開いている行 */
   const [asked, setAsked] = useState<string | null>(null);
   const top = useRef<HTMLElement>(null);
+  useReadAhead(view.at === 'sky' ? undefined : view.content.jobs);
 
   useEffect(() => { setAsked(null); window.scrollTo(0, 0); top.current?.focus({ preventScroll: true }); }, [view.at]);
   // 次の業務へ移ったら、上から見せる
@@ -36,7 +38,7 @@ export function ListMap() {
       {view.at === 'screen' ? (
         <>
           <button type="button" className="dxm-btn" onClick={back}>← 業務の一覧</button>
-          <view.content.Panel job={view.content.jobs[view.job]} screen={view.screen} visit={view.visit} from={view.from} start={view.start} onScreen={pickScreen} onProgress={mark} onNext={goNext} />
+          <view.content.Panel job={view.content.jobs[view.job]} screen={view.screen} visit={view.visit} from={view.from} start={view.start} opening={{ by: view.from || view.start ? 'screen' : 'paper' }} onScreen={pickScreen} onProgress={mark} onNext={goNext} />
         </>
       ) : view.at === 'industry' ? (
         <>

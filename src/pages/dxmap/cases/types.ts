@@ -2,6 +2,7 @@
    取り組んだ会社の名前と効果の数字は、この段で落とす（公開のリポジトリにも画面にも出さない） */
 
 import type { BuiltId } from '../built';
+import type { Stock } from '../paper/stock';
 import type { Act, Mock } from '../result/types';
 
 /** 参考にした公開事例。title は、取り組んだ会社の名前と効果の数字を除いた資料の名前 */
@@ -20,8 +21,10 @@ export type CaseScreen = Mock & {
   pain?: string;
   /** 困りごとの札。8 種類から 1〜3 枚 */
   pains?: string[];
-  /** いま何に書いているか */
-  paper?: string;
+  /** いま何に書いているか。「今 ◯◯」のボタンの字 */
+  paper: string;
+  /** その紙の見た目 */
+  stock: Stock;
   /** 守る決まりと、その出典 */
   rule?: { text: string; source: string; url: string };
   sources: Source[];
@@ -35,7 +38,7 @@ export interface IndustryCases {
   name?: string;
   flow: JobText[]; core: JobText; screens: CaseScreen[];
   /** 専用に作った画面（built.ts）の、押す前と後の文と結果 */
-  crafted?: (Act & { id: BuiltId; job: string; title: string })[];
+  crafted?: (Act & { id: BuiltId; job: string; title: string; paper: string; stock: Stock })[];
 }
 /** 業種の全体の話（../overview/<業種 id>.json）。文の使い方の確認が済むまでコミットしないので、無いことがある */
 export interface Overview {

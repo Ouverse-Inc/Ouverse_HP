@@ -278,7 +278,8 @@
      "publisher": "伊勢商工会議所 デジタル化推進委員会（伊勢市が掲載）",
      "url": "https://www.city.ise.mie.jp/_res/projects/default_project/_page_/001/018/107/kaigisyosassi.pdf"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "food-2",
@@ -428,7 +429,8 @@
      "publisher": "ダイヤモンド・オンライン",
      "url": "https://diamond.jp/articles/-/130423"
     }
-   ]
+   ],
+   "stock": "form"
   },
   {
    "id": "food-3",
@@ -599,7 +601,8 @@
      "publisher": "島根県",
      "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r4dx-joseikin-yakumoan1.pdf"
     }
-   ]
+   ],
+   "stock": "carbon"
   },
   {
    "id": "food-4",
@@ -726,7 +729,8 @@
      "publisher": "カミナシ",
      "url": "https://kaminashi.jp/case/royalfs"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "food-5",
@@ -902,7 +906,8 @@
      "publisher": "インフォマート",
      "url": "https://www.infomart.co.jp/case/0361.html"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "food-6",
@@ -1037,7 +1042,8 @@
      "publisher": "EBILAB",
      "url": "https://ebilab.jp/case_study/oudon-hanawasaku/"
     }
-   ]
+   ],
+   "stock": "form"
   }
  ]
 }

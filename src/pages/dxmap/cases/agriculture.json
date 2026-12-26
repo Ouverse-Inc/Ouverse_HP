@@ -401,7 +401,8 @@
      "publisher": "農林水産省",
      "url": "https://www.maff.go.jp/j/kanbo/smart/jirei/attach/pdf/smajirei_2019-387.pdf"
     }
-   ]
+   ],
+   "stock": "wb"
   },
   {
    "id": "agriculture-2",
@@ -551,7 +552,8 @@
      "publisher": "九州農政局",
      "url": "https://www.maff.go.jp/kyusyu/seisan/gizyutu/attach/pdf/smart-24.pdf"
     }
-   ]
+   ],
+   "stock": "clip"
   },
   {
    "id": "agriculture-3",
@@ -676,7 +678,8 @@
      "publisher": "農林水産省（委託先 富士通総研）",
      "url": "https://www.maff.go.jp/j/kanbo/dx/attach/pdf/250425-1.pdf"
     }
-   ]
+   ],
+   "stock": "cal"
   },
   {
    "id": "agriculture-4",
@@ -856,7 +859,8 @@
      "publisher": "セールスフォース・ジャパン",
      "url": "https://www.salesforce.com/jp/customer-stories/tpr/"
     }
-   ]
+   ],
+   "stock": "carbon"
   },
   {
    "id": "agriculture-5",
@@ -1041,7 +1045,8 @@
      "publisher": "農畜産業振興機構",
      "url": "https://www.alic.go.jp/content/001207786.pdf"
     }
-   ]
+   ],
+   "stock": "note"
   },
   {
    "id": "agriculture-6",
@@ -1205,7 +1210,8 @@
      "publisher": "農畜産業振興機構",
      "url": "https://www.alic.go.jp/content/001207786.pdf"
     }
-   ]
+   ],
+   "stock": "file"
   }
  ]
 }

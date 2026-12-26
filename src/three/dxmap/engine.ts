@@ -72,6 +72,8 @@ export interface Engine {
   /** 一覧や名前を押している間のへこみ */
   press(index: number, down: boolean): void;
   setPaused(paused: boolean): void;
+  /** 業務の球の、今の場所と半径（stage の中の px）。見えていなければ null */
+  jobBall(index: number): { x: number; y: number; r: number } | null;
   dispose(): void;
 }
 
@@ -722,8 +724,8 @@ export function createEngine(o: EngineOptions): Engine | null {
     panel.inert = !opened;
     if (there) {
       const e = Math.min(me.at.x + me.at.r + 3 * unit, box.left + 60 * unit), left = Math.max(mix(e, box.left - EDGE * unit, pulled), Math.min(e, box.right - 10)), to = Math.max(left + 3 * unit, mix(e, box.right, pulled)), top = mix(me.at.y, box.top, mast), bottom = mix(me.at.y, box.bottom, mast), round = Math.min(4 * unit, (to - left) / 2);
-      css(panel, 'clip-path', done ? 'none' : `inset(${(top - box.top).toFixed(1)}px ${(box.right - to).toFixed(1)}px ${(box.bottom - bottom).toFixed(1)}px ${(left - box.left).toFixed(1)}px round ${round.toFixed(1)}px)`);
-      css(panel, 'opacity', clamp(mast * 14).toFixed(3));
+      css(panel, '--window', done ? 'none' : `inset(${(top - box.top).toFixed(1)}px ${(box.right - to).toFixed(1)}px ${(box.bottom - bottom).toFixed(1)}px ${(left - box.left).toFixed(1)}px round ${round.toFixed(1)}px)`);
+      css(panel, '--pane', clamp(mast * 14).toFixed(3));
       const w = smooth(0.1, 0.8, pulled), tone = (a: number, b: number) => Math.round(mix(a, b, w));
       css(rim, 'visibility', done ? 'hidden' : 'visible');
       css(rim, 'opacity', (clamp(mast * 14) * (1 - smooth(0.93, 1, pulled))).toFixed(3));
@@ -922,6 +924,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     knockJob(i) { pop(i); act(now); if (view.at !== 'screen') tap(jobs[i].place, now, TAP.closed); },
     highlight(i, keyboard = false) { ringed = keyboard ? i : -1; if (i === listed) return; listed = i; light(); },
     press(i, down) { if (down) sinkIn(i, true); else pop(i); },
+    jobBall(i) { const { shown, at } = jobs[i]; return shown ? { x: at.x, y: at.y, r: at.r } : null; },
     setPaused(p) { if (p === paused) return; paused = p; lastPulse = lastTouch = now; pace.wake(); flow(now); },
     dispose() {
       disposed = true;

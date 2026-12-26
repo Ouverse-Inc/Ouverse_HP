@@ -3,7 +3,9 @@ import { Phrases } from '../../components/legal/JpText';
 import type { Source } from './cases/types';
 import { ConsultLink } from './ConsultLink';
 import type { Job, ScreenInfo } from './content';
-import { Result, type ResultProps } from './result/Result';
+import { Duo, type DuoGrip, type Opening } from './paper/Duo';
+import type { Side } from './paper/lever';
+import type { ResultProps } from './result/Result';
 
 interface Props extends Omit<ResultProps, 'info'> {
   job: Job;
@@ -11,39 +13,52 @@ interface Props extends Omit<ResultProps, 'info'> {
   screen: number;
   /** 開いた回。替わったら、画面の例を最初から始める */
   visit: number;
+  /** 開いたときの見せ方。同じ業務の中で画面を替えたときは使わない */
+  opening: Opening;
   onScreen(index: number): void;
   /** 無いときは閉じるボタンを出さない（一覧の版は、上の「← 業務の一覧」で戻る） */
   onClose?(): void;
 }
 
 /** 画面の例をはさむガラスの盤。上に題と切り替え、中に明るい紙、下に添える文。3D の版と一覧の版で共通 */
-export function ScreenPanel({ job, screen, visit, onScreen, onClose, ...result }: Props) {
-  const info = job.screens[screen];
+export function ScreenPanel({ job, screen, visit, opening, onScreen, onClose, ...result }: Props) {
+  const info = job.screens[screen], many = job.screens.length > 1;
+  const [side, setSide] = useState<Side>('screen'), [layer, setLayer] = useState<HTMLElement | null>(null), duo = useRef<DuoGrip>(null);
+  /** 同じ業務の中で画面を替えたときは、紙か画面かをそのままにする */
+  const last = useRef({ job, screen }), kept: Opening | null = last.current.job === job && last.current.screen !== screen ? { by: side } : null;
+  useEffect(() => { last.current = { job, screen }; }, [job, screen]);
   return (
-    <div className="dxm-screen">
-      <Slab />
-      <header className="dxm-screen__head">
-        <h2>{info.title}</h2>
-        {info.offer?.built && <span className="dxm-badge">開発実績あり</span>}
-        {job.screens.length > 1 && (
-          <div className="dxm-tabs" role="group" aria-label="画面の切り替え">
-            {job.screens.map((s, i) => <button key={s.id} type="button" aria-pressed={i === screen} onClick={() => onScreen(i)}>{s.title}</button>)}
+    <div className="dxm-pair">
+      <div className="dxm-screen">
+        <Slab />
+        <header className="dxm-screen__head">
+          <h2 className={many ? 'sr-only' : undefined}>{info.title}</h2>
+          {info.offer?.built && <span className="dxm-badge">開発実績あり</span>}
+          {many && (
+            <div className="dxm-tabs" role="group" aria-label="画面の切り替え">
+              {job.screens.map((s, i) => <button key={s.id} type="button" aria-pressed={i === screen} onClick={() => onScreen(i)}>{s.title}</button>)}
+            </div>
+          )}
+          <div className="dxm-swap" role="group" aria-label="いまの紙と、これからの画面">
+            <button type="button" aria-pressed={side === 'paper'} onClick={() => duo.current?.show('paper')}><small>今</small><span>{many ? '紙' : info.paper}</span></button>
+            <button type="button" aria-pressed={side === 'screen'} onClick={() => duo.current?.show('screen')}><small>これから</small><span>画面</span></button>
           </div>
-        )}
-        {onClose && <button type="button" className="dxm-close" onClick={onClose}>閉じる<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button>}
-      </header>
-      <Result key={`${info.id}.${visit}`} info={info} {...result} />
-      <footer className="dxm-facts" data-cases={!info.offer || undefined}>
-        <section><h3>今の困りごと</h3><p><Phrases parts={info.trouble} /></p></section>
-        <section><h3>こう変わる</h3><p><Phrases parts={info.change} /></p></section>
-        <section><h3>使う人</h3><p><Phrases parts={info.users.match(/[^・]+・?/g) ?? []} /></p></section>
-        {info.offer && <Offer {...info.offer} />}
-        <div className="dxm-facts__go">
-          {!info.offer && !!info.sources?.length && <Sources key={info.id} list={info.sources} />}
-          {info.offer?.demo && <a className="dxm-line" href={info.offer.demo} target="_blank" rel="noopener">実際のデモを開く<Out /><span className="sr-only">（新しいタブで開きます）</span></a>}
-          <ConsultLink what="job" />
-        </div>
-      </footer>
+          {onClose && <button type="button" className="dxm-close" onClick={onClose}>閉じる<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button>}
+        </header>
+        <Duo key={`${info.id}.${visit}`} info={info} {...result} opening={kept ?? opening} layer={layer} onSide={setSide} grip={duo} />
+        <footer className="dxm-facts" data-cases={!info.offer || undefined}>
+          <section><h3>今の困りごと</h3><p><Phrases parts={info.trouble} /></p></section>
+          <section><h3>こう変わる</h3><p><Phrases parts={info.change} /></p></section>
+          <section><h3>使う人</h3><p><Phrases parts={info.users.match(/[^・]+・?/g) ?? []} /></p></section>
+          {info.offer && <Offer {...info.offer} />}
+          <div className="dxm-facts__go">
+            {!info.offer && !!info.sources?.length && <Sources key={info.id} list={info.sources} />}
+            {info.offer?.demo && <a className="dxm-line" href={info.offer.demo} target="_blank" rel="noopener">実際のデモを開く<Out /><span className="sr-only">（新しいタブで開きます）</span></a>}
+            <ConsultLink what="job" />
+          </div>
+        </footer>
+      </div>
+      <div className="dxm-paper" ref={setLayer} />
     </div>
   );
 }
