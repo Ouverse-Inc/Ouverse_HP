@@ -105,7 +105,7 @@ export function createEngine(o: EngineOptions): Engine | null {
 
   let now = 0, view: EngineView = { at: 'sky' }, paused = false, entered = 0;
   /** ひとりでに行き来する動きの、進んだ時間と勢い */
-  let flowTime = 0, flow = 1, idleFor = 0;
+  let flowTime = 0, flow = o.calm ? 0 : 1, idleFor = 0;
   /** 触れている業種（または業務）と、一覧・名前で触れているもの */
   let hovered = -1, listed = -1;
   /** 今いる業種の惑星と、その足元 */

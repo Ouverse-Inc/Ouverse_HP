@@ -198,7 +198,7 @@ async function modes() {
 
   const keys = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await keys.goto(url); await keys.waitForSelector('[data-ready]');
-  const focused = () => keys.evaluate(() => document.activeElement?.textContent ?? '');
+  const focused = () => keys.evaluate(() => (document.activeElement?.matches('button, a, [tabindex]') ? document.activeElement.textContent : ''));
   const tabTo = async (text) => { for (let i = 0; i < 60; i++) { if ((await focused()).includes(text)) return true; await keys.keyboard.press('Tab'); } return false; };
   const at = () => keys.locator('.dxm').getAttribute('data-view');
   expect('Tab で業種の一覧の「建設・工事業」に届く', await tabTo('建設・工事業'));
