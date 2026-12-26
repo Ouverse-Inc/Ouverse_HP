@@ -1,47 +1,47 @@
 /* A4 の紙に載せる図（Figure.tsx）。大きさは em */
-.fig { color: #0f2036; line-height: 1.35; word-break: keep-all; overflow-wrap: break-word; font-feature-settings: "palt"; }
-.fig table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; }
-.fig th { padding: .15em .4em; border-bottom: 1px solid #133455; color: #455870; font-size: .97em; font-weight: 400; text-align: left; white-space: nowrap; }
-.fig td { padding: .3em .4em; border-bottom: .6px solid #aab8ca; vertical-align: baseline; }
-.fig :is(td, th):first-child { padding-left: 0; }
-.fig :is(td, th):last-child { padding-right: 0; }
-.fig .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fig .l { color: #455870; white-space: nowrap; }
-.fig .st { width: 1%; white-space: nowrap; }
-.fig .d { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fig .g { width: 30%; vertical-align: middle; }
-.fig b { font-weight: 600; }
-.fig tr[data-warn] td, .fig tr[data-sum] td { font-weight: 600; }
-.fig tr[data-warn] :is(.st, .st2) { color: #b42e17; }
-.fig tr[data-sum] td { border-top: 1px solid #133455; }
-.fig :is(table, .fig__pair) + table { margin-top: .6em; }
-.fig p { margin: 0; line-height: 1.55; }
-.fig h4 { display: flex; justify-content: space-between; gap: 1em; margin: 0 0 .2em; font-size: 1em; font-weight: 600; }
-.fig:is([data-kind='margin'], [data-kind='forecast'], [data-kind='ledger']) h4 { color: #455870; font-size: .97em; font-weight: 400; }
-.fig:is([data-kind='inspect'], [data-kind='sheet'], [data-kind='timeline']) h4 { display: block; }
-.fig svg text { font-size: 9px; text-anchor: middle; font-feature-settings: "palt"; }
-.fig__warn { width: .9em; height: .9em; margin-right: .25em; vertical-align: -.1em; }
-.fig__bar { display: block; width: 100%; height: .8em; overflow: visible; }
-.fig__legend { display: inline-flex; align-items: center; gap: .3em; color: #455870; font-size: .97em; font-weight: 400; white-space: nowrap; }
-.fig__legend svg { width: .8em; height: .8em; }
-.fig__legend svg[data-wide] { width: 1.28em; }
-.fig__legend svg + svg, .fig__legend svg:not(:first-child) { margin-left: .6em; }
-.fig__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6em; align-items: start; }
-.fig__pair table + table { margin: 0; }
-.fig__source { padding: .1em 0 .5em; }
-.fig__reply { padding: .4em 0 .5em; border-top: 1px solid #133455; }
-.fig :is(.fig__source, .fig__reply) b { display: block; color: #455870; font-size: .97em; font-weight: 400; }
-.fig__refs, .fig__rest { color: #455870; }
-.fig .fig__say { margin-top: .35em; font-weight: 600; }
-.fig :is(.fig__plot, .fig__board, .fig__line) { display: block; width: 100%; height: auto; overflow: visible; }
-.fig__plot { margin-top: .2em; }
-.fig__plot text { fill: #0f2036; }
-.fig__line { margin-top: .4em; }
-.fig .fig__board text { font-size: 8.6px; }
-.fig .fig__board [data-name] { font-size: 9px; text-anchor: start; }
-.fig__map { display: grid; grid-template-columns: .82fr 1fr; gap: 1em; align-items: start; }
-.fig__map > svg { display: block; width: 100%; }
-.fig .fig__map > svg text { font-size: 10.4px; }
-.fig__map td b { white-space: nowrap; }
+.dxfig { color: #0f2036; line-height: 1.35; word-break: keep-all; overflow-wrap: break-word; font-feature-settings: "palt"; }
+.dxfig table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; }
+.dxfig th { padding: .15em .4em; border-bottom: 1px solid #133455; color: #455870; font-size: .97em; font-weight: 400; text-align: left; white-space: nowrap; }
+.dxfig td { padding: .3em .4em; border-bottom: .6px solid #aab8ca; vertical-align: baseline; }
+.dxfig :is(td, th):first-child { padding-left: 0; }
+.dxfig :is(td, th):last-child { padding-right: 0; }
+.dxfig .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dxfig .l { color: #455870; white-space: nowrap; }
+.dxfig .st { width: 1%; white-space: nowrap; }
+.dxfig .d { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dxfig .g { width: 30%; vertical-align: middle; }
+.dxfig b { font-weight: 600; }
+.dxfig tr[data-warn] td, .dxfig tr[data-sum] td { font-weight: 600; }
+.dxfig tr[data-warn] :is(.st, .st2) { color: #b42e17; }
+.dxfig tr[data-sum] td { border-top: 1px solid #133455; }
+.dxfig :is(table, .dxfig__pair) + table { margin-top: .6em; }
+.dxfig p { margin: 0; line-height: 1.55; }
+.dxfig h4 { display: flex; justify-content: space-between; gap: 1em; margin: 0 0 .2em; font-size: 1em; font-weight: 600; }
+.dxfig:is([data-kind='margin'], [data-kind='forecast'], [data-kind='ledger']) h4 { color: #455870; font-size: .97em; font-weight: 400; }
+.dxfig:is([data-kind='inspect'], [data-kind='sheet'], [data-kind='timeline']) h4 { display: block; }
+.dxfig svg text { font-size: 9px; text-anchor: middle; font-feature-settings: "palt"; }
+.dxfig__warn { width: .9em; height: .9em; margin-right: .25em; vertical-align: -.1em; }
+.dxfig__bar { display: block; width: 100%; height: .8em; overflow: visible; }
+.dxfig__legend { display: inline-flex; align-items: center; gap: .3em; color: #455870; font-size: .97em; font-weight: 400; white-space: nowrap; }
+.dxfig__legend svg { width: .8em; height: .8em; }
+.dxfig__legend svg[data-wide] { width: 1.28em; }
+.dxfig__legend svg + svg, .dxfig__legend svg:not(:first-child) { margin-left: .6em; }
+.dxfig__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6em; align-items: start; }
+.dxfig__pair table + table { margin: 0; }
+.dxfig__source { padding: .1em 0 .5em; }
+.dxfig__reply { padding: .4em 0 .5em; border-top: 1px solid #133455; }
+.dxfig :is(.dxfig__source, .dxfig__reply) b { display: block; color: #455870; font-size: .97em; font-weight: 400; }
+.dxfig__refs, .dxfig__rest { color: #455870; }
+.dxfig .dxfig__say { margin-top: .35em; font-weight: 600; }
+.dxfig :is(.dxfig__plot, .dxfig__board, .dxfig__line) { display: block; width: 100%; height: auto; overflow: visible; }
+.dxfig__plot { margin-top: .2em; }
+.dxfig__plot text { fill: #0f2036; }
+.dxfig__line { margin-top: .4em; }
+.dxfig .dxfig__board text { font-size: 8.6px; }
+.dxfig .dxfig__board [data-name] { font-size: 9px; text-anchor: start; }
+.dxfig__map { display: grid; grid-template-columns: .82fr 1fr; gap: 1em; align-items: start; }
+.dxfig__map > svg { display: block; width: 100%; }
+.dxfig .dxfig__map > svg text { font-size: 10.4px; }
+.dxfig__map td b { white-space: nowrap; }
 /* 列の多い表が枠より広いとき */
-.fig[data-lean] :is(td, th) { padding-inline: .22em; letter-spacing: 0; }
+.dxfig[data-lean] :is(td, th) { padding-inline: .22em; letter-spacing: 0; }

@@ -149,7 +149,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const prepare = useCallback((i: number) => { prefetchIndustry(i)?.then(({ jobs }) => engine.current?.prepare(i, modelsOf(jobs)), () => { /* 押したときにもう一度読む */ }); }, []);
   useEffect(() => { if (base === 'sky' && active >= 0) prepare(active); }, [base, active, prepare]);
   // 触れた業務の、紙と手書きの書体を読んでおく
-  useEffect(() => { const info = jobs?.[active]?.screens[0]; if (info) void readAhead(info); }, [jobs, active]);
+  useEffect(() => { const info = jobs?.[active]?.screens[0]; if (info) void readAhead([info]); }, [jobs, active]);
   useReadAhead(jobs);
   // 業務の札が画面からはみ出すときは、内側へ寄せる
   useLayoutEffect(() => {

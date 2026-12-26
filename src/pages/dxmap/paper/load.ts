@@ -22,10 +22,10 @@ export function loadPaper(info: ScreenInfo) {
 }
 /** もう読めている一式。まだなら null */
 export const paperKit = (info: ScreenInfo) => kits.get(faceOf(info))?.kit ?? null;
-/** 使う前に、順に読んでおく。データ節約の設定では読まない。読めなければそこでやめ、使うときにもう一度読む */
-export async function readAhead(...screens: readonly ScreenInfo[]) {
+/** 使う前に、順に読んでおく。止められたら次の一式は読まない。データ節約の設定では読まない。読めなければそこでやめ、使うときにもう一度読む */
+export async function readAhead(screens: readonly ScreenInfo[], stop?: AbortSignal) {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
-  try { for (const info of screens) await loadPaper(info); } catch { /* 使うときに */ }
+  try { for (const info of screens) { if (stop?.aborted) return; await loadPaper(info); } } catch { /* 使うときに */ }
 }
 /** 業種の段が落ち着くまでの時間 */
 const SETTLED_MS = 1200;
@@ -34,8 +34,9 @@ export function useReadAhead(jobs: readonly Job[] | undefined) {
   useEffect(() => {
     if (!jobs) return;
     let idle = 0;
-    const read = () => { void readAhead(...jobs.flatMap((j) => j.screens)); };
+    const left = new AbortController();
+    const read = () => { void readAhead(jobs.flatMap((j) => j.screens), left.signal); };
     const timer = window.setTimeout(() => { if ('requestIdleCallback' in window) idle = requestIdleCallback(read, { timeout: 2000 }); else read(); }, SETTLED_MS);
-    return () => { clearTimeout(timer); if (idle) cancelIdleCallback(idle); };
+    return () => { left.abort(); clearTimeout(timer); if (idle) cancelIdleCallback(idle); };
   }, [jobs]);
 }

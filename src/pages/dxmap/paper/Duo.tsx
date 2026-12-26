@@ -123,7 +123,7 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
     // 描き終えた直後（まだ見える前）に始める
     queueMicrotask(() => { if (!signal.aborted) open(); });
     // 先に読んで書いておくと、つまみに触れたときに待たない
-    const idle = window.setTimeout(() => { readAhead(info).then(() => { if (!signal.aborted && !flight.current && home.current!.fresh) write.current(); }); }, 1600);
+    const idle = window.setTimeout(() => { readAhead([info]).then(() => { if (!signal.aborted && !flight.current && home.current!.fresh) write.current(); }); }, 1600);
     return () => { stop.abort(); watch.disconnect(); clearTimeout(nudge.current); clearTimeout(idle); lever.current = flight.current = null; };
   }, [layer, info]);
 

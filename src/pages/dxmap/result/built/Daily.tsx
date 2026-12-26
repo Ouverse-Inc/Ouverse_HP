@@ -17,7 +17,8 @@ const PHOTOS: { time: string; name: string; photo: string; alt: string; line?: s
   { time: '16:40', name: '片付けの後', photo: cleared, alt: '片付けを終えた足場の通路' },
 ];
 type Shot = (typeof PHOTOS)[number];
-const PICKED = PHOTOS.filter((p) => p.line), DATE = day(3, 11);
+export const PICKED = PHOTOS.filter((p) => p.line);
+const DATE = day(3, 11);
 const Photo = ({ of: { photo, alt, board }, small = false }: { of: Shot; small?: boolean }) => <img src={photo} alt={small ? '' : alt} width={960} height={510} decoding="async" data-board={board} />;
 
 /** 日報・写真。選んだ写真から、撮った時刻の順に、作業の内容が書けている。押すと事務所のスマホに届く */

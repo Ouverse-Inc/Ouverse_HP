@@ -16,4 +16,4 @@ export const head = [
 ];
 export const body = `<div id="${SHELL_ID}">${renderToStaticMarkup(
   <MotionProvider><StaticRouter location="/dx-map"><SkyMap onUnavailable={() => {}} /></StaticRouter></MotionProvider>,
-)}</div>`;
+)}</div>${/* A4 の 1 枚（?sheet）では、入口の絵を見せない */ `<script>new URLSearchParams(location.search).has('sheet')&&document.getElementById('${SHELL_ID}').remove()</script>`}`;

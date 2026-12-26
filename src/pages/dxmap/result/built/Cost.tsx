@@ -28,7 +28,8 @@ const SITE = 5, ITEM = 2, INVOICE = 236, PLANNED = 80;
 const enter = <T extends Row>(rows: T[], at: number): T[] => rows.map((r, i) => (i === at ? { ...r, used: r.used + INVOICE, rest: r.rest - PLANNED } : r));
 const profitOf = (r: { price: number; used: number; rest: number }) => r.price - r.used - r.rest;
 const totalOf = (rows: Site[]) => { const sum = (key: 'price' | 'budget' | 'used' | 'rest') => rows.reduce((a, r) => a + r[key], 0); return { price: sum('price'), budget: sum('budget'), used: sum('used'), rest: sum('rest') }; };
-const SITES_AFTER = enter(SITES, SITE), DETAIL_AFTER = enter(DETAIL, ITEM);
+export const SITES_AFTER = enter(SITES, SITE);
+const DETAIL_AFTER = enter(DETAIL, ITEM);
 
 /** 予算（縦の線）に対する、使った原価とこれからの見込み。予算を超えた分は注意の色。max は、棒の右端が予算の何倍か */
 function Bar({ k, row: { budget, used, rest }, max }: { k: string; row: Omit<Row, 'name'>; max: number }) {

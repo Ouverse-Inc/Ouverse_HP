@@ -4,7 +4,7 @@ import { Cap, type BuiltProps } from './shared';
 
 const TAX = 0.1;
 /** 品名, 単位, 発注の数量, 請求の数量, 単価 */
-const LINES = ([['外壁パネル', '枚', 40, 48, 3850], ['胴縁', '本', 120, 120, 420], ['防水シート', '巻', 6, 6, 5200], ['シーリング材', '本', 30, 30, 780], ['水切り', '本', 14, 14, 1650], ['運搬費', '式', 1, 1, 12000]] as const)
+export const LINES = ([['外壁パネル', '枚', 40, 48, 3850], ['胴縁', '本', 120, 120, 420], ['防水シート', '巻', 6, 6, 5200], ['シーリング材', '本', 30, 30, 780], ['水切り', '本', 14, 14, 1650], ['運搬費', '式', 1, 1, 12000]] as const)
   .map(([name, unit, ordered, billed, price]) => ({ name, unit, ordered: ordered as number, billed: billed as number, price }));
 type Side = 'ordered' | 'billed';
 const WRONG = LINES[0], TITLE: Record<Side, string> = { ordered: '発注書', billed: '請求書' };

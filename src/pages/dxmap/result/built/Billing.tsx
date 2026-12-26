@@ -4,14 +4,14 @@ import { Cap, day, type BuiltProps } from './shared';
 
 const TODAY = 31;
 /** due は 3 月 1 日から数えた日（41 = 4 月 10 日） */
-const INVOICES = ([
+export const INVOICES = ([
   ['2101', 'A商店', 385000, 25], ['2102', 'B工業', 1254000, 25], ['2103', 'C食品', 264000, 31], ['2104', 'D製作所', 473000, 31], ['2105', 'E設備', 682000, 31],
   ['2106', 'F不動産', 2200000, 31], ['2107', 'G運輸', 918500, 31], ['2098', 'H商会', 357500, 20], ['2108', 'I医院', 1595000, 31], ['2109', 'J建設', 3080000, 41],
 ] as const).map(([no, name, amount, due]) => ({ no, name, amount, due }));
 
 /** to: 結び付く請求の位置 / fee: 引かれた振込手数料 */
 interface Deposit { date: number; name: string; amount: number; to: number; fee?: number }
-const READ: Deposit[] = [
+export const READ: Deposit[] = [
   { date: 24, name: 'カ）エーシヨウテン', amount: 385000, to: 0 }, { date: 25, name: 'ビーコウギヨウ（カ', amount: 1254000, to: 1 },
   { date: 29, name: 'カ）デイーセイサクシヨ', amount: 472340, to: 3, fee: 660 }, { date: 30, name: 'シーシヨクヒン（カ', amount: 264000, to: 2 },
 ];
