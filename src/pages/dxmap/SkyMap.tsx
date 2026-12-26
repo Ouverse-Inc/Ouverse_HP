@@ -162,7 +162,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
 
   /* ---- 探す・うちもこれ・同じ仕組み ---- */
   // 一覧の塊は、3D の用意ができた後か、探す欄に触れたときに読む
-  const { kit, chosen, text, answer, said, say, search, undo, take } = useFind(list, showList, ready);
+  const { kit, chosen, text, answer, said, say, search, undo, take, show, openShow, endShow } = useFind(list, showList, ready);
   useEffect(() => { engine.current?.setLit(answer && [...new Set(answer.hits.map((h) => h.industry).filter((i) => i >= 0))]); }, [loaded, answer]);
   useEffect(() => { engine.current?.setFlags(chosen.map(industryOf), jobs ? chosen.flatMap((id) => findScreen(jobs, id)?.job ?? []) : []); }, [loaded, chosen, jobs]);
   const infoOf = (v: ScreenView) => v.content.jobs[v.job].screens[v.screen], address = open && infoOf(open).address, kin = shownView && kit?.kinOf(infoOf(shownView).address);
@@ -231,7 +231,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   /* 業務の名前は、出てくるのが 200ms 後なので、押したコマでは組まない */
   const named = useDeferredValue(jobs);
   useLayoutEffect(() => { engine.current?.relabel(); }, [loaded, named]);
-  useEffect(() => { engine.current?.setPaused(paused); }, [loaded, paused]);
+  useEffect(() => { engine.current?.setPaused(paused || !!show); }, [loaded, paused, show]);
 
   // フォーカスは、開いた所へ移し、戻ったら元の所へ返す。相手が見えて受け取れるようになるまで待つ
   const now = { at: view.at, list: list?.at, job, industry, address }, before = useRef(now), latest = useRef(now);
@@ -303,7 +303,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       <div className="dxm-side" ref={columnRef}>
         <Field text={text} input={fieldRef} onEnter={() => { if (list?.at !== 'find') search(''); }} onSearch={search} onDraft={(t) => { if (t && kit?.finder.search(t)?.hits.length) search(t); }}
           onDown={() => { if (list?.at === 'find') columnRef.current!.querySelector<HTMLElement>('[data-hit]')?.focus(); else search(''); }} />
-        {kit && list && <kit.Lists list={list} answer={answer} open={address} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={(i, keyboard) => { if (base === 'sky' && !open) point(i, keyboard); }} onUp={() => fieldRef.current?.focus()} say={say} />}
+        {kit && list && <kit.Lists list={list} answer={answer} open={address} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={(i, keyboard) => { if (base === 'sky' && !open) point(i, keyboard); }} onUp={() => fieldRef.current?.focus()} say={say} onShow={openShow} />}
       </div>
       <nav className="dxm-rail dxm-io" data-in="sky" aria-label="業種の一覧" ref={railRef}>
         {GROUPS.map((g, k) => (
@@ -366,6 +366,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       </nav>
 
       {kit && <kit.Note said={said} onUndo={undo} />}
+      {show && <show.default list={chosen} onEnd={endShow} />}
       <div className="dxm-notice" role="status" data-on={notice ? '' : undefined}>
         {notice && <><span>{notice.name}</span><ConsultLink what={notice.what} /></>}
       </div>

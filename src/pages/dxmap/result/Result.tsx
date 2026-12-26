@@ -19,12 +19,12 @@ const PaperIcon = () => <svg className="ic" viewBox="0 0 18 18" aria-hidden="tru
 
 /** 中身の幅と、1440×810 の 1px が何 px か（result.css・panel.css の --u と同じ式）。m は縦に積む狭い画面 */
 interface Size { w: number; u: number; m: boolean }
-function unit(): Omit<Size, 'w'> {
+function unit(zoom?: number): Omit<Size, 'w'> {
   const m = !matchMedia(WIDE).matches;
-  return { m, u: m ? 1 : innerWidth < 1200 ? Math.min(innerWidth / 1077, innerHeight / 893) : Math.min(innerWidth / 1440, innerHeight / 810) };
+  return { m, u: m ? 1 : zoom ? zoom * Math.min(innerWidth / 1440, innerHeight / 810) : innerWidth < 1200 ? Math.min(innerWidth / 1077, innerHeight / 893) : Math.min(innerWidth / 1440, innerHeight / 810) };
 }
 /** 測る前の見当。盤の左右の余白を引く。ほとんどの画面で、測った値と同じになる */
-const guess = (): Size => { const { m, u } = unit(), small = innerWidth < 1200; return { m, u, w: m ? innerWidth - 24 : innerWidth - (small ? 78 * Math.min(innerWidth / 1016, innerHeight / 842) : 504 * u) }; };
+const guess = (zoom?: number): Size => { const { m, u } = unit(zoom), small = innerWidth < 1200; return { m, u, w: m ? innerWidth - 24 : zoom ? 935 * u : innerWidth - (small ? 78 * Math.min(innerWidth / 1016, innerHeight / 842) : 504 * u) }; };
 
 export interface ResultProps {
   info: ScreenInfo;
@@ -36,14 +36,16 @@ export interface ResultProps {
   onProgress(now: Progress, delay: number, pressed: boolean): void;
   /** 次の業務へ */
   onNext(): void;
+  /** 順番に見せるときだけ: 1440×810 の何倍の大きさで出すか（go/show.css の盤の --u と同じ） */
+  zoom?: number;
 }
 /** 紙と見比べる側（paper/Duo.tsx）から使う */
-export interface ResultGrip extends Omit<Size, 'w'> { root: HTMLElement; /** 押す前のまま */ fresh: boolean; /** 動きを付けずに、押す前へ戻す */ reset(): void }
+export interface ResultGrip extends Omit<Size, 'w'> { root: HTMLElement; /** 押す前のまま */ fresh: boolean; /** 動きを付けずに、押す前へ戻す */ reset(): void; /** 主ボタンを押した後・押す前にする。もうそうなっていれば何もしない */ turn(done: boolean): void }
 const START: Progress = { step: 'before', open: true };
 
 /** 画面の例と、ボタンを押した結果。before → done →（相手の返事）reply。
     画面はいつも状態から描き直し、動きは前の姿との差を motion.ts が後から足す */
-export function Result({ info, from, start = START, onProgress, onNext, grip }: ResultProps & { grip: Ref<ResultGrip> }) {
+export function Result({ info, from, start = START, onProgress, onNext, zoom, grip }: ResultProps & { grip: Ref<ResultGrip> }) {
   const { act, body } = info, { after } = act, { notice, doc } = after;
   const [now, setNow] = useState(start), { step, open } = now, done = step !== 'before';
   /** 狭い画面で、知らせの帯をしまった */
@@ -52,7 +54,7 @@ export function Result({ info, from, start = START, onProgress, onNext, grip }: 
   const [arrived, setArrived] = useState(from);
   /** 作り込みの画面で、つまみを動かした間の帯の文 */
   const [said, setSaid] = useState<string | null>(null);
-  const [size, setSize] = useState(guess), { m, u } = size;
+  const [size, setSize] = useState(() => guess(zoom)), { m, u } = size;
   const root = useRef<HTMLDivElement>(null), main = useRef<HTMLButtonElement>(null), opener = useRef<HTMLButtonElement>(null), live = useRef<HTMLParagraphElement>(null);
   const tel = done && !!notice && !hidden, w = size.w - (m ? 28 : tel ? 246 * u : 0);
 
@@ -69,7 +71,7 @@ export function Result({ info, from, start = START, onProgress, onNext, grip }: 
   useLayoutEffect(() => {
     const el = root.current!;
     const measure = () => setSize((was) => {
-      const next = { ...unit(), w: el.clientWidth };
+      const next = { ...unit(zoom), w: el.clientWidth };
       if (Math.abs(next.w - was.w) < 1 && Math.abs(next.u - was.u) < 0.001 && next.m === was.m) return was;
       stop();
       el.classList.remove('was-on', 'spot');
@@ -79,7 +81,7 @@ export function Result({ info, from, start = START, onProgress, onNext, grip }: 
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => { watch.disconnect(); stop(); };
-  }, []);
+  }, [zoom]);
   useLayoutEffect(push, [push, size]);
 
   // 前の業務から来たときと、履歴から戻ったとき: 届いた物を見せ、焦点を主ボタンへ移す
@@ -185,6 +187,7 @@ export function Result({ info, from, start = START, onProgress, onNext, grip }: 
       push();
       onProgress(START, 0, false);
     },
+    turn(to) { if (to !== done) change(to ? 'done' : 'before'); },
   }));
 
   const toggle = useCallback((open: boolean) => {

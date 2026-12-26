@@ -4,13 +4,14 @@ import { hasContent } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP } from './data';
 import { Field } from './find/Field';
 import { useFind } from './find/useFind';
+import { WIDE } from './page';
 import { useReadAhead } from './paper/load';
 import { useMapState } from './useMapState';
 
 /** 一覧から選ぶ簡単な版（スマホと、WebGL の使えない端末）。three.js は読まない */
 export function ListMap() {
   const { view, list, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back } = useMapState();
-  const { kit, chosen, text, answer, said, say, search, undo, take } = useFind(list, showList, view.at === 'screen');
+  const { kit, chosen, text, answer, said, say, search, undo, take, show, openShow, endShow } = useFind(list, showList, view.at === 'screen');
   /** 相談の案内を開いている行 */
   const [asked, setAsked] = useState<string | null>(null);
   const top = useRef<HTMLElement>(null), field = useRef<HTMLInputElement>(null);
@@ -57,7 +58,7 @@ export function ListMap() {
         <>
           {bar('戻る')}
           {list.at === 'find' && seek}
-          {kit && <kit.Lists list={list} answer={answer} open={null} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={() => { /* 3D が無い */ }} onUp={() => field.current?.focus()} say={say} />}
+          {kit && <kit.Lists list={list} answer={answer} open={null} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={() => { /* 3D が無い */ }} onUp={() => field.current?.focus()} say={say} onShow={matchMedia(WIDE).matches ? openShow : undefined} />}
         </>
       ) : view.at === 'industry' ? (
         <>
@@ -81,6 +82,7 @@ export function ListMap() {
         </>
       )}
       {kit && <kit.Note said={said} onUndo={undo} />}
+      {show && <show.default list={chosen} onEnd={endShow} />}
     </main>
   );
 }

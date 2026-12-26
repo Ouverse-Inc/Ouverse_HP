@@ -22,7 +22,13 @@ export function useFind(list: List | null, showList: (list: List) => void, want:
     const t = window.setTimeout(() => setSaid(null), said.undo || said.link ? SAID_MS.long : SAID_MS.short);
     return () => clearTimeout(t);
   }, [said]);
+  /** 順番に見せる画面（go/Show.tsx）。並びを開いたときに読み始め、押したら出す */
+  const [show, setShow] = useState<typeof import('../go/Show') | null>(null), mine = list?.at === 'mine';
+  useEffect(() => { if (mine) import('../go/Show').catch(() => { /* 押したときにもう一度読む */ }); }, [mine]);
   return {
+    show,
+    openShow: useCallback(() => { import('../go/Show').then(setShow, () => say({ text: '読み込めませんでした。もう一度押してください' })); }, [say]),
+    endShow: useCallback(() => setShow(null), []),
     kit, chosen, text, answer, said, say,
     search: useCallback((text: string) => showList({ at: 'find', text }), [showList]),
     undo: useCallback(() => { if (trip.undo()) say({ text: '元に戻しました' }); }, [say]),
