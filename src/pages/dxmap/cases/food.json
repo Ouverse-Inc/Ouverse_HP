@@ -1,30 +1,42 @@
 {
  "id": "food",
+ "name": "飲食・給食業",
+ "page": {
+  "title": "飲食店・居酒屋・給食会社の予約・発注・原価の画面の例",
+  "desc": "書き漏らした電話の予約、閉店後に勘で決める発注、字の読めない伝票、忙しかったのに残らない月末。飲食店と給食の現場で使う紙が画面になると何が変わるかを、6つの仕事で見比べられます。",
+  "lead": "予約台帳、冷蔵庫に貼ったメモ、複写の注文伝票、衛生の点検表、レジ締めのノート。店にある紙を、同じ中身の画面に変えた例です。唐揚げを1皿足すと厨房に届き、会計の金額も同時に変わります。"
+ },
  "flow": [
   {
    "name": "予約・受注",
-   "sub": "席と時間、弁当や給食の食数"
+   "sub": "席と時間、弁当や給食の食数",
+   "pain": "電話の予約を書き漏らす"
   },
   {
    "name": "仕入・発注",
-   "sub": "食材の量、納品の確認"
+   "sub": "食材の量、納品の確認",
+   "pain": "発注は閉店後に店長の勘で"
   },
   {
    "name": "仕込み・調理",
-   "sub": "仕込む数、料理の順番"
+   "sub": "仕込む数、料理の順番",
+   "pain": "仕込みすぎた分を捨てる"
   },
   {
    "name": "提供・会計",
-   "sub": "注文取り、配膳、配達、会計"
+   "sub": "注文取り、配膳、配達、会計",
+   "pain": "伝票の字が読めず作り直し"
   },
   {
    "name": "衛生・清掃",
-   "sub": "冷蔵庫の温度、閉店前の点検"
+   "sub": "冷蔵庫の温度、閉店前の点検",
+   "pain": "温度の記録をまとめ書き"
   }
  ],
  "core": {
   "name": "原価管理",
-  "sub": "食材費と人件費、日ごとの利益"
+  "sub": "食材費と人件費、日ごとの利益",
+  "pain": "月末まで原価が分からない"
  },
  "screens": [
   {
@@ -46,6 +58,12 @@
    ],
    "users": "店長・ホール係",
    "touch": "席を入れ替える",
+   "pains": [
+    "電話とFAX",
+    "紙と手書き"
+   ],
+   "paper": "紙の予約台帳",
+   "idle": "渡辺様が20時の個室を希望。先約の伊藤様は席の指定なしです",
    "mock": {
     "unit": "時間",
     "cols": [
@@ -103,8 +121,8 @@
        {
         "from": 3,
         "span": 2,
-        "label": "渡辺様 4名",
-        "state": "plan"
+        "label": "渡辺様 個室希望",
+        "state": "warn"
        }
       ]
      },
@@ -120,8 +138,8 @@
        {
         "from": 3,
         "span": 2,
-        "label": "伊藤様 人数待ち",
-        "state": "warn"
+        "label": "伊藤様 3名",
+        "state": "plan"
        }
       ]
      },
@@ -138,6 +156,106 @@
      }
     ]
    },
+   "result": "screen",
+   "after": {
+    "say": "渡辺様を個室に、伊藤様をテーブル2に入れ替えました",
+    "mock": {
+     "unit": "時間",
+     "cols": [
+      "17時",
+      "18時",
+      "19時",
+      "20時",
+      "21時",
+      "22時"
+     ],
+     "rows": [
+      {
+       "name": "カウンター奥",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "佐藤様 2名",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 2,
+         "label": "山本様 2名",
+         "state": "now"
+        }
+       ]
+      },
+      {
+       "name": "テーブル 1",
+       "bars": [
+        {
+         "from": 1,
+         "span": 2,
+         "label": "田中様 4名",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "加藤様 3名",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "テーブル 2",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "高橋様 3名",
+         "state": "done"
+        },
+        {
+         "from": 3,
+         "span": 2,
+         "label": "伊藤様 3名",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "個室",
+       "bars": [
+        {
+         "from": 1,
+         "span": 2,
+         "label": "鈴木様 6名",
+         "state": "now"
+        },
+        {
+         "from": 3,
+         "span": 2,
+         "label": "渡辺様 4名",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "座敷",
+       "bars": [
+        {
+         "from": 2,
+         "span": 3,
+         "label": "会社宴会 14名",
+         "state": "now"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "仕入・発注",
+    "what": "予約の人数と来店の時刻"
+   },
    "sources": [
     {
      "title": "飲食店の未来を変える 自動化・省力化ガイドブック（取組事例 p.18）",
@@ -145,17 +263,17 @@
      "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
     },
     {
-     "title": "予約管理ツールを取り入れて、予約の取りこぼしやバッティングを解消（ここからアプリ 導入事例）",
+     "title": "手書きの予約を1つの台帳に移した焼肉店の事例",
      "publisher": "中小企業基盤整備機構（デジwith）",
      "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000trf.html"
     },
     {
-     "title": "予約管理システムで出勤前に当日の予約を確認、段取りを迅速に！（ここからアプリ 導入事例）",
+     "title": "出勤の前に今日の予約を確かめる和食店の事例",
      "publisher": "中小企業基盤整備機構（デジwith）",
      "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002e8f.html"
     },
     {
-     "title": "身近な企業のDX推進事例（令和7年度成果報告書）実例06",
+     "title": "身近な企業のDX推進事例（令和7年度成果報告書）",
      "publisher": "伊勢商工会議所 デジタル化推進委員会（伊勢市が掲載）",
      "url": "https://www.city.ise.mie.jp/_res/projects/default_project/_page_/001/018/107/kaigisyosassi.pdf"
     }
@@ -180,6 +298,13 @@
    ],
    "users": "店長・料理長",
    "touch": "明日の分を頼む",
+   "pains": [
+    "在庫と発注",
+    "担当者まかせ",
+    "電話とFAX"
+   ],
+   "paper": "冷蔵庫に貼ったメモ",
+   "idle": "キャベツは今夜、鶏もも肉は明日の昼で切れます",
    "mock": {
     "rows": [
      {
@@ -226,6 +351,66 @@
      }
     ]
    },
+   "result": "notify",
+   "after": {
+    "say": "明日の朝に届くよう、キャベツと鶏もも肉を頼みました",
+    "mock": {
+     "rows": [
+      {
+       "name": "キャベツ",
+       "now": 3,
+       "min": 8,
+       "unit": "玉",
+       "out": "明朝10玉届く"
+      },
+      {
+       "name": "鶏もも肉",
+       "now": 6,
+       "min": 10,
+       "unit": "kg",
+       "out": "明朝10kg届く"
+      },
+      {
+       "name": "生ビール 20L",
+       "now": 6,
+       "min": 3,
+       "unit": "樽",
+       "out": "金曜まで"
+      },
+      {
+       "name": "豚ロース",
+       "now": 14,
+       "min": 8,
+       "unit": "kg",
+       "out": "土曜まで"
+      },
+      {
+       "name": "玉ねぎ",
+       "now": 22,
+       "min": 10,
+       "unit": "kg",
+       "out": "日曜まで"
+      },
+      {
+       "name": "牛乳 1L",
+       "now": 9,
+       "min": 6,
+       "unit": "本",
+       "out": "日曜が期限"
+      }
+     ]
+    },
+    "notice": {
+     "to": "食材問屋",
+     "text": "明日の朝、キャベツ10玉と鶏もも肉10kgをお願いします",
+     "button": "受けました",
+     "back": "問屋「朝9時に届けます」"
+    }
+   },
+   "next": {
+    "job": "原価管理",
+    "what": "明日届く食材の仕入値"
+   },
    "sources": [
     {
      "title": "飲食店の未来を変える 自動化・省力化ガイドブック（取組事例 p.20）",
@@ -233,12 +418,12 @@
      "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
     },
     {
-     "title": "DX成功への道しるべ vol.13 現場の働きやすさを優先した三つのツールで経営課題を解決（月刊「石垣」2025年1月号）",
+     "title": "レジの売上から仕入れ量を見込む飲食店の事例",
      "publisher": "日本商工会議所（日商 Assist Biz）",
      "url": "https://ab.jcci.or.jp/article/107498/"
     },
     {
-     "title": "原価管理の重要性を教えてくれる池袋の繁盛店（飲食店を救う「ITサービス」ガイド）",
+     "title": "発注と納品の確認をスマホでする飲食店の事例",
      "publisher": "ダイヤモンド・オンライン",
      "url": "https://diamond.jp/articles/-/130423"
     }
@@ -265,7 +450,13 @@
     "できていく"
    ],
    "users": "ホール係・厨房",
-   "touch": "会計へ回す",
+   "touch": "唐揚げを1皿足す",
+   "pains": [
+    "紙と手書き",
+    "二重入力"
+   ],
+   "paper": "複写の注文伝票",
+   "idle": "3番のお客様が、スマホで唐揚げの追加を選んだところです",
    "mock": {
     "doc": "3番テーブルの伝票",
     "fields": [
@@ -274,12 +465,12 @@
       "value": "18:40 4名"
      },
      {
-      "label": "注文",
-      "value": "お客様のスマホから3回"
+      "label": "担当",
+      "value": "ホール 山口"
      },
      {
       "label": "厨房",
-      "value": "唐揚げを調理中"
+      "value": "唐揚げ 2皿を調理中"
      },
      {
       "label": "提供済み",
@@ -314,14 +505,76 @@
     ],
     "total": 5590
    },
+   "result": "notify",
+   "after": {
+    "say": "唐揚げを1皿足し、合計も6,270円に変わりました",
+    "mock": {
+     "doc": "3番テーブルの伝票",
+     "fields": [
+      {
+       "label": "入店",
+       "value": "18:40 4名"
+      },
+      {
+       "label": "担当",
+       "value": "ホール 山口"
+      },
+      {
+       "label": "厨房",
+       "value": "唐揚げ 3皿を調理中"
+      },
+      {
+       "label": "提供済み",
+       "value": "刺身・うどん・飲み物"
+      }
+     ],
+     "lines": [
+      {
+       "name": "生ビール 中",
+       "qty": 3,
+       "price": 600,
+       "amount": 1800
+      },
+      {
+       "name": "鶏の唐揚げ",
+       "qty": 3,
+       "price": 680,
+       "amount": 2040
+      },
+      {
+       "name": "刺身の盛り合わせ",
+       "qty": 1,
+       "price": 1980,
+       "amount": 1980
+      },
+      {
+       "name": "お子様うどん",
+       "qty": 1,
+       "price": 450,
+       "amount": 450
+      }
+     ],
+     "total": 6270
+    },
+    "notice": {
+     "to": "厨房",
+     "text": "3番テーブル 鶏の唐揚げを1皿追加。全部で3皿です",
+     "button": "作ります",
+     "back": "厨房が作り始めました"
+    }
+   },
+   "next": {
+    "job": "原価管理",
+    "what": "今夜売れた品と数"
+   },
    "sources": [
     {
-     "title": "SHIMANE DX NEWS POSレジ導入で売上分析・会計・オーダー業務の効率化",
+     "title": "注文がそのまま厨房と会計に届く飲食店の事例",
      "publisher": "島根県産業デジタル推進室",
      "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r7_dxjirei_thi-waithi-.pdf"
     },
     {
-     "title": "SHIMANE DX NEWS タブレットオーダー等による業務効率化",
+     "title": "席のタブレットで注文を受けるラーメン店の事例",
      "publisher": "島根県産業デジタル推進室",
      "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r6_dxjirei_chukatenshin.pdf"
     },
@@ -331,17 +584,17 @@
      "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
     },
     {
-     "title": "オーダー&デリバリーのDX環境強化で、アフターコロナも業績を伸ばす（ここからアプリ 導入事例）",
+     "title": "席と宅配の注文を1つの画面で受ける焼肉店の事例",
      "publisher": "中小企業基盤整備機構（デジwith）",
      "url": "https://digiwith.smrj.go.jp/cocoapp/case/rigle90000000376.html"
     },
     {
-     "title": "POSレジ導入により、店内の業務効率化に成功（ここからアプリ 導入事例）",
+     "title": "手書きの伝票をレジの入力に変えた洋食店の事例",
      "publisher": "中小企業基盤整備機構（デジwith）",
      "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000r11.html"
     },
     {
-     "title": "POSレジ及び自動釣銭機の導入による顧客満足度の向上（中小企業デジタル導入加速化補助金 取組概要）",
+     "title": "レジと自動釣銭機を入れたそば店の事例",
      "publisher": "島根県",
      "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r4dx-joseikin-yakumoan1.pdf"
     }
@@ -365,7 +618,13 @@
     "異常がすぐ分かる"
    ],
    "users": "厨房担当・店長",
-   "touch": "食材を移す",
+   "touch": "店長に温度を知らせる",
+   "pains": [
+    "点検と見回り",
+    "紙と手書き"
+   ],
+   "paper": "厨房の点検表",
+   "idle": "野菜の冷蔵庫が10℃を超えて12℃。中身は隣へ移しました",
    "mock": {
     "target": "厨房 22:30 時点",
     "items": [
@@ -401,14 +660,68 @@
      }
     ]
    },
+   "result": "notify",
+   "after": {
+    "say": "12℃の冷蔵庫のことを、帰宅した店長に知らせました",
+    "mock": {
+     "target": "厨房 22:30 時点",
+     "items": [
+      {
+       "name": "冷蔵庫（肉・魚）",
+       "value": "3℃",
+       "result": "良"
+      },
+      {
+       "name": "冷蔵庫（野菜）",
+       "value": "12℃ 店長に連絡",
+       "result": "不良"
+      },
+      {
+       "name": "冷凍庫",
+       "value": "-19℃",
+       "result": "良"
+      },
+      {
+       "name": "唐揚げの中心温度",
+       "value": "78℃ 1分",
+       "result": "良"
+      },
+      {
+       "name": "まな板と包丁の消毒",
+       "value": "済み",
+       "result": "良"
+      },
+      {
+       "name": "トイレの清掃",
+       "value": "未記入",
+       "result": "注意"
+      }
+     ]
+    },
+    "notice": {
+     "to": "店長",
+     "text": "野菜の冷蔵庫が12℃です。中身は隣の冷蔵庫へ移しました",
+     "button": "修理を呼ぶ",
+     "back": "店長が修理を手配 22:41"
+    }
+   },
+   "next": {
+    "job": "仕入・発注",
+    "what": "修理の間は減らす野菜の量"
+   },
+   "rule": {
+    "text": "温度の記録だけでなく、衛生管理の計画を作り、実施した記録を残す決まりです",
+    "source": "厚生労働省『HACCP』",
+    "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/shokuhin/haccp/index.html"
+   },
    "sources": [
     {
-     "title": "軽井沢の名門ホテルが抱える20箇所のレストランにカミナシを導入",
+     "title": "厨房の衛生の帳票を紙から移したホテルの事例",
      "publisher": "カミナシ",
      "url": "https://kaminashi.jp/case/princehotels-karuizawa"
     },
     {
-     "title": "カミナシを活用し、「ロイヤルホスト」「てんや」など全国約350店舗のDXを推進中。",
+     "title": "店の品質管理の記録をタブレットにした外食の事例",
      "publisher": "カミナシ",
      "url": "https://kaminashi.jp/case/royalfs"
     }
@@ -418,7 +731,7 @@
    "id": "food-5",
    "job": "原価管理",
    "title": "日ごとの原価表",
-   "kind": "ledger",
+   "kind": "margin",
    "trouble": [
     "忙しい日でも、",
     "月末に締めるまで",
@@ -427,67 +740,144 @@
    ],
    "change": [
     "店を閉めた夜に、",
-    "その日の食材費と",
-    "人件費の割合が",
-    "並んで出る"
+    "その日の",
+    "食材費や",
+    "人件費を",
+    "引いた残りが",
+    "出る"
    ],
    "users": "社長・店長",
-   "touch": "日曜の仕入を見る",
+   "touch": "月曜の勤務を組み直す",
+   "pains": [
+    "もうけが見えない"
+   ],
+   "paper": "レジ締めのノート",
+   "idle": "月曜は人件費が重く、5千円しか残っていません",
    "mock": {
-    "cols": [
-     "日",
-     "売上",
+    "unit": "千円",
+    "parts": [
      "食材費",
      "人件費",
-     "状態"
+     "家賃と光熱"
     ],
     "rows": [
-     [
-      "木曜",
-      "31.6万円",
-      "30%",
-      "30%",
-      "目安どおり"
+     {
+      "name": "木曜",
+      "sales": 316,
+      "costs": [
+       95,
+       95,
+       78
+      ]
+     },
+     {
+      "name": "金曜",
+      "sales": 462,
+      "costs": [
+       134,
+       125,
+       86
+      ]
+     },
+     {
+      "name": "土曜",
+      "sales": 587,
+      "costs": [
+       176,
+       147,
+       92
+      ]
+     },
+     {
+      "name": "日曜",
+      "sales": 521,
+      "costs": [
+       188,
+       135,
+       88
+      ],
+      "note": "食材費 36%"
+     },
+     {
+      "name": "月曜",
+      "sales": 248,
+      "costs": [
+       77,
+       94,
+       72
+      ],
+      "note": "人件費 38%"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "月曜の勤務を組み直し、残りは2万5千円の見込みです",
+    "mock": {
+     "unit": "千円",
+     "parts": [
+      "食材費",
+      "人件費",
+      "家賃と光熱"
      ],
-     [
-      "金曜",
-      "46.2万円",
-      "29%",
-      "27%",
-      "目安どおり"
-     ],
-     [
-      "土曜",
-      "58.7万円",
-      "30%",
-      "25%",
-      "目安どおり"
-     ],
-     [
-      "日曜",
-      "52.1万円",
-      "36%",
-      "26%",
-      "食材費に注意"
-     ],
-     [
-      "月曜",
-      "24.8万円",
-      "31%",
-      "38%",
-      "人件費に注意"
+     "rows": [
+      {
+       "name": "木曜",
+       "sales": 316,
+       "costs": [
+        95,
+        95,
+        78
+       ]
+      },
+      {
+       "name": "金曜",
+       "sales": 462,
+       "costs": [
+        134,
+        125,
+        86
+       ]
+      },
+      {
+       "name": "土曜",
+       "sales": 587,
+       "costs": [
+        176,
+        147,
+        92
+       ]
+      },
+      {
+       "name": "日曜",
+       "sales": 521,
+       "costs": [
+        188,
+        135,
+        88
+       ],
+       "note": "食材費 36%"
+      },
+      {
+       "name": "月曜",
+       "sales": 248,
+       "costs": [
+        77,
+        74,
+        72
+       ],
+       "note": "来週は昼を2人減"
+      }
      ]
-    ],
-    "stateCol": 4
+    }
+   },
+   "next": {
+    "job": "勤怠",
+    "what": "来週月曜の出勤の人数"
    },
    "sources": [
     {
-     "title": "問い合わせ対応、コスト管理、売上予測まで ここまでできる飲食業でのkintone活用（業務を変えるkintoneユーザー事例 第132回）",
-     "publisher": "ASCII.jp",
-     "url": "https://ascii.jp/elem/000/004/090/4090709"
-    },
-    {
-     "title": "第29回優良外食産業表彰受賞者一覧（生産性向上部門 農林水産大臣賞）",
+     "title": "第29回優良外食産業表彰受賞者一覧（生産性向上部門）",
      "publisher": "農林水産省",
      "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/yuryo-33.pdf"
     },
@@ -497,14 +887,154 @@
      "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
     },
     {
-     "title": "ITツールの活用で時短、業務効率化、人材育成面で顕著な効果（ここからアプリ 導入事例）",
+     "title": "店ごとの収支をいつでも見られる飲食会社の事例",
      "publisher": "中小企業基盤整備機構（デジwith）",
      "url": "https://digiwith.smrj.go.jp/cocoapp/case/f2mlo10000000uya.html"
     },
     {
-     "title": "店舗管理システムと原価データを連携し、FLを日次管理。計算の手間・ズレがなくなり、課題発見が早まりました。",
+     "title": "計算上の原価との差を毎日見る飲食会社の事例",
+     "publisher": "ASCII.jp",
+     "url": "https://ascii.jp/elem/000/004/090/4090709"
+    },
+    {
+     "title": "食材費と人件費を毎日見るそば店チェーンの事例",
      "publisher": "インフォマート",
      "url": "https://www.infomart.co.jp/case/0361.html"
+    }
+   ]
+  },
+  {
+   "id": "food-6",
+   "job": "仕込み・調理",
+   "title": "昼の食数と仕込み",
+   "kind": "forecast",
+   "trouble": [
+    "仕込む数を",
+    "勘で決め、",
+    "余った日は",
+    "捨て、",
+    "足りない日は",
+    "売り切れる"
+   ],
+   "change": [
+    "予約と、",
+    "同じ曜日に",
+    "出た数から、",
+    "翌週に",
+    "仕込む数の",
+    "目安が出る"
+   ],
+   "users": "料理長・店長",
+   "touch": "月曜の仕込みを減らす",
+   "pains": [
+    "担当者まかせ",
+    "在庫と発注"
+   ],
+   "paper": "厨房の仕込み表",
+   "idle": "14日も30食の予定です。7日は18食しか出ていません",
+   "mock": {
+    "unit": "食",
+    "labels": [
+     "5(土)",
+     "6(日)",
+     "7(月)",
+     "8(火)",
+     "9(水)",
+     "10(木)",
+     "11(金)",
+     "12(土)",
+     "13(日)",
+     "14(月)"
+    ],
+    "actual": [
+     41,
+     45,
+     18,
+     23,
+     24,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     42,
+     44,
+     30,
+     24,
+     24,
+     25,
+     28,
+     43,
+     45,
+     30
+    ],
+    "note": "唐揚げ定食 7日は12食あまった"
+   },
+   "result": "screen",
+   "after": {
+    "say": "月曜を20食に減らし、鶏もも肉の発注も2kg減らしました",
+    "mock": {
+     "unit": "食",
+     "labels": [
+      "5(土)",
+      "6(日)",
+      "7(月)",
+      "8(火)",
+      "9(水)",
+      "10(木)",
+      "11(金)",
+      "12(土)",
+      "13(日)",
+      "14(月)"
+     ],
+     "actual": [
+      41,
+      45,
+      18,
+      23,
+      24,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "forecast": [
+      42,
+      44,
+      30,
+      24,
+      24,
+      25,
+      28,
+      43,
+      45,
+      20
+     ],
+     "note": "唐揚げ定食 14日の仕込みは20食"
+    }
+   },
+   "next": {
+    "job": "仕入・発注",
+    "what": "14日の鶏もも肉を2kg減"
+   },
+   "sources": [
+    {
+     "title": "売れた数から朝の仕込みを決める飲食店の事例",
+     "publisher": "中小企業基盤整備機構（デジwith）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/c2jseb0000000cgc.html"
+    },
+    {
+     "title": "レジの売上から仕入れ量を見込む飲食店の事例",
+     "publisher": "日本商工会議所（日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/107498/"
+    },
+    {
+     "title": "翌日の来客の見込みで仕込むうどん店の事例",
+     "publisher": "EBILAB",
+     "url": "https://ebilab.jp/case_study/oudon-hanawasaku/"
     }
    ]
   }

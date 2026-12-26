@@ -1,30 +1,42 @@
 {
  "id": "construction",
+ "name": "建設・工事業",
+ "page": {
+  "title": "工務店・建設会社の工程表・見積・工事原価の画面の例",
+  "desc": "事務所に戻らないと見られない工程表、何日もかかる数量拾い、終わってから分かる赤字。入札と見積から引渡しの後の点検まで、いまの書類が画面になった姿を、架空の現場のデータで押して試せます。",
+  "lead": "現場と事務所が離れているので、見たい工程表も写真も請求書も、たいてい反対側にあります。入札から引渡しの後の点検まで、工事の順番どおりに、いまの紙が画面になった姿を並べました。"
+ },
  "flow": [
   {
    "name": "営業・受注",
-   "sub": "顧客・案件、入札・契約"
+   "sub": "顧客・案件、入札・契約",
+   "pain": "入札額を勘で決めている"
   },
   {
    "name": "積算・見積",
-   "sub": "数量拾い、見積作成"
+   "sub": "数量拾い、見積作成",
+   "pain": "数量を拾うだけで何日もかかる"
   },
   {
    "name": "着工準備",
-   "sub": "実行予算、資材手配"
+   "sub": "実行予算、資材手配",
+   "pain": "着工の直前に資材が足りない"
   },
   {
    "name": "施工管理",
-   "sub": "工程・安全、日報・写真"
+   "sub": "工程・安全、日報・写真",
+   "pain": "工程表が事務所にしかない"
   },
   {
    "name": "引渡し・保守",
-   "sub": "完成検査、修繕"
+   "sub": "完成検査、修繕",
+   "pain": "引渡しの後の点検が漏れる"
   }
  ],
  "core": {
   "name": "工事原価管理",
-  "sub": "現場ごとの利益"
+  "sub": "現場ごとの利益",
+  "pain": "工事が終わって赤字と分かる"
  },
  "screens": [
   {
@@ -48,7 +60,13 @@
     "できる"
    ],
    "users": "積算担当・営業",
-   "touch": "見積書を作る",
+   "touch": "確かめて見積書を作る",
+   "pains": [
+    "紙と手書き",
+    "担当者まかせ"
+   ],
+   "paper": "図面と手書きの数量表",
+   "idle": "縁石の長さだけ、人の確かめが残っています",
    "mock": {
     "doc": "御見積書（下書き）",
     "fields": [
@@ -101,29 +119,123 @@
     ],
     "total": 1660000
    },
+   "result": "paper",
+   "after": {
+    "say": "縁石の56mを確かめて、見積書を作りました",
+    "mock": {
+     "doc": "御見積書（下書き）",
+     "fields": [
+      {
+       "label": "工事名",
+       "value": "第2駐車場 舗装工事"
+      },
+      {
+       "label": "元の図面",
+       "value": "平面図・断面図 3枚"
+      },
+      {
+       "label": "拾った数量",
+       "value": "舗装 320㎡・縁石 56m"
+      },
+      {
+       "label": "単価",
+       "value": "前回の舗装工事から"
+      },
+      {
+       "label": "人が見る所",
+       "value": "縁石 56m（確かめ済み）"
+      }
+     ],
+     "lines": [
+      {
+       "name": "不陸整正（㎡）",
+       "qty": 320,
+       "price": 600,
+       "amount": 192000
+      },
+      {
+       "name": "表層舗装 5cm（㎡）",
+       "qty": 320,
+       "price": 2600,
+       "amount": 832000
+      },
+      {
+       "name": "縁石据付（m）",
+       "qty": 56,
+       "price": 7500,
+       "amount": 420000
+      },
+      {
+       "name": "諸経費（一式）",
+       "qty": 1,
+       "price": 216000,
+       "amount": 216000
+      }
+     ],
+     "total": 1660000
+    },
+    "doc": {
+     "title": "御見積書",
+     "lines": [
+      {
+       "label": "宛先",
+       "value": "A商店 御中"
+      },
+      {
+       "label": "工事名",
+       "value": "第2駐車場 舗装工事"
+      },
+      {
+       "label": "工事金額",
+       "value": "1,660,000円（税別）"
+      },
+      {
+       "label": "主な数量",
+       "value": "舗装 320㎡・縁石 56m"
+      },
+      {
+       "label": "工期",
+       "value": "着工から7日間"
+      },
+      {
+       "label": "有効期限",
+       "value": "発行から30日"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "着工準備",
+    "what": "舗装320㎡と縁石56m"
+   },
+   "rule": {
+    "text": "建設業法で、材料費や労務費などの内訳を示した見積書を作る努力義務があります",
+    "source": "国土交通省『改正建設業法の説明会資料』",
+    "url": "https://roumuhi.mlit.go.jp/mlit-files/20260127_01.pdf"
+   },
    "sources": [
     {
-     "title": "継続活動成果（3年目）DX推進ハンドブック 事例4 新進建設株式会社",
+     "title": "DX推進ハンドブック 事例4（建築の数量の取り込み）",
      "publisher": "高知県（デジタル化促進モデル普及事業）",
      "url": "https://www.pref.kochi.lg.jp/doc/2022042000013/file_contents/06_jirei04.pdf"
     },
     {
-     "title": "IT導入補助金2024 活用事例（有限会社田中住建）",
+     "title": "IT導入補助金2024 活用事例（住宅の積算と見積）",
      "publisher": "中小企業基盤整備機構（IT導入補助金事務局）",
      "url": "https://it-shien.smrj.go.jp/pdf/article/jirei-tanakajyuken.pdf"
     },
     {
-     "title": "“お客様とともに” IT導入で築く事業基盤と地域活性化への取組み",
+     "title": "補助金活用ナビの事例（電気工事の積算）",
      "publisher": "中小企業基盤整備機構（補助金活用ナビ）",
      "url": "https://seisansei.smrj.go.jp/case/20241024.html"
     },
     {
-     "title": "IT導入補助金2021 活用事例（株式会社ホーム・アート）",
+     "title": "IT導入補助金2021 活用事例（公共工事の積算）",
      "publisher": "中小企業基盤整備機構（IT導入補助金事務局）",
      "url": "https://it-shien.smrj.go.jp/pdf/article/jirei-homeart.pdf"
     },
     {
-     "title": "個人裁量だった業務を仕組み化して、会計や案件管理の効率をアップ。（株式会社幸和 導入事例）",
+     "title": "前の似た工事の見積と原価を探せる内装会社の事例",
      "publisher": "フリー",
      "url": "https://www.freee.co.jp/cases/kowa"
     }
@@ -152,7 +264,13 @@
     "発注できる"
    ],
    "users": "現場監督・購買担当",
-   "touch": "不足分を頼む",
+   "touch": "不足分を発注する",
+   "pains": [
+    "在庫と発注",
+    "電話とFAX"
+   ],
+   "paper": "倉庫の在庫ノート",
+   "idle": "2/8に使うクランプが、60個足りません",
    "mock": {
     "rows": [
      {
@@ -199,26 +317,86 @@
      }
     ]
    },
+   "result": "notify",
+   "after": {
+    "say": "クランプ60個と敷鉄板4枚を、B資材に発注しました",
+    "mock": {
+     "rows": [
+      {
+       "name": "直交クランプ",
+       "now": 240,
+       "min": 300,
+       "unit": "個",
+       "out": "60個 発注済み"
+      },
+      {
+       "name": "単管パイプ 4m",
+       "now": 180,
+       "min": 120,
+       "unit": "本",
+       "out": "2/8に使う"
+      },
+      {
+       "name": "足場板 4m",
+       "now": 60,
+       "min": 48,
+       "unit": "枚",
+       "out": "2/8に使う"
+      },
+      {
+       "name": "敷鉄板 5×10尺",
+       "now": 6,
+       "min": 10,
+       "unit": "枚",
+       "out": "4枚 発注済み"
+      },
+      {
+       "name": "三角コーン",
+       "now": 45,
+       "min": 30,
+       "unit": "個",
+       "out": "2/15に使う"
+      },
+      {
+       "name": "土のう袋",
+       "now": 400,
+       "min": 200,
+       "unit": "枚",
+       "out": "2/22に使う"
+      }
+     ]
+    },
+    "notice": {
+     "to": "B資材",
+     "text": "直交クランプ60個と敷鉄板4枚を、2/5までに倉庫へお願いします",
+     "button": "受けました",
+     "back": "B資材が受けました 10:32"
+    }
+   },
+   "next": {
+    "job": "施工管理",
+    "what": "2/5に入る足場の資材"
+   },
    "sources": [
     {
-     "title": "令和4年度福岡県働き方改革地域実践事業 株式会社フクモト工業",
+     "title": "福岡県働き方改革地域実践事業の事例（倉庫の在庫）",
      "publisher": "福岡県",
      "url": "https://hatarakikatakaeru.pref.fukuoka.lg.jp/files/Company/0/Company_815_jirei_pdf_1_6973010dea1dd.pdf"
     },
     {
-     "title": "在庫管理をスマホで革新 「らくらく塗装屋さん」アプリ全国に広がる",
+     "title": "IT導入補助金2020 活用事例（実行予算から支払まで）",
+     "publisher": "中小企業基盤整備機構（IT導入補助金事務局）",
+     "url": "https://it-shien.smrj.go.jp/pdf/article/jirei-kawakita.pdf"
+    },
+    {
+     "title": "塗料の缶の残りをスマホで確かめる工事会社の記事",
      "publisher": "データ・マックス（NetIB-News）",
      "url": "https://data-max.co.jp/article/81436"
     },
     {
-     "title": "「kintoneならできるかな」が合言葉に 「改善提案コンテスト」で116件の改善提案、3494時間削減",
+     "title": "材料の発注書をアプリに移した工事会社の記事",
      "publisher": "ASCII.jp",
      "url": "https://ascii.jp/elem/000/004/411/4411096/"
-    },
-    {
-     "title": "IT導入補助金2020 活用事例（株式会社河北）",
-     "publisher": "中小企業基盤整備機構（IT導入補助金事務局）",
-     "url": "https://it-shien.smrj.go.jp/pdf/article/jirei-kawakita.pdf"
     }
    ]
   },
@@ -245,6 +423,12 @@
    ],
    "users": "オペレーター・現場監督",
    "touch": "修理を頼む",
+   "pains": [
+    "点検と見回り",
+    "紙と手書き"
+   ],
+   "paper": "運転席の紙の点検表",
+   "idle": "2号機の警報ブザーが、今朝から鳴りません",
    "mock": {
     "target": "バックホウ 0.45㎥ 2号機",
     "items": [
@@ -280,19 +464,73 @@
      }
     ]
    },
+   "result": "notify",
+   "after": {
+    "say": "ブザーの修理をC重機に頼み、2号機を止めました",
+    "mock": {
+     "target": "バックホウ 0.45㎥ 2号機",
+     "items": [
+      {
+       "name": "作動油・オイル量",
+       "value": "規定内",
+       "result": "良"
+      },
+      {
+       "name": "油もれ・水もれ",
+       "value": "アームににじみ",
+       "result": "注意"
+      },
+      {
+       "name": "クローラの張り",
+       "value": "左右とも適正",
+       "result": "良"
+      },
+      {
+       "name": "旋回・走行ブレーキ",
+       "value": "効き良好",
+       "result": "良"
+      },
+      {
+       "name": "走行警報ブザー",
+       "value": "止めて修理待ち",
+       "result": "不良"
+      },
+      {
+       "name": "特定自主検査の期限",
+       "value": "6/30まで",
+       "result": "良"
+      }
+     ]
+    },
+    "notice": {
+     "to": "C重機",
+     "text": "2号機のバックホウ、走行警報ブザーが鳴りません。今日見られますか",
+     "button": "10時に伺う",
+     "back": "C重機が10時に来ます"
+    }
+   },
+   "next": {
+    "job": "工事原価管理",
+    "what": "2号機の修理代"
+   },
+   "rule": {
+    "text": "始業前の点検とは別に、年1回、資格のある人による特定自主検査が要ります",
+    "source": "岐阜労働局『特定自主検査』",
+    "url": "https://jsite.mhlw.go.jp/gifu-roudoukyoku/roudoukyoku/gyoumu_naiyou/roudou_kijyun/kenko_anzen/tokuteijisyukennsa_kyoutyou_00001.html"
+   },
    "sources": [
     {
-     "title": "建設DXガイドブック No.016 二次元コードとクラウド活用による重機・仮設点検の完全デジタル化",
+     "title": "建設DXガイドブック No.016（重機と仮設材の点検）",
      "publisher": "三重県 県土整備部",
      "url": "https://www.pref.mie.lg.jp/common/content/001239471.pdf"
     },
     {
-     "title": "働き方改革の実現に向けた効率的な建設工事の促進事業に係るモデル事業事例集 事例02",
+     "title": "建設工事の働き方改革 モデル事業事例集 事例02（KY活動）",
      "publisher": "国土交通省 不動産・建設経済局",
      "url": "https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/001877689.pdf"
     },
     {
-     "title": "建設DXガイドブック No.002 スマートフォンでKYや日報を作成",
+     "title": "建設DXガイドブック No.002（スマホでKYと日報）",
      "publisher": "三重県 県土整備部",
      "url": "https://www.pref.mie.lg.jp/common/content/001237502.pdf"
     }
@@ -313,14 +551,19 @@
    ],
    "change": [
     "点検の時期が",
-    "近い家から",
-    "順に並び、",
+    "家ごとに出て、",
     "前回の直しを",
     "見てから",
     "訪問できる"
    ],
    "users": "アフター担当・営業",
    "touch": "点検を案内する",
+   "pains": [
+    "担当者まかせ",
+    "点検と見回り"
+   ],
+   "paper": "物件ごとのファイル",
+   "idle": "A様邸は、3月で引渡しから10年になります",
    "mock": {
     "subject": "A様邸 木造2階建",
     "events": [
@@ -356,18 +599,226 @@
      }
     ]
    },
+   "result": "notify",
+   "after": {
+    "say": "A様に10年点検を案内しました。外壁のひびも見ます",
+    "mock": {
+     "subject": "A様邸 木造2階建",
+     "events": [
+      {
+       "date": "2017/3",
+       "title": "引渡し",
+       "detail": "図面・保証書・設備の型番を登録"
+      },
+      {
+       "date": "2018/3",
+       "title": "1年点検",
+       "detail": "玄関引戸の当たりを調整"
+      },
+      {
+       "date": "2019/3",
+       "title": "2年点検",
+       "detail": "設備の保証切れを案内。不具合なし"
+      },
+      {
+       "date": "2022/3",
+       "title": "5年点検",
+       "detail": "外壁目地に細いひび。経過を見る"
+      },
+      {
+       "date": "2024/9",
+       "title": "雨どいの修理",
+       "detail": "台風で外れた所を直す。写真 4枚"
+      },
+      {
+       "date": "2027/3",
+       "title": "10年点検の案内",
+       "detail": "屋根・外壁・防水を見る。案内済みで返事待ち"
+      }
+     ]
+    },
+    "notice": {
+     "to": "A様",
+     "text": "お引渡しから10年です。外壁のひびと屋根の点検に伺ってよいですか",
+     "button": "日を選ぶ",
+     "back": "A様が3/13（土）を希望"
+    }
+   },
+   "next": {
+    "job": "積算・見積",
+    "what": "外壁の直しの見積"
+   },
+   "rule": {
+    "text": "新築住宅を引き渡した会社は、構造と雨漏りに関わる部分に10年の責任を負います",
+    "source": "国土交通省『住宅瑕疵担保履行法』",
+    "url": "https://www.mlit.go.jp/jutakukentiku/jutaku-kentiku.files/kashitanpocorner/consumer/newly_house.html"
+   },
    "sources": [
     {
-     "title": "case17 社内プロジェクトチームが運用ルールづくり＆全体最適化",
+     "title": "顧客とアフター点検の記録を1つにした建設会社の事例",
      "publisher": "公益財団法人ソフトピアジャパン（岐阜県）",
      "url": "https://www.softopia.or.jp/wp-content/uploads/smart/jirei/2022-2/17.pdf"
     },
     {
-     "title": "信幸プロテック | 事例 | kintone（キントーン）",
+     "title": "建物ごとに修理の履歴をまとめた空調会社の事例",
      "publisher": "サイボウズ",
      "url": "https://kintone-sol.cybozu.co.jp/cases/shinkoprotec.html"
     }
    ]
+  }
+ ],
+ "crafted": [
+  {
+   "id": "bids",
+   "job": "営業・受注",
+   "title": "入札の分析",
+   "kind": "ledger",
+   "touch": "額のつまみを動かす",
+   "pains": [
+    "担当者まかせ",
+    "紙と手書き"
+   ],
+   "paper": "入札結果を写した台帳",
+   "idle": "2,232万円なら、62件中7件で一番安い札です",
+   "result": "screen",
+   "after": {
+    "say": "2,170万円に動かすと、62件中32件で一番安い札です"
+   },
+   "next": {
+    "job": "着工準備",
+    "what": "落札した工事と金額"
+   },
+   "rule": {
+    "text": "国や自治体の工事を直接請けるには、原則、経営事項審査を受けておく必要があります",
+    "source": "関東地方整備局『経営事項審査』",
+    "url": "https://www.ktr.mlit.go.jp/kensan/kensan00000013.html"
+   }
+  },
+  {
+   "id": "schedule",
+   "job": "施工管理",
+   "title": "工程表",
+   "kind": "board",
+   "touch": "雨で1日のばす",
+   "pains": [
+    "予定が組めない",
+    "紙と手書き"
+   ],
+   "paper": "事務所のホワイトボード",
+   "idle": "3/12は雨の予報。外の作業ができません",
+   "result": "screen",
+   "after": {
+    "say": "外の作業を1日のばし、引渡しは3/31になります"
+   },
+   "next": {
+    "job": "引渡し・保守",
+    "what": "引渡し日 3/31"
+   },
+   "rule": {
+    "text": "工事に通常かかる期間より著しく短い工期で契約することは、禁止されています",
+    "source": "国土交通省『建設業法令遵守ガイドライン』",
+    "url": "https://www.mlit.go.jp/totikensangyo/const/content/001979927.pdf"
+   }
+  },
+  {
+   "id": "daily",
+   "job": "施工管理",
+   "title": "日報・写真",
+   "kind": "capture",
+   "touch": "日報を出す",
+   "pains": [
+    "紙と手書き",
+    "二重入力"
+   ],
+   "paper": "写真を貼った紙の日報",
+   "idle": "選んだ写真3枚から、日報が3行できています",
+   "result": "notify",
+   "after": {
+    "say": "A現場の日報を、写真付きで事務所に出しました",
+    "notice": {
+     "to": "事務所",
+     "text": "A現場の日報です。ひび割れ6か所を補修。明日は雨で外の作業を休みます",
+     "button": "見ました",
+     "back": "事務所が見ました 17:08"
+    }
+   },
+   "next": {
+    "job": "工事原価管理",
+    "what": "A現場の6人分の手間"
+   }
+  },
+  {
+   "id": "cost",
+   "job": "工事原価管理",
+   "title": "工事原価",
+   "kind": "margin",
+   "touch": "原価に入れる",
+   "pains": [
+    "もうけが見えない"
+   ],
+   "paper": "現場ごとの工事台帳",
+   "idle": "F事務所に、236万円の請求書が届いています",
+   "result": "screen",
+   "after": {
+    "say": "236万円を原価に入れると、F事務所は33万円の赤字です"
+   },
+   "next": {
+    "job": "経営管理",
+    "what": "F事務所の赤字の見込み"
+   }
+  },
+  {
+   "id": "payables",
+   "job": "支払",
+   "title": "請求書の照合と支払",
+   "kind": "match",
+   "touch": "取引先に確かめる",
+   "pains": [
+    "紙と手書き",
+    "電話とFAX"
+   ],
+   "paper": "発注書と請求書の束",
+   "idle": "A建材の請求が、33,880円多くなっています",
+   "result": "notify",
+   "after": {
+    "say": "外壁パネル8枚の違いを、A建材に確かめています",
+    "notice": {
+     "to": "A建材",
+     "text": "外壁パネルが、発注と納品は40枚、請求は48枚です。ご確認ください",
+     "button": "出し直す",
+     "back": "A建材が請求書を出し直し"
+    }
+   },
+   "next": {
+    "job": "工事原価管理",
+    "what": "外壁パネルの正しい代金"
+   },
+   "rule": {
+    "text": "注文者から支払を受けた元請は、1か月以内に下請へ支払う決まりがあります",
+    "source": "国土交通省『建設業法令遵守ガイドライン』",
+    "url": "https://www.mlit.go.jp/totikensangyo/const/content/001979927.pdf"
+   }
+  },
+  {
+   "id": "billing",
+   "job": "請求・入金",
+   "title": "請求・入金",
+   "kind": "match",
+   "touch": "明細を取り込む",
+   "pains": [
+    "紙と手書き",
+    "二重入力"
+   ],
+   "paper": "通帳と請求書の控え",
+   "idle": "3/31の入金の明細が、3件届いています",
+   "result": "screen",
+   "after": {
+    "say": "明細3件を取り込み、まだの相手は3件になりました"
+   },
+   "next": {
+    "job": "会計",
+    "what": "入金7件の仕訳"
+   }
   }
  ]
 }

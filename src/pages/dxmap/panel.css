@@ -8,7 +8,7 @@
 @media (min-width: 901px) and (max-width: 1199px) { .dxm-stage[data-view='screen'] { --u: min(100vw / 1016, 100vh / 842); } }
 
 /* 盤の置き場所と開き具合。--panel（0〜1）は、エンジンがカメラと同じ進みで書く */
-.dxm-panel { position: absolute; left: calc(var(--u) * 432); right: calc(var(--u) * 22); top: calc(var(--u) * 20); bottom: calc(var(--u) * 20); clip-path: circle(calc(var(--panel, 0) * 150%) at var(--from-x, 20%) var(--from-y, 50%)); visibility: hidden; transition: visibility 0s 1s; }
+.dxm-panel { position: absolute; left: calc(var(--u) * 432); right: calc(var(--u) * 22); top: calc(var(--u) * 20); bottom: calc(var(--u) * 20); clip-path: circle(calc(var(--panel, 0) * var(--from-r, 150%)) at var(--from-x, 20%) var(--from-y, 50%)); visibility: hidden; transition: visibility 0s 1s; }
 [data-view='screen'] > .dxm-panel { visibility: visible; transition: none; }
 .dxm-panel > .dxm-screen { height: 100%; }
 
@@ -57,13 +57,15 @@
 .dxm-close svg { width: calc(var(--u) * 16); stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 
 /* ---- 添える文の帯 ---- */
-.dxm-facts { position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1.14fr) minmax(0, .7fr) minmax(0, 1.17fr) auto; column-gap: calc(var(--u) * 24); height: calc(var(--u) * 138); padding-top: calc(var(--u) * 13); font: var(--t-row); line-height: 1.5; }
-/* 事例の画面は文が長いので、文の列を広くとり、使う人と出典を 1 列に重ねる */
-.dxm-facts[data-cases] { grid-template: auto 1fr / minmax(0, 1.18fr) minmax(0, 1.18fr) minmax(0, 1fr) auto; row-gap: calc(var(--u) * 6); }
+.dxm-facts { position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1.14fr) minmax(0, .7fr) minmax(0, 1.17fr) auto; column-gap: calc(var(--u) * 24); height: calc(var(--u) * 138); padding-top: calc(var(--u) * 11); font: var(--t-row); line-height: 1.5; }
+/* 事例の画面は、使う人（1 行）と出典を 1 列に重ねる。出典は資料の名前を省かずに出すので、列を広くとる */
+.dxm-facts[data-cases] { grid-template: auto 1fr / minmax(0, 1.17fr) minmax(0, 1.17fr) minmax(0, 1.2fr) auto; gap: 0 calc(var(--u) * 18); }
 .dxm-facts[data-cases] > :not(:nth-child(3), .dxm-sources) { grid-row: 1 / span 2; }
-.dxm-facts[data-cases] > :nth-child(3) { white-space: nowrap; }
+.dxm-facts[data-cases] > :nth-child(3) { display: flex; align-items: baseline; gap: calc(var(--u) * 12); white-space: nowrap; }
+.dxm-facts[data-cases] > :nth-child(3) :is(h3, p) { margin: 0; line-height: 1.36; }
 .dxm-facts[data-cases] .dxm-sources { grid-area: 2 / 3; }
-.dxm-facts h3 { margin-bottom: calc(var(--u) * 5); color: var(--sub); font: var(--t-note); line-height: 1.4; white-space: nowrap; }
+.dxm-facts[data-cases] p { font-feature-settings: "palt"; }
+.dxm-facts h3 { margin-bottom: calc(var(--u) * 3); color: var(--sub); font: var(--t-note); line-height: 1.4; white-space: nowrap; }
 .dxm-facts section:first-child p { color: #d3deee; }
 .dxm-facts small { display: block; color: var(--sub); font: var(--t-note); line-height: 1.45; }
 .dxm-facts dl { display: grid; grid-template-columns: auto 1fr; column-gap: calc(var(--u) * 12); white-space: nowrap; }
@@ -78,21 +80,22 @@
 .dxm-facts__go > .dxm-line { border: 1px solid rgba(214, 226, 246, .6); background: rgba(6, 16, 33, .35); }
 .dxm-facts__go > .dxm-line:hover { background: rgba(238, 243, 250, .14); }
 .dxm-facts a svg { flex: none; width: calc(var(--u) * 13); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.dxm-sources { --t-line: calc((4px + 9 * var(--u)) * 1.4); position: relative; }
-.dxm-sources a { display: flex; align-items: flex-start; gap: calc(var(--u) * 8); min-height: max(44px, var(--u) * 42); padding-top: calc(var(--u) * 2); font: var(--t-note); line-height: 1.4; }
-.dxm-sources a > span:first-child { flex: 1; min-width: 0; }
-.dxm-sources a :is(b, b + span) { display: block; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
-.dxm-sources a b { color: var(--sub); }
-.dxm-sources svg { align-self: flex-start; margin-top: calc(var(--u) * 20); }
+.dxm-sources { --t-line: calc((4px + 9 * var(--u)) * 1.36); position: relative; }
+.dxm-sources a { position: relative; display: block; min-height: max(44px, var(--u) * 42); font: var(--t-note); line-height: 1.36; font-feature-settings: "palt"; }
+/* 長い公開元の名前は 1 行で切る。全部の名前は「ほかN件」の一覧で読める */
+.dxm-sources > a b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dxm-sources a b { display: block; padding-right: calc(var(--u) * 18); color: var(--sub); font-weight: 400; }
+.dxm-sources svg { position: absolute; right: 0; top: calc(var(--u) * 2); }
 .dxm-sources a b + span { text-decoration: underline; text-decoration-color: rgba(180, 196, 220, .5); text-underline-offset: .25em; }
 .dxm-sources a:hover b + span { text-decoration-color: currentColor; }
-.dxm-sources h3 { margin: 0; }
+.dxm-sources h3 { margin: 0; line-height: 1.36; }
 /* 見出しと同じ行の右端。押せる高さは、上の「使う人」の側へ広げる */
-.dxm-sources button { position: absolute; right: 0; bottom: calc(100% - var(--t-line)); display: flex; align-items: flex-end; height: 44px; font: var(--t-note); line-height: 1.4; text-decoration: underline; text-underline-offset: .3em; white-space: nowrap; }
+.dxm-sources button { position: absolute; right: 0; bottom: calc(100% - var(--t-line)); display: flex; align-items: flex-end; height: 44px; font: var(--t-note); line-height: 1.36; text-decoration: underline; text-underline-offset: .3em; white-space: nowrap; }
 .dxm-sources button:hover { color: #fff; }
 /* 開いている間は、板の下の余白の中に「閉じる」として置く */
 .dxm-sources button[aria-expanded="true"] { z-index: 4; align-items: center; }
 .dxm-sources > div { position: absolute; z-index: 3; right: calc(var(--u) * -14); bottom: calc(100% - var(--t-line)); width: calc(var(--u) * 420); padding: calc(var(--u) * 6) calc(var(--u) * 16) 44px; border: 1px solid var(--edge); border-radius: 4px; background: var(--card); box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 30) rgba(0, 4, 14, .6); }
+.dxm-sources > div a { padding-block: calc(var(--u) * 6); }
 .dxm-sources > div a + a { border-top: 1px solid var(--hair); }
 
 @media (max-width: 1199px) {

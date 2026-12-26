@@ -1,5 +1,5 @@
-// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810 …]
-// sky:<大きさ> は入口の、jobs:<大きさ> は 24 業種すべての業務の、置き方だけを速く測る
+// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810 screens:1440x810 …]
+// sky:<大きさ> は入口の、jobs:<大きさ> は 24 業種すべての業務の、置き方だけを速く測る。screens:<大きさ> は全業種の全部の画面を開き、押す前と後を測る
 // 測るもの: 文字の重なり・切れ・最小の大きさ・押せる高さ・fps・横はみ出し・エラー・開閉の途中に何も無い画面が無いか。
 // 問題があれば終了コード 1。画面の写しを出力フォルダに残す。
 import { createRequire } from 'node:module';
@@ -38,12 +38,14 @@ function inspect(minFont) {
     const left = label ? rail : 0, right = label ? wall : innerWidth, bottom = document.querySelector('.dxm-stage') ? innerHeight : Infinity;
     if (r.left < left - 1 || r.right > right + 1 || r.top < -1 && bottom !== Infinity || r.bottom > bottom + 1) problems.push(`画面の外「${text}」`);
     for (let e = el; e && !e.classList.contains('dxm'); e = e.parentElement) {
-      if (getComputedStyle(e).overflow === 'visible') continue;
+      if (getComputedStyle(e).overflow === 'visible' || e.matches('.dxm-sources > a b')) continue;
       const c = e.getBoundingClientRect();
       if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 2 || r.bottom > c.bottom + 2) { problems.push(`切れ「${text}」`); break; }
     }
     // 画面の下に隠れている星の名前は数えない
-    boxes.push({ text, r, group: label ?? el.closest('button, a, dd, dt, td, h1, h2, p, li') ?? el });
+    if (el.matches('.dxm-sources > a b')) continue; // 1 行で切る所は、箱が文字の長さのままになる
+    // 折り返した文は、行ごとの箱にする
+    for (const line of range.getClientRects()) boxes.push({ text, r: line, group: label ?? el.closest('button, a, dd, dt, td, h1, h2, p, li') ?? el });
   }
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j];
@@ -55,6 +57,9 @@ function inspect(minFont) {
     if (b.matches('.dxm-label')) continue;
     if (b.getBoundingClientRect().height < 43.5) problems.push(`低いボタン ${b.getBoundingClientRect().height.toFixed(0)}px「${b.textContent}」`);
   }
+  for (const p of document.querySelectorAll('.dxm-stage .dxm-facts section:nth-child(-n+2) p')) { const lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)); if (lines > 3) problems.push(`盤の下の文が ${lines} 行「${p.textContent}」`); }
+  const slab = document.querySelector('.dxm-stage[data-view="screen"] .dxm-screen')?.getBoundingClientRect().bottom;
+  if (slab) for (const e of document.querySelectorAll('.dxm-facts :is(p, dd, a, small)')) if (e.getBoundingClientRect().bottom > slab - 12 * innerHeight / 810) problems.push(`盤の下の縁にかかる「${e.textContent}」`);
   const wide = document.documentElement.scrollWidth - innerWidth;
   if (wide > 0) problems.push(`横はみ出し ${wide}px`);
   return { smallest, problems };
@@ -224,6 +229,50 @@ async function jobsOnly(size) {
   return `業務 ${size}（24 業種）: ${problems.length ? `✗ ${[...new Set(problems)].join(' / ')}` : 'OK'}（最小の文字 ${r.smallest.toFixed(1)}px）`;
 }
 
+/** 全業種の業務を 1 つずつ開いて、押す前と後を測る。途中の動きを待たないように「視差効果を減らす」で開く。業種共通の画面は最初の業種だけで見る */
+async function screensOnly(size, from = 0, to = 24) {
+  const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' }), found = [], shots = join(out, `screens-${size}`);
+  mkdirSync(shots, { recursive: true });
+  let where = '', count = 0;
+  page.on('pageerror', (e) => found.push(`${where} エラー ${e.message}`));
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) found.push(`${where} ${m.type()} ${m.text().slice(0, 160)}`); });
+  await page.goto(url);
+  await page.waitForSelector('[data-ready]', { timeout: 30000 });
+  for (let i = from; i < to; i++) {
+    const row = page.locator('.dxm-rail button').nth(i), id = (await row.innerText()).replace(/\s+/g, '');
+    await row.click();
+    await page.waitForSelector('.dxm-job[data-lit]');
+    const jobs = await page.locator('.dxm-job').evaluateAll((all) => all.map((e, n) => ({ n, name: e.querySelector(':scope > span')?.textContent, lit: e.hasAttribute('data-lit') })));
+    for (const { n, name, lit } of jobs) {
+      where = `${id} ${name}`;
+      if (!lit) { if (n < 6) found.push(`${where} 画面が無い`); continue; }
+      if (n > 5 && i !== from) continue;
+      await page.locator('.dxm-job').nth(n).click();
+      await page.waitForSelector('[data-view="screen"] .scr');
+      const tabs = await page.locator('.dxm-tabs button').count();
+      for (let t = 0; t < Math.max(1, tabs); t++) {
+        if (tabs) await page.locator('.dxm-tabs button').nth(t).click();
+        for (const state of ['a', 'b']) {
+          if (state === 'b') { const go = page.locator('.scr-go'); if (!await go.count()) break; await go.first().click(); }
+          await page.waitForTimeout(140);
+          count++;
+          // 盤の四隅が切れずに出ているか（clip-path で切れた所は elementFromPoint が素通りする）
+          for (const c of await page.evaluate(() => { const e = document.querySelector('.dxm-panel'), r = e.getBoundingClientRect(); return [['左上', r.left + 6, r.top + 6], ['右上', r.right - 6, r.top + 6], ['左下', r.left + 6, r.bottom - 6], ['右下', r.right - 6, r.bottom - 6]].filter(([, x, y]) => !e.contains(document.elementFromPoint(x, y))).map(([c]) => c); })) found.push(`${where} 盤の${c}が切れている`);
+          for (const p of new Set((await page.evaluate(inspect, height >= 1080 ? 16 : 12)).problems)) found.push(`${where}${tabs ? ` ${t + 1}枚目` : ''}${state === 'b' ? '（押した後）' : ''}: ${p}`);
+          await page.screenshot({ path: join(shots, `${String(i + 1).padStart(2, '0')}-${String(n + 1).padStart(2, '0')}-${t + 1}${state}.jpg`), type: 'jpeg', quality: 80 });
+        }
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-view="industry"]');
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-view="sky"]');
+  }
+  await page.close();
+  if (found.length) failed = true;
+  return `画面 ${size}（${from + 1}〜${to} 番の業種・${count} 通り）: ${found.length ? `✗ ${found.length} 件\n    ${found.join('\n    ')}` : 'OK'}`;
+}
+
 async function mobile() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), log = [], asked = [];
@@ -296,6 +345,8 @@ const phone = sizes.includes('mobile') ? mobile().catch((e) => { failed = true; 
 for (const s of sizes.filter((x) => /^\d+x/.test(x))) results.push(await desktop(s).catch((e) => { failed = true; return `${s}\n  ✗ ${e.message.slice(0, 400)}`; }));
 results.push(...await Promise.all(sizes.filter((x) => x.startsWith('sky:')).map((x) => skyOnly(x.slice(4)).catch((e) => { failed = true; return `入口 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
 results.push(...await Promise.all(sizes.filter((x) => x.startsWith('jobs:')).map((x) => jobsOnly(x.slice(5)).catch((e) => { failed = true; return `業務 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
+// 3 つに分けて同時に開く
+for (const x of sizes.filter((v) => v.startsWith('screens:'))) results.push(...await Promise.all([[0, 8], [8, 16], [16, 24]].map(([a, b]) => screensOnly(x.slice(8), a, b).catch((e) => { failed = true; return `画面 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
 if (phone) results.push(await phone);
 if (sizes.includes('modes')) results.push(await modes().catch((e) => { failed = true; return `いろいろな端末\n  ✗ ${e.message.slice(0, 400)}`; }));
 console.log(results.join('\n'));

@@ -6,12 +6,10 @@ const WAVE = [3, 7, 12, 20, 14, 26, 34, 22, 30, 40, 28, 18, 32, 24, 12, 20, 36, 
 
 /** 元の紙・写真・音声の絵。文字は上に重ねる（SourceArt の外） */
 const ART: Record<Source, ReactNode> = {
-  // どの業種でも使えるように、台の上の箱と、カメラの枠だけにする
+  // 写るもの（領収書・計器など）は画面ごとに違うので、台とカメラの枠だけを描き、読み取る文を紙として枠の中に重ねる
   写真: (
     <svg viewBox="0 0 160 140" preserveAspectRatio="xMidYMid slice">
-      <path className="mk-a1" d="M0 0h160v140H0z" /><path className="mk-a2" d="M0 66h160v74H0z" />
-      <path className="mk-a3" d="M46 30l34-9 34 9-34 10z" /><path className="mk-a4" d="M46 30l34 10v38L46 66z" /><path className="mk-a5" d="M114 30 80 40v38l34-12z" /><path className="mk-a3" d="m60 34 34-9 7 2-34 9v11l-7-2z" />
-      <path className="mk-a6" d="M26 24V14h12M122 14h12v10M134 74v10h-12M38 84H26V74" />
+      <path className="mk-a1" d="M0 0h160v140H0z" /><path className="mk-a2" d="M0 48h160v92H0z" />
     </svg>
   ),
   音声: <svg viewBox="0 0 150 44" preserveAspectRatio="none">{WAVE.map((h, i) => <rect key={i} x={i * 5 + 1.4} y={22 - h / 2} width="2.2" height={h} />)}</svg>,

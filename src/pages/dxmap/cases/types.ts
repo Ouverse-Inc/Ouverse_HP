@@ -17,10 +17,39 @@ export type CaseScreen = Mock & {
   users: string;
   /** 押すボタンの文字 */
   touch: string;
+  /** 業種共通の画面だけが持つ。業種の画面は、業務の pain を使う */
+  pain?: string;
+  /** 困りごとの札。8 種類から 1〜3 枚 */
+  pains?: string[];
+  /** いま何に書いているか */
+  paper?: string;
+  /** 押した結果。画面の中が変わる / 相手に届く / 書類ができる */
+  result?: 'screen' | 'notify' | 'paper';
+  /** この画面の次に届く業務と、届くもの */
+  next?: { job: string; what: string };
+  /** 守る決まりと、その出典 */
+  rule?: { text: string; source: string; url: string };
   sources: Source[];
 };
 
-export interface JobText { name: string; sub: string }
+export interface JobText { name: string; sub: string; /** いま一番多い困りごと。14 字まで */ pain?: string }
 
 export interface IndustryCases { id: string; /** 正式な業種名。無ければ data.ts の短い名前を使う */ name?: string; flow: JobText[]; core: JobText; screens: CaseScreen[] }
+/** 業種の全体の話（../overview/<業種 id>.json）。文の使い方の確認が済むまでコミットしないので、無いことがある */
+export interface Overview {
+  id: string;
+  purpose: string;
+  /** 業態。words は、その業態での業務の言い方。first は最初に見せる画面 */
+  styles: { name: string; path: string[]; jobs: string[]; words: Record<string, string>; first: string }[];
+  /** 打合せの問いと、答えになる画面 */
+  ask: { text: string; job: string; screen: string };
+  /** 効いたかを何で見るか */
+  measure: { name: string; how: string; job: string }[];
+  /** お金の流れ。収入（in → bill）と費用（cost → pay）が、経営で見る単位（unit）に集まる */
+  money: Record<'in' | 'bill' | 'unit' | 'pay' | 'cost', { text: string; job: string }>;
+  links: string[];
+  ai: { text: string; job: string; screen: string };
+  also?: { when: string; to: string };
+  terms?: { label: string; url: string };
+}
 export interface CommonCases { id: 'common'; screens: CaseScreen[] }

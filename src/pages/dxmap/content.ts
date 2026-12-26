@@ -1,7 +1,7 @@
 /* 業種の中身: 業務 17 個（流れ 5・芯 1・会計・業種共通 10）と、画面の例。業種に入るときに読む */
 
 import { BUILT, BUILT_FLOW, type BuiltId } from './built';
-import type { CaseScreen, CommonCases, IndustryCases, JobText, Source } from './cases/types';
+import type { CaseScreen, CommonCases, IndustryCases, JobText, Overview, Source } from './cases/types';
 import { INDUSTRIES } from './data';
 import type { MockKind } from './mocks/types';
 
@@ -27,7 +27,7 @@ export interface Job extends JobText {
   screens: readonly ScreenInfo[];
 }
 /** 業種 1 つ分。jobs の順に、画面を開いたときの左の並びになる */
-export interface IndustryContent { index: number; /** 正式な業種名。業種の段の見出しと、ページの題に使う */ name: string; jobs: readonly Job[] }
+export interface IndustryContent { index: number; /** 正式な業種名。業種の段の見出しと、ページの題に使う */ name: string; jobs: readonly Job[]; /** 業種の全体の話。まだ無い業種もある */ overview?: Overview }
 
 const COMMON = ['請求・入金', '支払', '勤怠', '給与', '人事・労務', '総務', '経営管理', '情報共有', '文書管理', 'セキュリティ'] as const;
 /** どの業種でも同じ並び。3D の球とボタンの数は、この数で決まる */
@@ -35,6 +35,8 @@ export const JOB_KINDS: readonly Job['kind'][] = ['step', 'step', 'step', 'step'
 
 const files = import.meta.glob<IndustryCases | CommonCases>('./cases/*.json', { import: 'default' });
 const read = async <T extends IndustryCases | CommonCases>(id: string) => (await files[`./cases/${id}.json`]?.()) as T | undefined;
+
+const overviews = import.meta.glob<Overview>('./overview/*.json', { import: 'default' });
 
 const fromCase = (s: CaseScreen): ScreenInfo => ({ id: s.id, title: s.title, trouble: s.trouble, change: s.change, users: s.users, sources: s.sources, model: s.kind, body: { mock: s } });
 
@@ -53,7 +55,7 @@ export function loadContent(id: string, index: number): Promise<IndustryContent>
 }
 
 async function compose(id: string, index: number): Promise<IndustryContent> {
-  const [own, common] = await Promise.all([read<IndustryCases>(id), read<CommonCases>('common')]);
+  const [own, common, overview] = await Promise.all([read<IndustryCases>(id), read<CommonCases>('common'), overviews[`./overview/${id}.json`]?.()]);
   const built = id === 'construction' ? BUILT : [];
   const flow = own?.flow ?? BUILT_FLOW.flow, core = own?.core ?? BUILT_FLOW.core;
   /** 専用に作った画面があれば先に出す。業種共通の業務は、専用の画面があればそれだけにする */
@@ -64,6 +66,7 @@ async function compose(id: string, index: number): Promise<IndustryContent> {
   };
   return {
     index,
+    overview,
     name: own?.name ?? INDUSTRIES[index].name,
     jobs: [...flow.map((f) => job('step', f)), job('cost', core), job('core', { name: '会計', sub: '' }), ...COMMON.map((name) => job('common', { name, sub: '' }))],
   };

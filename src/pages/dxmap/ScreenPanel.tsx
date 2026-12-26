@@ -97,18 +97,19 @@ function Offer({ price, monthly, period }: NonNullable<ScreenInfo['offer']>) {
 /** 参考にした事例。自社の実績と読み違えないように、見出しと公開元の名前で「他社の公開事例」と分かるようにする */
 function Sources({ list }: { list: readonly Source[] }) {
   const [open, setOpen] = useState(false);
-  const [first, ...rest] = list;
-  const item = (s: Source) => (
+  const [first] = list;
+  /** short: 公開元の（ ）の中の補足を省く。補足まで読める全部の一覧は、「ほかN件」で開く */
+  const item = (s: Source, short: boolean) => (
     <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" title={`${s.publisher}「${s.title}」`}>
-      <span><b>{s.publisher}</b><span>「{s.title}」</span></span><Out /><span className="sr-only">（新しいタブで開きます）</span>
+      <span><b>{short ? s.publisher.replace(/（.*）$/, '') : s.publisher}</b><span>「{s.title}」</span></span><Out /><span className="sr-only">（新しいタブで開きます）</span>
     </a>
   );
   return (
     <section className="dxm-sources" onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}>
       <h3>参考にした他社の事例</h3>
-      {item(first)}
-      {rest.length > 0 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '閉じる' : `ほか${rest.length}件`}</button>}
-      {open && <div>{rest.map(item)}</div>}
+      {item(first, true)}
+      {list.length > 1 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '閉じる' : `ほか${list.length - 1}件`}</button>}
+      {open && <div>{list.map((s) => item(s, false))}</div>}
     </section>
   );
 }

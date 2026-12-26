@@ -85,10 +85,13 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const chooseJob = useCallback((i: number) => {
     if (!jobs?.[i].screens.length) engine.current?.knockJob(i);
     // 画面は、押した業務の球から広がる
-    const stage = stageRef.current, at = engine.current?.jobAt(i);
-    if (stage && at && view.at === 'industry') {
-      stage.style.setProperty('--from-x', `${at.x - stage.clientWidth * 0.3}px`);
-      stage.style.setProperty('--from-y', `${at.y}px`);
+    const panel = panelRef.current, at = engine.current?.jobAt(i);
+    if (panel && at && view.at === 'industry') {
+      const x = at.x - panel.offsetLeft, y = at.y - panel.offsetTop, { offsetWidth: w, offsetHeight: h } = panel;
+      panel.style.setProperty('--from-x', `${x}px`);
+      panel.style.setProperty('--from-y', `${y}px`);
+      // いちばん遠い角まで届く半径。割合で決めると、離れた業務から開いたときに角が切れて残る
+      panel.style.setProperty('--from-r', `${Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 40}px`);
     }
     pickJob(i);
   }, [jobs, view.at, pickJob]);
