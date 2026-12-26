@@ -73,13 +73,30 @@ html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #dfe5ee; }
 .a4:is([data-n='7'], [data-n='8']) .a4__many td { padding-block: 1.35mm; font-size: calc(8.2pt * var(--z)); line-height: 1.42; }
 .a4:is([data-n='7'], [data-n='8']) .a4__many b { font-size: 9.4pt; }
 
-/* 書き込む欄。線は背景でなく枠で引く（印刷の設定で「背景」を切っても残る） */
+/* 書き込む欄。打合せで聞くこと（data-asks は問いの数）か、うちの場合。線は背景でなく枠で引く（印刷の設定で「背景」を切っても残る） */
 .a4__own { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .a4__own > div { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7mm; min-height: 0; padding-top: 2.4mm; border-top: .35mm solid var(--navy); }
 .a4__own > div > div { display: flex; flex-direction: column; min-height: 0; }
 .a4__own p { font-size: 9.4pt; font-weight: 600; }
 .a4__lines { flex: 1; display: flex; flex-direction: column; min-height: 15mm; }
 .a4__lines i { flex: 1; border-bottom: .2mm solid #7f93ad; }
+/* 問いの行数が違っても、書き込む線は横にそろえる */
+.a4__own[data-asks] > div { grid-template-columns: repeat(var(--asks), 1fr); grid-template-rows: auto auto 1fr; gap: 0 7mm; }
+.a4__own[data-asks='1'] { --asks: 1; }
+.a4__own[data-asks='2'] { --asks: 2; }
+.a4__own[data-asks='3'] { --asks: 3; }
+.a4__own[data-asks] > div > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.a4__own[data-asks] p { font-size: 10pt; line-height: 1.55; text-wrap: balance; }
+.a4__own[data-asks='3'] p { font-size: 9pt; }
+.a4__own small { color: var(--mute); font-size: 7.8pt; }
+.a4__own[data-asks] .a4__lines { grid-row: 3; }
+
+/* 効果の測り方。「今の数」と「目標」は書き込む */
+.a4__measure th { padding: 0 3mm 1mm 0; border-bottom: .35mm solid var(--navy); color: var(--mute); font-size: 7.8pt; font-weight: 400; text-align: left; }
+.a4__measure td { padding: 1.7mm 3mm 1.7mm 0; border-bottom: .2mm solid var(--line); vertical-align: baseline; }
+.a4__measure td:first-child { width: 42mm; font-weight: 600; }
+.a4__measure :is(th, td):nth-child(n+3) { width: 26mm; padding-left: 2mm; border-left: .2mm solid var(--line); }
+
 .a4 > footer { display: flex; align-items: baseline; gap: 6mm; margin-top: 4.6mm; padding-top: 2.4mm; border-top: .7mm solid var(--navy); }
 .a4.a4 > footer h2 { margin: 0; }
 .a4 > footer p { font-size: 8.6pt; }
@@ -91,6 +108,10 @@ html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #dfe5ee; }
 .a4[data-n='3'] article + article { margin-top: 3mm; }
 .a4[data-n='3'] .a4__facts { font-size: calc(8.4pt * var(--z)); line-height: 1.48; }
 .a4:is([data-n='3'], [data-n='6'], [data-n='7'], [data-n='8']) .a4__own > div { padding-top: 1.8mm; }
+.a4[data-n='3'] .a4__own[data-asks] p { font-size: 8.6pt; line-height: 1.5; }
+.a4[data-n='3'] .a4__measure td { padding-block: 1.3mm; }
+.a4:is([data-n='6'], [data-n='7'], [data-n='8']) .a4__own[data-asks] p { font-size: 9pt; line-height: 1.5; }
+.a4:is([data-n='6'], [data-n='7'], [data-n='8']) .a4__measure td { padding-block: 1.4mm; }
 .a4:is([data-n='6'], [data-n='7'], [data-n='8']) h2 { margin-top: 3.6mm; }
 .a4:is([data-n='6'], [data-n='7'], [data-n='8']) .a4__lines { min-height: 13mm; }
 .a4:is([data-n='7'], [data-n='8']) > footer { margin-top: 3.4mm; }
@@ -123,9 +144,9 @@ html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #dfe5ee; }
   .a4 { width: auto; height: auto; margin: 0; padding: 20px 16px 40px; box-shadow: none; font-size: 16px; line-height: 1.7; }
   .a4__top h1 { font-size: 26px; }
   .a4__top figure { display: none; }
-  .a4 :is(.a4__top p, .a4__facts td, .a4__many td, .a4__own p, footer p, footer p:last-child) { font-size: 16px; }
+  .a4 :is(.a4__top p, .a4__facts td, .a4__many td, .a4__own p, .a4__measure td, footer p, footer p:last-child) { font-size: 16px; }
   .a4 h2 { margin: 30px 0 8px; font-size: 18px; }
-  .a4 :is(h2 span, .a4__facts th, .a4__facts small, .a4__many small, article header p) { font-size: 14px; }
+  .a4 :is(h2 span, .a4__own small, .a4__measure th, .a4__facts th, .a4__facts small, .a4__many small, article header p) { font-size: 14px; }
   .a4 :is(h3, [data-one] h3) { font-size: 21px; }
   .a4 article header { grid-template-columns: auto 1fr; row-gap: 4px; }
   .a4 article header p { grid-column: 1 / -1; white-space: normal; }
@@ -143,13 +164,21 @@ html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #dfe5ee; }
   .a4 :is(.a4__many, .a4__many tbody, .a4__many tr, .a4__many td) { display: block; width: auto; border: 0; }
   .a4 .a4__many tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
   .a4 .a4__many td { padding: 0 0 8px; }
-  .a4 .a4__many b { font-size: 18px; }
+  .a4[data-n] .a4__many b { font-size: 18px; }
   .a4 .a4__cost { font-size: 14px; }
   .a4__many td:nth-child(n+3)::before { display: block; color: var(--mute); font-size: 14px; }
   .a4__many td:nth-child(3)::before { content: "今の困りごと"; }
   .a4__many td:nth-child(4)::before { content: "こう変わる"; }
   .a4__many td:nth-child(5)::before { content: "使う人"; }
   .a4 .a4__own > div { grid-template-columns: 1fr; }
+  .a4 .a4__own[data-asks] > div, .a4 .a4__own[data-asks] > div > div { display: block; }
+  .a4[data-n] .a4__own[data-asks] p { font-size: 16px; line-height: 1.6; }
+  .a4[data-n] .a4__many td { font-size: 16px; line-height: 1.7; }
+  .a4 [data-one] header p { font-size: 14px; }
+  .a4__own[data-asks] > div > div + div { margin-top: 22px; }
+  .a4__measure :is(th, td):nth-child(n+3) { display: none; }
+  .a4 .a4__measure td { padding: 10px 12px 10px 0; line-height: 1.5; }
+  .a4 .a4__measure td:first-child { width: 42%; }
   .a4__lines i { min-height: 40px; }
   .a4 > footer { display: block; margin-top: 30px; }
   .a4 > footer :is(b, span) { display: block; }

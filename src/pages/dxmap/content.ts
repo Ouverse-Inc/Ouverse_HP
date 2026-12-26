@@ -113,9 +113,9 @@ export function findScreen(jobs: readonly Job[], address: string): Spot | null {
 /** 番地の頭の業種の番号。業種共通は -1 */
 export const industryOf = (address: string) => INDUSTRIES.findIndex((d) => d.id === address.split('.')[0]);
 /** 番地から画面 1 枚。無い番地は null */
-export async function loadScreen(address: string): Promise<{ index: number; job: Job; info: ScreenInfo } | null> {
-  const index = industryOf(address), { jobs } = await loadJobs(index), at = findScreen(jobs, address);
-  return at && { index, job: jobs[at.job], info: jobs[at.job].screens[at.screen] };
+export async function loadScreen(address: string): Promise<{ index: number; job: Job; info: ScreenInfo; overview?: Overview } | null> {
+  const index = industryOf(address), { jobs, overview } = await loadJobs(index), at = findScreen(jobs, address);
+  return at && { index, overview, job: jobs[at.job], info: jobs[at.job].screens[at.screen] };
 }
 /** 画面の例の「この後」に届く業務の番号 */
 export const nextJob = (jobs: readonly Job[], { act }: ScreenInfo) => jobs.findIndex((d) => d.name === act.next.job && d.screens.length > 0);
