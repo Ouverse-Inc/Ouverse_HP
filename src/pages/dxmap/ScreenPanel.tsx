@@ -85,17 +85,18 @@ const Chevron = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 
 function Sources({ list }: { list: readonly Source[] }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
-  const shut = useCallback(() => { setOpen(false); button.current?.focus(); }, []);
+  // 押しただけでは焦点が当たらないブラウザ（Safari）でも、続けて Esc で板を閉じられるように、開くときも焦点を置く
+  const show = useCallback((on: boolean) => { setOpen(on); button.current?.focus(); }, []);
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) shut(); };
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) show(false); };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
-  }, [open, shut]);
+  }, [open, show]);
   return (
     // Esc は板だけを閉じる（盤は閉じない）
-    <div className="dxm-sources" ref={box} onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); shut(); } }}>
-      <button ref={button} type="button" aria-expanded={open} onClick={() => (open ? shut() : setOpen(true))}>参考にした公開事例<Chevron /></button>
+    <div className="dxm-sources" ref={box} onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); show(false); } }}>
+      <button ref={button} type="button" aria-expanded={open} onClick={() => show(!open)}>参考にした公開事例<Chevron /></button>
       {open && (
         <div className="dxm-sources__list">
           <p>他社が公開した事例です。当社の実績ではありません</p>

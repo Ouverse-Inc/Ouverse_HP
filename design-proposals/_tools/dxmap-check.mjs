@@ -1,5 +1,5 @@
-// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810 screens:1440x810 …]
-// sky:<大きさ> は入口の、jobs:<大きさ> は 24 業種すべての業務の、置き方だけを速く測る。screens:<大きさ> は全業種の全部の画面を開き、押す前と後を測る
+// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810 …]
+// sky:<大きさ> は入口の、jobs:<大きさ> は 24 業種すべての業務の、置き方だけを速く測る。画面の例（押す前・押した後）は dxmap-results.mjs で測る
 // 測るもの: 文字の重なり・切れ・最小の大きさ・押せる高さ・fps・横はみ出し・エラー・開閉の途中に何も無い画面が無いか。
 // 問題があれば終了コード 1。画面の写しを出力フォルダに残す。
 import { createRequire } from 'node:module';
@@ -28,7 +28,7 @@ function inspect(minFont) {
   let smallest = 99;
   while (walker.nextNode()) {
     const node = walker.currentNode, el = node.parentElement, text = node.textContent.trim();
-    if (!text || el.closest('.sr-only, thead') && innerWidth <= 900 || el.closest('.sr-only') || !seen(el)) continue;
+    if (!text || el.closest('.sr-only, thead') && innerWidth <= 900 || el.closest('.sr-only, .sr') || !seen(el)) continue;
     const range = document.createRange(); range.selectNodeContents(node);
     const r = range.getBoundingClientRect(), size = parseFloat(getComputedStyle(el).fontSize);
     if (!r.width) continue;
@@ -154,13 +154,9 @@ async function emptiness(page, act, region) {
 }
 
 const exact = (name) => new RegExp(`^${name}$`);
-/** 画面の触る所をひと通り触る。入札の分析はつまみ、日報は写真を選んでから、ほかはボタン */
+/** 主ボタンを押し、読めるようになるまで待つ */
 async function use(page) {
-  const slider = page.locator('.scr input[type=range]');
-  if (await slider.count()) { await slider.focus(); for (let k = 0; k < 20; k++) await page.keyboard.press('ArrowLeft'); }
-  const rest = page.locator('.daily__photos button[aria-pressed=false]');
-  while (await rest.count()) await rest.first().click();
-  if (await page.locator('.scr-go').count()) await page.locator('.scr-go').first().click();
+  await page.locator('.res .main').click();
   await page.waitForTimeout(1600);
 }
 
@@ -188,8 +184,7 @@ async function desktop(size) {
     await page.waitForTimeout(700);
     const name = tab ?? job;
     note(name, await page.evaluate(inspect, minFont)); await shot(`4-${n + 1}a`);
-    await use(page);
-    note(`${name}（押した後）`, await page.evaluate(inspect, minFont)); await shot(`4-${n + 1}b`);
+    await use(page); await shot(`4-${n + 1}b`);
   }
   const fps = await page.evaluate(() => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = (t) => { n++; if (t - t0 < 2000) requestAnimationFrame(f); else done(n / ((t - t0) / 1000)); }; requestAnimationFrame(f); }));
   await page.keyboard.press('Escape'); await page.waitForTimeout(1100);
@@ -243,59 +238,6 @@ async function jobsOnly(size) {
   return `業務 ${size}（24 業種）: ${problems.length ? `✗ ${[...new Set(problems)].join(' / ')}` : 'OK'}（最小の文字 ${r.smallest.toFixed(1)}px）`;
 }
 
-/** 全業種の業務を 1 つずつ開いて、押す前と後を測る。途中の動きを待たないように「視差効果を減らす」で開く。業種共通の画面は最初の業種だけで見る */
-async function screensOnly(size, from = 0, to = 24) {
-  const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' }), found = [], shots = join(out, `screens-${size}`);
-  mkdirSync(shots, { recursive: true });
-  let where = '', count = 0;
-  page.on('pageerror', (e) => found.push(`${where} エラー ${e.message}`));
-  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) found.push(`${where} ${m.type()} ${m.text().slice(0, 160)}`); });
-  await page.goto(url);
-  await page.waitForSelector('[data-ready]', { timeout: 30000 });
-  for (let i = from; i < to; i++) {
-    const row = page.locator('.dxm-rail button').nth(i), id = (await row.innerText()).replace(/\s+/g, '');
-    await row.click();
-    await page.waitForSelector('.dxm-job[data-lit]');
-    const jobs = await page.locator('.dxm-job').evaluateAll((all) => all.map((e, n) => ({ n, name: e.querySelector(':scope > span')?.textContent, lit: e.hasAttribute('data-lit') })));
-    for (const { n, name, lit } of jobs) {
-      where = `${id} ${name}`;
-      if (!lit) { if (n < 6) found.push(`${where} 画面が無い`); continue; }
-      if (n > 5 && i !== from) continue;
-      await page.locator('.dxm-job').nth(n).click();
-      await page.waitForSelector('[data-view="screen"] .scr');
-      const tabs = await page.locator('.dxm-tabs button').count();
-      for (let t = 0; t < Math.max(1, tabs); t++) {
-        if (tabs) await page.locator('.dxm-tabs button').nth(t).click();
-        for (const state of ['a', 'b']) {
-          if (state === 'b') { const go = page.locator('.scr-go'); if (!await go.count()) break; await go.first().click(); }
-          await page.waitForTimeout(140);
-          count++;
-          // 盤の四隅が切れずに出ているか（clip-path で切れた所は elementFromPoint が素通りする）
-          for (const c of await page.evaluate(() => { const e = document.querySelector('.dxm-panel'), r = e.getBoundingClientRect(); return [['左上', r.left + 6, r.top + 6], ['右上', r.right - 6, r.top + 6], ['左下', r.left + 6, r.bottom - 6], ['右下', r.right - 6, r.bottom - 6]].filter(([, x, y]) => !e.contains(document.elementFromPoint(x, y))).map(([c]) => c); })) found.push(`${where} 盤の${c}が切れている`);
-          for (const p of new Set((await page.evaluate(inspect, height >= 1080 ? 16 : 12)).problems)) found.push(`${where}${tabs ? ` ${t + 1}枚目` : ''}${state === 'b' ? '（押した後）' : ''}: ${p}`);
-          await page.screenshot({ path: join(shots, `${String(i + 1).padStart(2, '0')}-${String(n + 1).padStart(2, '0')}-${t + 1}${state}.jpg`), type: 'jpeg', quality: 80 });
-          // 出典の板を開いた所。Esc は板だけを閉じる（盤が閉じたら、次の待ちで落ちる）
-          const src = page.locator('.dxm-sources > button');
-          if (state === 'a' && await src.count()) {
-            await src.click();
-            await page.waitForTimeout(120);
-            for (const p of new Set((await page.evaluate(inspect, height >= 1080 ? 16 : 12)).problems)) found.push(`${where}（出典の板）: ${p}`);
-            await page.keyboard.press('Escape');
-            await page.waitForTimeout(80);
-          }
-        }
-      }
-      await page.keyboard.press('Escape');
-      await page.waitForSelector('[data-view="industry"]');
-    }
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('[data-view="sky"]');
-  }
-  await page.close();
-  if (found.length) failed = true;
-  return `画面 ${size}（${from + 1}〜${to} 番の業種・${count} 通り）: ${found.length ? `✗ ${found.length} 件\n    ${found.join('\n    ')}` : 'OK'}`;
-}
-
 async function mobile() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), log = [], asked = [];
@@ -310,8 +252,10 @@ async function mobile() {
   for (const [n, [job, tab]] of SCREENS.entries()) {
     await page.locator('.dxm-row', { hasText: job }).tap();
     if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).tap();
-    await use(page);
-    note(tab ?? job, await page.evaluate(inspect, 12)); await page.screenshot({ path: join(out, `mobile-3-${n + 1}.png`), fullPage: true });
+    note(tab ?? job, await page.evaluate(inspect, 12));
+    await use(page); await page.screenshot({ path: join(out, `mobile-3-${n + 1}.png`), fullPage: true });
+    const shut = page.locator('.phone .px'); // 知らせの帯は、戻るボタンの上に重なって下りる
+    if (await shut.count()) { await shut.tap(); await page.waitForTimeout(400); }
     await page.locator('.dxm-btn', { hasText: '業務の一覧' }).tap();
   }
   if (asked.length) { failed = true; log.push(`  ✗ 3D を読んでいる: ${asked.length} 件`); }
@@ -368,8 +312,6 @@ const phone = sizes.includes('mobile') ? mobile().catch((e) => { failed = true; 
 for (const s of sizes.filter((x) => /^\d+x/.test(x))) results.push(await desktop(s).catch((e) => { failed = true; return `${s}\n  ✗ ${e.message.slice(0, 400)}`; }));
 results.push(...await Promise.all(sizes.filter((x) => x.startsWith('sky:')).map((x) => skyOnly(x.slice(4)).catch((e) => { failed = true; return `入口 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
 results.push(...await Promise.all(sizes.filter((x) => x.startsWith('jobs:')).map((x) => jobsOnly(x.slice(5)).catch((e) => { failed = true; return `業務 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
-// 3 つに分けて同時に開く
-for (const x of sizes.filter((v) => v.startsWith('screens:'))) results.push(...await Promise.all([[0, 8], [8, 16], [16, 24]].map(([a, b]) => screensOnly(x.slice(8), a, b).catch((e) => { failed = true; return `画面 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
 if (phone) results.push(await phone);
 if (sizes.includes('modes')) results.push(await modes().catch((e) => { failed = true; return `いろいろな端末\n  ✗ ${e.message.slice(0, 400)}`; }));
 console.log(results.join('\n'));

@@ -162,6 +162,21 @@ async function layout(size) {
     const face = () => page.evaluate(() => ['.body', '.cur', '.l2', '.bt', '.strip'].map((q) => document.querySelector(`.res ${q}`).innerHTML.replace(/ style="[^"]*"/g, '')).join('|'));
     const first = await face();
     await look('押す前', 'a');
+    // 盤の四隅が切れずに出ているか（clip-path で切れた所は elementFromPoint が素通りする）
+    report(name, await page.evaluate(() => { const e = document.querySelector('.dxm-panel'); if (!e) return []; const r = e.getBoundingClientRect(); return [['左上', r.left + 6, r.top + 6], ['右上', r.right - 6, r.top + 6], ['左下', r.left + 6, r.bottom - 6], ['右下', r.right - 6, r.bottom - 6]].filter(([, x, y]) => !e.contains(document.elementFromPoint(x, y))).map(([c]) => `盤の${c}が切れている`); }));
+    // 参考にした公開事例の板は、開いても盤の中に収まり、Esc で板だけが閉じる
+    if (await page.locator('.dxm-sources > button').count()) {
+      report(name, await page.evaluate(async () => {
+        const b = document.querySelector('.dxm-sources > button'), out = [];
+        b.click(); await new Promise((f) => setTimeout(f, 120));
+        const a = document.querySelector('.dxm-sources__list').getBoundingClientRect(), p = document.querySelector('.dxm-panel')?.getBoundingClientRect() ?? { top: -scrollY, left: 0, right: innerWidth };
+        if (a.top < p.top + 1 || a.left < p.left + 1 || a.right > p.right - 1) out.push(`公開事例の板がはみ出す（上 ${Math.round(a.top - p.top)}・左 ${Math.round(a.left - p.left)}）`);
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await new Promise((f) => setTimeout(f, 60));
+        if (document.querySelector('.dxm').dataset.view !== 'screen') out.push('公開事例の板の Esc で盤まで閉じる');
+        else if (b.getAttribute('aria-expanded') === 'true') out.push('公開事例の板が Esc で閉じない');
+        return out;
+      }));
+    }
     await press(page); await rest(page, 260); await look('押した直後', 'b');
     // 前の値が消えるまで待たずに、消えた後の姿にする
     await page.evaluate(() => document.querySelector('.res').classList.remove('was-on', 'spot')); await rest(page, 260); await look('後', 'c');
