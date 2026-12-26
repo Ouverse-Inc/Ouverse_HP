@@ -23,7 +23,9 @@ export const createMetals = (veil?: readonly [string, string]) => ({
   steel: metal(0x93a4bd, 1, 0.32),
   ink: metal(0x0b1830, 0.6, 0.45),
   /** 小旗の布。影の中でも金に見えるように、自分でも少し光る */
-  cloth: new THREE.MeshStandardMaterial({ color: 0xf5b433, metalness: 0.55, roughness: 0.42, emissive: 0x6a4205, emissiveIntensity: 0.9 }),
+  cloth: new THREE.MeshStandardMaterial({ color: 0xffd264, metalness: 0.2, roughness: 0.5, emissive: 0xd9962a, emissiveIntensity: 0.9 }),
+  /** 小旗の縁。周りの金を映さないように、光を受けない */
+  hem: new THREE.MeshBasicMaterial({ color: 0x050d1c }),
   smoke: new THREE.MeshPhysicalMaterial({ color: 0x2b3d5c, roughness: 0.24, metalness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, envMapIntensity: 1.1 }),
 });
 export type Metals = ReturnType<typeof createMetals>;

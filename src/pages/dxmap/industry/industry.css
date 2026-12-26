@@ -135,7 +135,8 @@
 /* ---- 盤の下 ---- */
 /* 業態を選ぶ前は案内、選ぶと流れの言葉。光が進むのに合わせて左から灯り、最後に、最初に見る画面への入口が出る。札より後ろに置く */
 .dxm-stage > .dxm-foot { z-index: 0; position: absolute; left: calc(var(--u) * 164); right: 0; bottom: calc(var(--u) * 50 + max(0px, 44px - var(--u) * 44) * .3); width: max-content; margin-inline: auto; display: flex; align-items: center; height: calc(var(--u) * 44); color: var(--sub); font: var(--t-sub); letter-spacing: .03em; font-feature-settings: "palt"; white-space: nowrap; }
-.dxm-foot > span { --on: 1500ms; }
+/* 案内。すぐ上の 3 番の困りごとの続きに見えないように、白くして 6 下げる */
+.dxm-foot > span { --on: 1500ms; position: relative; top: calc(var(--u) * 6); color: var(--white); font-weight: 500; }
 .dxm-foot > ol { display: flex; margin: 0; padding: 0; list-style: none; color: var(--white); font: var(--t-unit); letter-spacing: .03em; font-feature-settings: "palt"; animation: dxm-fade .3s var(--from) backwards; }
 .dxm-foot li { display: flex; align-items: center; animation: dxm-lamp .3s var(--d) var(--rise) backwards; }
 .dxm-foot li + li::before { content: ""; width: calc(var(--u) * 28); height: 1.5px; margin: 0 calc(var(--u) * 9); background: var(--gold); transform-origin: left; animation: dxm-draw var(--t) var(--e) linear backwards; }

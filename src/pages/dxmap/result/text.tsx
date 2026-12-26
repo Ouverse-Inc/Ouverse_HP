@@ -53,9 +53,10 @@ function phrases(text: string): string[] {
       if ((/^[でにはをがとも]$/.test(p) && /^(どう|よろし|いつ|この|その|よい|いか)/.test(t.slice(k))) || inner(t, k, p, w)) cuts.push(k);
     });
   });
-  const at = [...new Set(cuts)].filter((k) => !(RUN.test(t[k - 1]) && RUN.test(t[k]))).sort((x, y) => x - y);
+  // 割合（小林様2・相手8）は、中黒の後でも分けない
+  const at = [...new Set(cuts)].filter((k) => !(RUN.test(t[k - 1]) && RUN.test(t[k])) && !(/[一-龠々]\d+・$/.test(t.slice(0, k)) && /^[一-龠々]+\d/.test(t.slice(k)))).sort((x, y) => x - y);
   // 単位の後の「です」と、式の記号の前後では折り返さない
-  return [0, ...at].map((a, i) => tidy(t.slice(a, at[i])).replace(/([℃％%㎡円件])(?=[ぁ-ん])/g, '$1\u2060').replace(/([=＝–−+＋×.])(?=[\w–−])|([\w])(?=[=＝–−+＋×])/g, '$&\u2060'));
+  return [0, ...at].map((a, i) => tidy(t.slice(a, at[i])).replace(/([℃％%㎡円件])(?=[ぁ-ん])/g, '$1\u2060').replace(/([一-龠々]\d+・)(?=[一-龠々]+\d)/g, '$1\u2060').replace(/([=＝–−+＋×.])(?=[\w–−])|([\w])(?=[=＝–−+＋×])/g, '$&\u2060'));
 }
 const known = new Map<string, string[]>();
 /** 折り返してよい所で分けた文（つなげると 1 文） */

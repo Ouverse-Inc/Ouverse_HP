@@ -61,11 +61,13 @@ export interface Balls {
   flush(): void;
 }
 
-/** 三角の布。棒の先から下がる */
-function cloth(left: boolean) {
+/** 小旗の縁の幅 */
+const HEM = 0.05;
+/** 三角の布。棒の先から下がる。hem: 布の周りに出す暗い縁の幅（後ろが金の台や輪でも、旗の形が分かるように） */
+function cloth(left: boolean, hem = 0) {
   const s = new THREE.Shape();
   s.moveTo(0, 0); s.lineTo(0.42, -0.15); s.lineTo(0, -0.3); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: false }).translate(0.012, 0, -0.007);
+  const g = new THREE.ExtrudeGeometry(s, { depth: hem ? 0.004 : 0.014, bevelEnabled: hem > 0, bevelSize: hem, bevelThickness: 0.001, bevelSegments: 1 }).translate(0.012, 0, hem ? -0.002 : -0.007);
   return left ? g.rotateY(Math.PI) : g;
 }
 
@@ -92,6 +94,8 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
     foot: new Swarm(upright(0.05, 0.06, 20), metals.brass, 16, {}),
     cloth: new Swarm(cloth(false), metals.cloth, 16, {}),
     clothLeft: new Swarm(cloth(true), metals.cloth, 16, {}),
+    hem: new Swarm(cloth(false, HEM), metals.hem, 16, { cast: false }),
+    hemLeft: new Swarm(cloth(true, HEM), metals.hem, 16, { cast: false }),
   };
   world.add(...Object.values(swarms).map((s) => s.mesh));
   const at = new THREE.Vector3(), rest = { hot: 0, dim: 0, far: 0 };
@@ -107,7 +111,9 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
       const q = { x, y, z, sx: wide, cast: true, ...rest };
       swarms.pole.add({ ...q, sy: tall });
       swarms.foot.add({ ...q, sy: 0.03 * wide });
-      swarms[left ? 'clothLeft' : 'cloth'].add({ ...q, y: y + tall, sy: wide });
+      const top = { ...q, y: y + tall, sy: wide };
+      swarms[left ? 'clothLeft' : 'cloth'].add(top);
+      swarms[left ? 'hemLeft' : 'hem'].add(top);
     },
     flush() { for (const s of Object.values(swarms)) s.flush(); },
   };

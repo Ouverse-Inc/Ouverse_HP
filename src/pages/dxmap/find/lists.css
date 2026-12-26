@@ -88,7 +88,8 @@
 /* 起きたことの 1 行。盤を開いている間は、押した「うちもこれ」のすぐ上に出す */
 .dxm-said { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 18); width: max-content; max-width: calc(100% - 32px); min-height: var(--b); padding: 0 calc(var(--u) * 20); border-radius: 4px; background: #eef3fa; box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 32) rgba(2, 6, 14, .55); color: var(--pill-ink); font: 500 var(--t15)/1.5 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; visibility: hidden; opacity: 0; transform: translate(-50%, 16px); transition: opacity .2s, transform .28s var(--ease), visibility 0s .28s; }
 .dxm-said[data-on] { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity .2s, transform .28s var(--ease); }
-.dxm-stage[data-open] > .dxm-said { left: auto; right: calc(var(--u) * 44); bottom: calc(var(--u) * 192); transform: translateY(16px); }
+/* 画面を開いている間は、添える文の下の空いた所。画面と、相手のスマホには重ねない */
+.dxm-stage[data-open] > .dxm-said { left: calc(var(--u) * 460); bottom: calc(var(--u) * 24); transform: translateY(16px); }
 .dxm-stage[data-open] > .dxm-said[data-on] { transform: none; }
 /* 業種の段は、下に流れの言葉・業務の名前・目盛りがあるので、題と探す欄の間の、いつも空いている所に出す */
 .dxm-stage[data-view='industry'] > .dxm-said { top: calc(var(--u) * 28); bottom: auto; transform: translate(-50%, calc(var(--u) * -12)); }

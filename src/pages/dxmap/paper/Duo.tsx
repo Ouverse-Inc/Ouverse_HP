@@ -3,20 +3,17 @@ import { createPortal, flushSync } from 'react-dom';
 import { calm } from '../result/motion';
 import { Result, type ResultGrip, type ResultProps } from '../result/Result';
 import type { Page } from './compose';
-import { fly, type Ball, type Flight, type Route } from './flight';
+import { fly, turnTime, type Ball, type Flight, type Route } from './flight';
 import { makeLever, type Lever, type Side } from './lever';
 import { loadPaper, paperKit, readAhead, type PaperKit } from './load';
-import { first } from './once';
 
-/** 盤を開いたときの見せ方。fly: 業務の球から紙が飛んでくる / paper: 紙から / screen: 画面から */
-export type Opening = { by: 'fly'; route: Route; ball(): Ball | null } | { by: 'paper' | 'screen' };
+/** 盤を開いたときの見せ方。fly: 業務の球から紙が飛んでくる / turn: 紙を少し見せてから、つまみが動いて画面になる / paper: 紙のまま / screen: 画面から */
+export type Opening = { by: 'fly'; route: Route; ball(): Ball | null } | { by: 'turn' | 'paper' | 'screen' };
 export interface DuoGrip { show(side: Side, done?: () => void): void; /** 画面の主ボタンを押した後・押す前にする */ turn(done: boolean): void }
 export interface DuoProps extends ResultProps { opening: Opening; /** 紙を置く層。盤の窓の外に置く（飛んでいる紙が切れないように） */ layer: HTMLElement | null; onSide(side: Side): void; grip: Ref<DuoGrip> }
 
 /** 紙から見せるときと、紙が飛んでくるときに、紙の一式を待つ一番長い時間 */
 const WAIT_MS = 700;
-/** 初めての合図（狭い画面）。つまみが少し動いて戻る。端末ごとに 1 回だけ */
-const NUDGED = 'dxm-nudged', NUDGE = { wait: 520, to: 0.18, ms: 450, hold: 160 };
 
 /** いまの紙と、これからの画面。同じ場所に重ね、つまみの左を画面、右を紙にする。
     紙はいつもボタンを押す前の姿なので、紙へ動かし始めたら、画面も押す前に戻す */
@@ -25,8 +22,6 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
   const [sheet, setSheet] = useState<{ kit: PaperKit; page: Page } | null>(null);
   const duo = useRef<HTMLDivElement>(null), screen = useRef<HTMLDivElement>(null), screenIn = useRef<HTMLDivElement>(null), paper = useRef<HTMLDivElement>(null), paperIn = useRef<HTMLDivElement>(null), leverBox = useRef<HTMLDivElement>(null), knob = useRef<HTMLButtonElement>(null);
   const shade = useRef<HTMLElement>(null), gloss = useRef<HTMLElement>(null), plain = useRef<HTMLElement>(null), flown = useRef<HTMLDivElement>(null);
-  /** 初めての合図を出すまでの待ち */
-  const nudge = useRef(0);
   const home = useRef<ResultGrip>(null), lever = useRef<Lever | null>(null), flight = useRef<Flight | null>(null);
   /** 画面を測り直して、紙を書き直す必要がある */
   const stale = useRef(true), latest = useRef({ opening, onSide });
@@ -105,13 +100,10 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
       addEventListener('keydown', () => now.end(), { signal, capture: true });
       signal.addEventListener('abort', () => now.end());
     };
-    const fromPaper = () => {
-      if (!lay() || calm() || !home.current!.m || !first('localStorage', NUDGED)) return;
-      nudge.current = window.setTimeout(() => handle.go(NUDGE.to, NUDGE.ms / NUDGE.to, () => { nudge.current = window.setTimeout(() => handle.go(0, NUDGE.ms / NUDGE.to), NUDGE.hold); }), NUDGE.wait);
-      for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => { clearTimeout(nudge.current); }, { signal, capture: true });
-    };
+    /** 待っている間も動いている間も、つまみ・切り替え・紙を横に拭く手で止まり、その人が選んだ側になる。縦に送るだけなら続ける */
+    const turn = () => { if (!lay()) return; const { look, line } = turnTime(); handle.go(1, line, undefined, look); };
     const open = () => {
-      const start = opening.by === 'paper' ? fromPaper : opening.by === 'fly' && !calm() ? () => takeOff(opening) : null;
+      const start = opening.by === 'paper' ? lay : calm() ? null : opening.by === 'turn' ? turn : opening.by === 'fly' ? () => takeOff(opening) : null;
       if (!start) return;
       if (paperKit(info)) { start(); return; }
       // 紙がまだなら、少しだけ待つ。間に合わなければ、画面から見せる
@@ -124,15 +116,14 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
     queueMicrotask(() => { if (!signal.aborted) open(); });
     // 先に読んで書いておくと、つまみに触れたときに待たない
     const idle = window.setTimeout(() => { readAhead([info]).then(() => { if (!signal.aborted && !flight.current && home.current!.fresh) write.current(); }); }, 1600);
-    return () => { stop.abort(); watch.disconnect(); clearTimeout(nudge.current); clearTimeout(idle); lever.current = flight.current = null; };
+    return () => { stop.abort(); watch.disconnect(); clearTimeout(idle); lever.current = flight.current = null; };
   }, [layer, info]);
 
   useImperativeHandle(grip, () => ({
     show(to, done) {
       flight.current?.end();
-      // 紙の用意を待っている間や、合図の前に選んだら、選んだ方のままにする
+      // 紙の用意を待っている間に選んだら、選んだ方のままにする
       delete duo.current!.dataset.wait;
-      clearTimeout(nudge.current);
       lever.current!.go(to === 'screen' ? 1 : 0, undefined, done);
     },
     turn: (done) => home.current!.turn(done),

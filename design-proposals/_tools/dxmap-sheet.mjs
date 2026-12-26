@@ -107,7 +107,7 @@ for (const mode of modes.filter((m) => SETS[m])) {
   console.log(`${mode}: ${sets.length} 組・だめ ${bad}・一番小さい字(pt) ${JSON.stringify(least)}・詰めた段 ${JSON.stringify(steps)}`);
 }
 if (modes.includes('small')) {
-  const sets = [...chunk(3), ...[1, 1, 2, 4, 6, 8].map((n) => pick(n)), ...all.filter((x) => /\.(board|ledger|stock|forecast)$/.test(x)).map((x) => [x])];
+  const sets = [...chunk(3), ...[2, 4, 6, 8].map((n) => pick(n)), ...all.map((x) => [x])];
   await Promise.all(Array.from({ length: 4 }, async (_, k) => {
     const page = await browser.newPage({ viewport: { width: k % 2 ? 360 : 390, height: 844 }, isMobile: true, hasTouch: true });
     for (const set of sets.filter((_, i) => i % 4 === k)) {
@@ -115,7 +115,10 @@ if (modes.includes('small')) {
     const bad = await page.evaluate(() => {
       const out = [], g = document.createRange(), walk = document.createTreeWalker(document.querySelector('.a4'), 4);
       if (document.documentElement.scrollWidth > innerWidth) out.push(`横に ${document.documentElement.scrollWidth - innerWidth}px はみ出す`);
-      while (walk.nextNode()) { const e = walk.currentNode.parentElement, t = walk.currentNode.data.trim(); if (!t || e.closest('.dxfig, svg') || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue; g.selectNodeContents(walk.currentNode); const px = parseFloat(getComputedStyle(e).fontSize), r = g.getBoundingClientRect(); if (px < 13.9) out.push(`小さい字 ${px.toFixed(1)}px「${t.slice(0, 10)}」`); if (r.right > innerWidth - 8) out.push(`右「${t.slice(0, 10)}」`); }
+      while (walk.nextNode()) { const e = walk.currentNode.parentElement, t = walk.currentNode.data.trim(); if (!t || e.closest('.dxfig, svg') || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue; g.selectNodeContents(walk.currentNode); const px = parseFloat(getComputedStyle(e).fontSize), r = g.getBoundingClientRect(); if (px < 13.9) out.push(`小さい字 ${px.toFixed(1)}px「${t.slice(0, 10)}」`); if (r.right > innerWidth - 8) out.push(`右「${t.slice(0, 10)}」`);
+        // 改行は語の切れ目だけ。欄の見出しは <wbr> の所だけ
+        const s = walk.currentNode.data, starts = new Set([...new Intl.Segmenter('ja', { granularity: 'word' }).segment(s)].map((x) => x.index)); let y = null;
+        for (let i = 0; i < s.length; i++) { g.setStart(walk.currentNode, i); g.setEnd(walk.currentNode, i + 1); const c = g.getClientRects()[0]; if (!c?.width) continue; if (y !== null && c.top > y + 4 && (!starts.has(i) || e.closest('th'))) out.push(`改行「${s.slice(Math.max(0, i - 6), i)}/${s.slice(i, i + 4)}」`); y = c.top; } }
       // 枠より広い図は、横に動かせて、その案内が付いていること
       for (const f of document.querySelectorAll('.dxfig')) if (f.getClientRects().length && f.scrollWidth > f.clientWidth + 1 && (!f.hasAttribute('data-pan') || getComputedStyle(f).overflowX !== 'auto')) out.push(`図が見切れる: ${f.dataset.kind}`);
       return [...new Set(out)].slice(0, 6);

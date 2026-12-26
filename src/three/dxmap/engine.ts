@@ -820,7 +820,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     fog.near = mix(MOOD.fog[0][0], MOOD.fog[1][0], inside);
     fog.far = mix(MOOD.fog[0][1], MOOD.fog[1][1], inside);
     post.center.x = mix(mix(sky.left / W, MOOD.center[1], inside), MOOD.center[2], clamp(aside));
-    orrery.setSky(mix(MOOD.hills[0], MOOD.hills[1], inside), mix(1, 0.5, clamp(aside)));
+    orrery.setSky(mix(MOOD.hills[0], MOOD.hills[1], inside), mix(1, 0.28, clamp(aside)));
     const { key, fill, rim, lamp } = studio, lit = v('light');
     key.intensity = mix(760, 520, lit);
     fill.intensity = 2.8 * v('fill');
