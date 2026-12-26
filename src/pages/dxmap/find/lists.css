@@ -90,6 +90,9 @@
 .dxm-said[data-on] { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity .2s, transform .28s var(--ease); }
 .dxm-stage[data-open] > .dxm-said { left: auto; right: calc(var(--u) * 44); bottom: calc(var(--u) * 192); transform: translateY(16px); }
 .dxm-stage[data-open] > .dxm-said[data-on] { transform: none; }
+/* 業種の段は、下に流れの言葉・業務の名前・目盛りがあるので、題と探す欄の間の、いつも空いている所に出す */
+.dxm-stage[data-view='industry'] > .dxm-said { top: calc(var(--u) * 28); bottom: auto; transform: translate(-50%, calc(var(--u) * -12)); }
+.dxm-stage[data-view='industry'] > .dxm-said[data-on] { transform: translate(-50%, 0); }
 .dxm-said p { word-break: keep-all; }
 .dxm-said .dxm-link { height: var(--b); color: #12305c; font: 600 var(--t15)/1 var(--jp); }
 .dxm-stage .dxm-said .dxm-link:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #12305c; }
