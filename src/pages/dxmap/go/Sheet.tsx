@@ -68,14 +68,18 @@ const Many = ({ items }: { items: Item[] }) => (
   </>
 );
 
-/** 選んだ画面の業種ごとの話。業種の無い画面（どの業種でも）だけのときは、どちらも空 */
+/** どの業種でも同じ画面か。業種の中から選んでも、番地に業種の名前が付くだけで中身は同じ（建設の作り込んだ画面は別） */
+const shared = ({ job, info }: Item) => (job.kind === 'core' || job.kind === 'common') && 'mock' in info.body;
+/** 選んだ画面の業種ごとの話。どの業種でも同じ画面には、業種の問いを出さず、測り方もその業務の物だけにする */
 function talkOf(items: readonly Item[]) {
-  const n = items.length, own = [...new Map(items.flatMap((i) => (i.overview ? [[i.index, i.overview] as const] : [])))], picked = new Set(items.map((i) => `${i.index}/${i.job.name}`));
+  const n = items.length, of = (list: readonly Item[]) => [...new Map(list.flatMap((i) => (i.overview ? [[i.index, i.overview] as const] : [])))], own = of(items.filter((i) => !shared(i))), picked = new Set(items.map((i) => `${i.index}/${i.job.name}`));
   return {
-    many: own.length > 1,
+    /** 問いがどの業種の物かを添えるか */
+    named: own.length > 1 || items.some((i) => i.index !== own[0]?.[0] || shared(i)),
     asks: own.slice(0, n > 5 ? 2 : 3).map(([index, { ask }]) => ({ name: INDUSTRIES[index].name, text: ask.text })),
     // 選んだ業務のものを先に、同じ業種のほかのものを後に
-    measure: own.flatMap(([index, { measure }]) => measure.map((m) => ({ ...m, key: `${index}/${m.name}`, hit: picked.has(`${index}/${m.job}`) }))).sort((a, b) => Number(b.hit) - Number(a.hit)).slice(0, n > 6 ? 2 : n > 2 ? 3 : 4),
+    measure: of(items).flatMap(([index, { measure }]) => measure.map((m) => ({ ...m, key: `${index}/${m.name}`, hit: picked.has(`${index}/${m.job}`) })).filter((m) => m.hit || own.some(([i]) => i === index)))
+      .sort((a, b) => Number(b.hit) - Number(a.hit)).slice(0, n > 6 ? 2 : n > 2 ? 3 : 4),
   };
 }
 const Lines = ({ n }: { n: number }) => <div className="a4__lines">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>;
@@ -98,17 +102,17 @@ function narrow(paper: HTMLElement) {
   }
 }
 function Paper({ items }: { items: Item[] }) {
-  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, many, measure } = talkOf(items);
+  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, named, measure } = talkOf(items);
   // 字の幅で組み方が決まるので、書体を読み終えてから組む
   useEffect(() => { let left = false; void box.current!.offsetHeight; void document.fonts.ready.then(() => { if (!left) setReady(true); }); return () => { left = true; }; }, []);
   useLayoutEffect(() => {
     if (!ready) return;
-    const paper = box.current!, own = paper.querySelector<HTMLElement>('.a4__own')!, room = paper.querySelector<HTMLElement>('.a4__lines')!;
+    const paper = box.current!, own = paper.querySelector<HTMLElement>('.a4__own')!, room = paper.querySelector<HTMLElement>('.a4__lines')!.getBoundingClientRect().height / MM;
     // 狭い画面で見るときは、1 列に流すので詰めない
     if (matchMedia('screen and (max-width: 859px)').matches) { setLines(LINE.least); return; }
     narrow(paper);
-    const fits = own.scrollHeight <= own.clientHeight + 1 && room.clientHeight >= LINE.gap * LINE.least * MM - 1 && paper.scrollHeight <= paper.clientHeight + 1;
-    if (!fits && step < FITS.length - 1) setStep(step + 1); else setLines(Math.max(LINE.least, Math.min(LINE.most, Math.floor(room.clientHeight / (LINE.gap * MM)))));
+    const fits = own.scrollHeight <= own.clientHeight + 1 && room >= LINE.gap * LINE.least && paper.scrollHeight <= paper.clientHeight + 1;
+    if (!fits && step < FITS.length - 1) setStep(step + 1); else setLines(Math.max(LINE.least, Math.min(LINE.most, Math.floor(room / LINE.gap))));
   }, [ready, step]);
   return (
     <section className="a4" ref={box} data-n={n} data-tight={fit.tight || undefined} data-done={lines ? '' : undefined} style={{ ['--z' as string]: fit.z }}>
@@ -121,7 +125,7 @@ function Paper({ items }: { items: Item[] }) {
       {asks.length ? (
         <section className="a4__own" data-asks={asks.length}>
           <h2>打合せで聞くこと</h2>
-          <div>{asks.map((a) => <div key={a.name}><p>{a.text.map((t, i) => <Fragment key={i}>{t}<wbr /></Fragment>)}</p>{many && <small>{a.name}</small>}<Lines n={lines} /></div>)}</div>
+          <div>{asks.map((a) => <div key={a.name}><p>{a.text.map((t, i) => <Fragment key={i}>{t}<wbr /></Fragment>)}</p>{named && <small>{a.name}</small>}<Lines n={lines} /></div>)}</div>
         </section>
       ) : (
         <section className="a4__own">
