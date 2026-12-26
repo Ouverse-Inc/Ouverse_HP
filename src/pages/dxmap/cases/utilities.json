@@ -1,0 +1,425 @@
+{
+ "id": "utilities",
+ "flow": [
+  {
+   "name": "開栓・契約",
+   "sub": "引越しの受付、開栓の立ち会い"
+  },
+  {
+   "name": "検針",
+   "sub": "メーターの読み取りと使用量"
+  },
+  {
+   "name": "配送・巡回",
+   "sub": "容器の交換、施設の見回り"
+  },
+  {
+   "name": "保安点検",
+   "sub": "設備の点検と記録、期限の管理"
+  },
+  {
+   "name": "緊急・修理",
+   "sub": "漏れ・停電・断水の受付と出動"
+  }
+ ],
+ "core": {
+  "name": "仕入と販売量",
+  "sub": "使用量の見通しと仕入れの値段"
+ },
+ "screens": [
+  {
+   "id": "utilities-1",
+   "job": "配送・巡回",
+   "title": "今日の配送順",
+   "kind": "map",
+   "trouble": [
+    "どの家の",
+    "ガスが先に",
+    "なくなるかは",
+    "ベテランの",
+    "勘が頼りで、",
+    "代わりがきかない"
+   ],
+   "change": [
+    "なくなる日の",
+    "近い家から",
+    "回る順に並び、",
+    "代わりの人でも",
+    "出られる"
+   ],
+   "users": "配送員・配車担当",
+   "touch": "急ぎの家を先に回す",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "充填所",
+      "x": 10,
+      "y": 82,
+      "state": "done",
+      "note": "7:50 積み込み"
+     },
+     {
+      "name": "A様宅",
+      "x": 25,
+      "y": 56,
+      "state": "done",
+      "note": "50kg×2 交換済"
+     },
+     {
+      "name": "B荘",
+      "x": 44,
+      "y": 72,
+      "state": "now",
+      "note": "50kg×4・残り1日"
+     },
+     {
+      "name": "C食堂",
+      "x": 56,
+      "y": 42,
+      "state": "plan",
+      "note": "50kg×4・残り2日"
+     },
+     {
+      "name": "D様宅",
+      "x": 78,
+      "y": 64,
+      "state": "warn",
+      "note": "今日切れそう"
+     },
+     {
+      "name": "E団地",
+      "x": 86,
+      "y": 24,
+      "state": "plan",
+      "note": "50kg×8・残り4日"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "経験頼りのLPガス配送を誰でもできる業務に（土佐ガス株式会社 導入事例）",
+     "publisher": "ソフトバンク",
+     "url": "https://www.softbank.jp/biz/customer-success-stories/202507/tosagas/"
+    },
+    {
+     "title": "パナ、LPガス配送効率化システムを福井で実証",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/947491"
+    },
+    {
+     "title": "ニイミ産業、産業用エネルギーの現場DXで「日本DX大賞2026」特別賞を受賞",
+     "publisher": "ニイミ産業（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000006.000081569.html"
+    },
+    {
+     "title": "「TOHOKU DX大賞2025」特別賞の受賞について",
+     "publisher": "青森県",
+     "url": "https://www.pref.aomori.lg.jp/release/files/2025/79409.pdf"
+    }
+   ]
+  },
+  {
+   "id": "utilities-2",
+   "job": "検針",
+   "title": "水もれ疑いの家",
+   "kind": "sensor",
+   "trouble": [
+    "水もれが",
+    "分かるのは",
+    "次の検針で、",
+    "もう高い請求に",
+    "なっている"
+   ],
+   "change": [
+    "夜中も水が",
+    "止まらない家が",
+    "翌朝に分かり、",
+    "その日のうちに",
+    "知らせられる"
+   ],
+   "users": "検針担当・料金担当",
+   "touch": "水もれを知らせる",
+   "mock": {
+    "gauges": [
+     {
+      "name": "夜中の流れ",
+      "value": 42,
+      "unit": "L/時",
+      "low": 0,
+      "high": 10
+     },
+     {
+      "name": "昨日の使用量",
+      "value": 1540,
+      "unit": "L",
+      "low": 300,
+      "high": 800
+     },
+     {
+      "name": "メーターの電池",
+      "value": 86,
+      "unit": "%",
+      "low": 20,
+      "high": 100
+     }
+    ],
+    "trend": [
+     44,
+     42,
+     42,
+     58,
+     96,
+     70,
+     52,
+     48,
+     60,
+     104,
+     92,
+     62
+    ],
+    "alert": "夜中も毎時42L 流れ続けています"
+   },
+   "sources": [
+    {
+     "title": "IoT活用推進モデル事業（輪島市上下水道局）",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/mizukokudo/watersupply/content/001750627.pdf"
+    },
+    {
+     "title": "【自治体DX事例】津久見市が挑むスマートメーター活用による水道DX",
+     "publisher": "ソフトバンク",
+     "url": "https://www.softbank.jp/business/content/blog/202604/tsukumi"
+    },
+    {
+     "title": "上下水道DX推進事業（宮城県名取市水道事業所）",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/mizukokudo/watersupply/content/01_R7natori.pdf"
+    },
+    {
+     "title": "上水道DX推進事業（長野県白馬村上下水道課）",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/mizukokudo/watersupply/content/11_R7hakuba.pdf"
+    }
+   ]
+  },
+  {
+   "id": "utilities-3",
+   "job": "保安点検",
+   "title": "受変電設備の月次点検",
+   "kind": "inspect",
+   "trouble": [
+    "点検の数字を",
+    "紙に書き、",
+    "事務所に",
+    "戻ってから",
+    "報告書に",
+    "打ち直している"
+   ],
+   "change": [
+    "現場で入れた",
+    "数字がそのまま",
+    "報告書になり、",
+    "帰ってからの",
+    "打ち直しが",
+    "要らない"
+   ],
+   "users": "点検員・電気主任技術者",
+   "touch": "報告書を送る",
+   "mock": {
+    "target": "B工場 キュービクル",
+    "items": [
+     {
+      "name": "受電の電圧",
+      "value": "6.6kV",
+      "result": "良"
+     },
+     {
+      "name": "動力の電圧",
+      "value": "208V",
+      "result": "良"
+     },
+     {
+      "name": "変圧器の温度",
+      "value": "58℃",
+      "result": "良"
+     },
+     {
+      "name": "漏れ電流",
+      "value": "先月21→48mA",
+      "result": "注意"
+     },
+     {
+      "name": "変圧器の油漏れ",
+      "value": "なし",
+      "result": "良"
+     },
+     {
+      "name": "小動物が入るすき間",
+      "value": "扉の下 2cm",
+      "result": "不良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "東京タワー相当の紙を“完全撤廃” 点検業務をkintone化した“現場ファースト”な改善術",
+     "publisher": "ASCII",
+     "url": "https://weekly.ascii.jp/elem/000/004/421/4421872/2/"
+    },
+    {
+     "title": "【ペーパーレス化】電気保安管理のDXを促進｜iPad活用で管理者と現場を両面支援",
+     "publisher": "佐賀県産業スマート化センター（記事の提供: アイセル）",
+     "url": "https://www.saga-smart.jp/column/dxipad/"
+    },
+    {
+     "title": "デジタル化！",
+     "publisher": "スターメンテナンスサポート",
+     "url": "https://www.ecopu.net/6518/"
+    },
+    {
+     "title": "タブレット端末導入で約5.0人分の業務コストを削減",
+     "publisher": "Magic Software",
+     "url": "https://www.magicsoftware.com/ja/success-story/meiji-sangyo/"
+    }
+   ]
+  },
+  {
+   "id": "utilities-4",
+   "job": "緊急・修理",
+   "title": "夜の通報から復旧まで",
+   "kind": "timeline",
+   "trouble": [
+    "夜の通報を",
+    "受けた人が、",
+    "出られる人を",
+    "1人ずつ電話で",
+    "探している"
+   ],
+   "change": [
+    "内容と地図が",
+    "当番の全員に",
+    "一度に届き、",
+    "出られる人が",
+    "すぐ返事できる"
+   ],
+   "users": "受付・当番の保安員",
+   "touch": "当番に一斉に送る",
+   "mock": {
+    "subject": "ガス臭い・C様宅",
+    "events": [
+     {
+      "date": "21:14",
+      "title": "台所がガス臭いと電話",
+      "detail": "換気扇に触らず窓を開け、元栓を閉めるよう案内"
+     },
+     {
+      "date": "21:16",
+      "title": "当番4人に一斉送信",
+      "detail": "住所の地図と容器の置き場所を添付"
+     },
+     {
+      "date": "21:17",
+      "title": "佐藤が出ると返事",
+      "detail": "いちばん近い。到着まで14分"
+     },
+     {
+      "date": "21:31",
+      "title": "到着、容器の弁を閉める",
+      "detail": "検知器が台所の床近くで反応"
+     },
+     {
+      "date": "21:52",
+      "title": "漏れの場所を特定",
+      "detail": "ゴム管のひび。写真を2枚残す"
+     },
+     {
+      "date": "22:10",
+      "title": "交換して復旧",
+      "detail": "漏れ検査で異常なし。点火を確認"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "【導入事例】大垣ガス株式会社",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/cases/ogakigas/"
+    },
+    {
+     "title": "上下水道DX事例 上下水道職員の困りごとを解決する一体型クラウドシステムの構築",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/mizukokudo/sewerage/content/001890103.pdf"
+    }
+   ]
+  },
+  {
+   "id": "utilities-5",
+   "job": "仕入と販売量",
+   "title": "今日の使用量と予測",
+   "kind": "forecast",
+   "trouble": [
+    "買う電気の量を",
+    "担当者の経験で",
+    "決めていて、",
+    "外れるほど",
+    "高くつく"
+   ],
+   "change": [
+    "天気と過去の",
+    "使用量から、",
+    "30分ごとの",
+    "使う量と値段の",
+    "見込みが出る"
+   ],
+   "users": "需給担当・経営者",
+   "touch": "買う量を直す",
+   "mock": {
+    "unit": "kWh",
+    "labels": [
+     "0時",
+     "3時",
+     "6時",
+     "9時",
+     "12時",
+     "15時",
+     "18時",
+     "21時"
+    ],
+    "actual": [
+     602,
+     575,
+     748,
+     1495,
+     1650,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     610,
+     570,
+     720,
+     1480,
+     1560,
+     1640,
+     1150,
+     820
+    ],
+    "note": "15時は34℃の予報。90kWh 買い足す案"
+   },
+   "sources": [
+    {
+     "title": "AI活用で市場単価を予測（ICT・IoT・AI等活用事例集）",
+     "publisher": "関西経済連合会",
+     "url": "https://www.kankeiren.or.jp/iot/pdf/iot30.pdf"
+    },
+    {
+     "title": "岐阜電力、12月1日より三菱電機グループの新電力向けサービスを利用し需給管理業務を内製化する事を発表",
+     "publisher": "岐阜電力（ドリームニュース）",
+     "url": "https://www.dreamnews.jp/press/0000185759"
+    }
+   ]
+  }
+ ]
+}

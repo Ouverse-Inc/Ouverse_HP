@@ -1,0 +1,454 @@
+{
+ "id": "mining",
+ "flow": [
+  {
+   "name": "採掘計画",
+   "sub": "切羽の測量、残壁の見回り"
+  },
+  {
+   "name": "採取・運搬",
+   "sub": "発破、積込、重ダンプ運搬"
+  },
+  {
+   "name": "破砕・選別",
+   "sub": "プラントの運転と点検"
+  },
+  {
+   "name": "在庫・品質",
+   "sub": "製品の山の量と粒度"
+  },
+  {
+   "name": "受注・出荷",
+   "sub": "配車、計量、伝票"
+  }
+ ],
+ "core": {
+  "name": "採算管理",
+  "sub": "取引先と製品ごとの単価と原価"
+ },
+ "screens": [
+  {
+   "id": "mining-1",
+   "job": "採掘計画",
+   "title": "残壁の見回り経路",
+   "kind": "map",
+   "trouble": [
+    "残壁の見回りは",
+    "足場が悪く、",
+    "雨のあとほど",
+    "人が",
+    "近づけない"
+   ],
+   "change": [
+    "離れた所から",
+    "ドローンを",
+    "決めた順に飛ばし、",
+    "段ごとの写真が",
+    "残る"
+   ],
+   "users": "工場長・採石業務管理者",
+   "touch": "もう一度飛ばす",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "操作室前",
+      "x": 10,
+      "y": 82,
+      "state": "done",
+      "note": "8:10 離陸"
+     },
+     {
+      "name": "残壁・上段",
+      "x": 18,
+      "y": 46,
+      "state": "done",
+      "note": "変わりなし"
+     },
+     {
+      "name": "残壁・中段",
+      "x": 38,
+      "y": 18,
+      "state": "warn",
+      "note": "浮石あり"
+     },
+     {
+      "name": "残壁・下段",
+      "x": 64,
+      "y": 24,
+      "state": "done",
+      "note": "変わりなし"
+     },
+     {
+      "name": "切羽",
+      "x": 86,
+      "y": 44,
+      "state": "now",
+      "note": "撮影中"
+     },
+     {
+      "name": "沈砂池",
+      "x": 70,
+      "y": 74,
+      "state": "plan",
+      "note": "水位と濁り"
+     },
+     {
+      "name": "排水路",
+      "x": 42,
+      "y": 66,
+      "state": "plan",
+      "note": "土砂の詰まり"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "砕石場における作業環境改善及び環境配慮型製品の取り組みについて",
+     "publisher": "福原産業株式会社",
+     "url": "http://fukuhara-gg.jp/pdf/saiseki2025.pdf"
+    },
+    {
+     "title": "【類型11 KDDIスマートドローン株式会社】技術実証 最終報告サマリー",
+     "publisher": "デジタル庁（デジタル臨時行政調査会事務局）",
+     "url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/5f4629f9-be6b-4377-bc04-311009ee5897/bd8ae06a/20240329_policies_committeetechnology-verificationtype11_1_summary_02.pdf"
+    }
+   ]
+  },
+  {
+   "id": "mining-2",
+   "job": "破砕・選別",
+   "title": "プラントの運転状況",
+   "kind": "sensor",
+   "trouble": [
+    "プラントの",
+    "詰まりや過負荷に",
+    "気づけるのは",
+    "操作室にいる",
+    "人だけ"
+   ],
+   "change": [
+    "操作室を",
+    "離れていても、",
+    "電流や油温の",
+    "異変が",
+    "タブレットに",
+    "出る"
+   ],
+   "users": "プラント係・工場長",
+   "touch": "投入を絞る",
+   "mock": {
+    "gauges": [
+     {
+      "name": "コーンの電流",
+      "value": 252,
+      "unit": "A",
+      "low": 140,
+      "high": 260
+     },
+     {
+      "name": "コーンの油温",
+      "value": 47,
+      "unit": "℃",
+      "low": 20,
+      "high": 55
+     },
+     {
+      "name": "原石の投入量",
+      "value": 188,
+      "unit": "t/h",
+      "low": 120,
+      "high": 230
+     },
+     {
+      "name": "製品ビンの残り",
+      "value": 62,
+      "unit": "%",
+      "low": 10,
+      "high": 90
+     }
+    ],
+    "trend": [
+     205,
+     208,
+     206,
+     211,
+     214,
+     213,
+     220,
+     227,
+     233,
+     240,
+     247,
+     252
+    ],
+    "alert": "コーンの電流が上限に近い。投入を絞る"
+   },
+   "sources": [
+    {
+     "title": "砕石場における作業環境改善及び環境配慮型製品の取り組みについて",
+     "publisher": "福原産業株式会社",
+     "url": "http://fukuhara-gg.jp/pdf/saiseki2025.pdf"
+    },
+    {
+     "title": "砕石部門",
+     "publisher": "熊本礦業株式会社",
+     "url": "https://www.kumakoh.jp/crushed_stone/"
+    },
+    {
+     "title": "産業機械 2017年2月号 特集・鉱山機械「IoT活用事例」",
+     "publisher": "一般社団法人日本産業機械工業会（執筆は中山鉄工所）",
+     "url": "https://www.jsim.or.jp/pdf/publication/journal/a-1-55-01-00-00-p25.pdf"
+    }
+   ]
+  },
+  {
+   "id": "mining-3",
+   "job": "在庫・品質",
+   "title": "製品の山の残り",
+   "kind": "stock",
+   "trouble": [
+    "山の量を",
+    "巻尺と目見当で",
+    "はかるので、",
+    "人によって",
+    "数が変わる"
+   ],
+   "change": [
+    "ドローンで",
+    "山をはかり、",
+    "製品ごとの残りが",
+    "その日のうちに",
+    "出る"
+   ],
+   "users": "工場長・出荷係",
+   "touch": "生産を切り替える",
+   "mock": {
+    "rows": [
+     {
+      "name": "C-40（下層路盤）",
+      "now": 7850,
+      "min": 1600,
+      "unit": "t",
+      "out": "あと49日"
+     },
+     {
+      "name": "M-30（上層路盤）",
+      "now": 2580,
+      "min": 600,
+      "unit": "t",
+      "out": "あと43日"
+     },
+     {
+      "name": "単粒度 5号",
+      "now": 1840,
+      "min": 500,
+      "unit": "t",
+      "out": "あと36日"
+     },
+     {
+      "name": "単粒度 6号",
+      "now": 640,
+      "min": 900,
+      "unit": "t",
+      "out": "あと7日"
+     },
+     {
+      "name": "単粒度 7号",
+      "now": 1450,
+      "min": 600,
+      "unit": "t",
+      "out": "あと24日"
+     },
+     {
+      "name": "砕砂",
+      "now": 2910,
+      "min": 1200,
+      "unit": "t",
+      "out": "あと24日"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "在庫の棚卸し管理の工数を48時間から、わずか6時間に大幅削減！",
+     "publisher": "GEOINT JOURNAL（株式会社スカイマティクス）",
+     "url": "https://geoint-journal.com/usecase-nishimurasaisekisyo.html"
+    },
+    {
+     "title": "採石業に「生産管理」の概念を！「くみき」のドローン測量機能で棚卸管理のリードタイムを95%減！",
+     "publisher": "GEOINT JOURNAL（株式会社スカイマティクス）",
+     "url": "https://geoint-journal.com/usecase-dosekikaihatu.html"
+    },
+    {
+     "title": "導入事例｜くみき（KUMIKI）",
+     "publisher": "株式会社スカイマティクス",
+     "url": "https://kumiki.com/usecase2/"
+    },
+    {
+     "title": "【導入事例】砕石工場の在庫状況リアルタイム確認を実現！無線映像伝送システム・屋外Wi-Fiエリア構築で業務効率化",
+     "publisher": "ハイテクインター株式会社",
+     "url": "https://hytec.co.jp/solution/video/video15/23541.html"
+    }
+   ]
+  },
+  {
+   "id": "mining-4",
+   "job": "受注・出荷",
+   "title": "計量伝票の発行",
+   "kind": "sheet",
+   "trouble": [
+    "計量台で",
+    "品名と現場を",
+    "手で打ち、",
+    "本社でも",
+    "同じ伝票を",
+    "入れ直す"
+   ],
+   "change": [
+    "はかりに乗ると",
+    "車番から",
+    "伝票ができ、",
+    "本社にも",
+    "同時に届く"
+   ],
+   "users": "計量係・事務員",
+   "touch": "伝票を出す",
+   "mock": {
+    "doc": "計量伝票",
+    "fields": [
+     {
+      "label": "車番",
+      "value": "27-41（10t車）"
+     },
+     {
+      "label": "納入先",
+      "value": "A建設・第2工区"
+     },
+     {
+      "label": "品名",
+      "value": "C-40（下層路盤）"
+     },
+     {
+      "label": "総重量",
+      "value": "19,640kg"
+     },
+     {
+      "label": "空車重量",
+      "value": "9,960kg"
+     },
+     {
+      "label": "正味重量",
+      "value": "9,680kg"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "高槻砕石株式会社 様｜計量販売管理システム「Kiwami」",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/10.html"
+    },
+    {
+     "title": "赤井工業株式会社 様｜計量販売管理システム「Kiwami」",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/02.html"
+    },
+    {
+     "title": "私たちについて",
+     "publisher": "山本グループ",
+     "url": "https://www.yamamoto-gp.com/aboutus"
+    }
+   ]
+  },
+  {
+   "id": "mining-5",
+   "job": "採算管理",
+   "title": "取引先別の採算表",
+   "kind": "ledger",
+   "trouble": [
+    "取引先と",
+    "現場と製品で",
+    "違う単価を、",
+    "伝票1枚ずつ",
+    "手で",
+    "当てはめている"
+   ],
+   "change": [
+    "はかりの数に",
+    "現場ごとの単価が",
+    "自動で付き、",
+    "採算の悪い品が",
+    "見つかる"
+   ],
+   "users": "社長・工場長",
+   "touch": "単価を見直す",
+   "mock": {
+    "cols": [
+     "取引先・現場",
+     "製品",
+     "今月の出荷",
+     "単価 / 原価",
+     "採算"
+    ],
+    "rows": [
+     [
+      "A建設・第2工区",
+      "C-40",
+      "1,240t",
+      "1,450 / 1,160円",
+      "黒字"
+     ],
+     [
+      "B道路・舗装",
+      "M-30",
+      "860t",
+      "1,600 / 1,270円",
+      "黒字"
+     ],
+     [
+      "C生コン",
+      "砕石 2005",
+      "1,100t",
+      "1,750 / 1,430円",
+      "黒字"
+     ],
+     [
+      "C生コン",
+      "砕砂",
+      "1,980t",
+      "1,550 / 1,620円",
+      "赤字"
+     ],
+     [
+      "D組・造成",
+      "C-40",
+      "640t",
+      "1,190 / 1,160円",
+      "薄利"
+     ],
+     [
+      "E合材",
+      "単粒度 7号",
+      "920t",
+      "1,950 / 1,520円",
+      "黒字"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "赤井工業株式会社 様｜計量販売管理システム「Kiwami」",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/02.html"
+    },
+    {
+     "title": "高槻砕石株式会社 様｜計量販売管理システム「Kiwami」",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/10.html"
+    }
+   ]
+  }
+ ]
+}

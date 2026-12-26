@@ -1,0 +1,477 @@
+{
+ "id": "it",
+ "flow": [
+  {
+   "name": "見積・提案",
+   "sub": "引き合い、工数の見積、提案書"
+  },
+  {
+   "name": "要員計画",
+   "sub": "技術者の割り当て、協力会社"
+  },
+  {
+   "name": "要件・設計",
+   "sub": "仕様の確定、仕様変更の見積"
+  },
+  {
+   "name": "開発・テスト",
+   "sub": "実装、試験、納品と検収"
+  },
+  {
+   "name": "保守・運用",
+   "sub": "問い合わせ、障害、監視"
+  }
+ ],
+ "core": {
+  "name": "案件の採算",
+  "sub": "工数と外注費、案件ごとの粗利"
+ },
+ "screens": [
+  {
+   "id": "it-1",
+   "job": "要員計画",
+   "title": "2か月先の要員表",
+   "kind": "board",
+   "trouble": [
+    "誰がいつ",
+    "空くのかを",
+    "部長しか",
+    "知らず、",
+    "新しい案件への",
+    "返事が遅れる"
+   ],
+   "change": [
+    "案件への",
+    "割り当てと",
+    "空きが並び、",
+    "声をかける人を",
+    "その場で",
+    "決められる"
+   ],
+   "users": "部長・営業・PM",
+   "touch": "空いた人を当てる",
+   "mock": {
+    "unit": "週",
+    "cols": [
+     "11/2",
+     "11/9",
+     "11/16",
+     "11/23",
+     "11/30",
+     "12/7",
+     "12/14",
+     "12/21"
+    ],
+    "rows": [
+     {
+      "name": "佐藤（PM）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 7,
+        "label": "販売管理の改修",
+        "state": "now"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "倉庫管理",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田中（設計）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "販売管理 設計",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 3,
+        "label": "倉庫管理 設計",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 3,
+        "label": "空き 3週間",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "鈴木（開発）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "在庫管理 改修",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 3,
+        "label": "販売管理 製造",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "販売管理 試験",
+        "state": "plan"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "倉庫管理",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "高橋（保守）",
+      "bars": [
+       {
+        "from": 0,
+        "span": 5,
+        "label": "在庫管理 保守",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 3,
+        "label": "サーバー更新",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "協力会社2名",
+      "bars": [
+       {
+        "from": 2,
+        "span": 2,
+        "label": "販売管理 製造",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "販売管理 試験",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "働き方改革実践の手引き（情報サービス業編）令和2年度",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/kaikaku_R2_1.pdf"
+    },
+    {
+     "title": "ライチレッドマイン 導入事例集",
+     "publisher": "株式会社アジャイルウェア",
+     "url": "https://lychee-redmine.jp/wp-content/uploads/2023/09/LycheeRedmine_CaseStudy.pdf"
+    },
+    {
+     "title": "【SES業種向け】freee kintone 連携事例：脱・属人化と「リアルタイム採算管理」を実現する経営可視化術",
+     "publisher": "はてなベース株式会社",
+     "url": "https://hatenabase.jp/?p=13233"
+    }
+   ]
+  },
+  {
+   "id": "it-2",
+   "job": "要件・設計",
+   "title": "変更の追加見積",
+   "kind": "sheet",
+   "trouble": [
+    "打ち合わせで",
+    "仕様の変更を",
+    "受けてしまい、",
+    "追加の費用を",
+    "言い出せない"
+   ],
+   "change": [
+    "変更を入れると",
+    "増える工数と",
+    "金額が出て、",
+    "お客様に",
+    "決めてもらえる"
+   ],
+   "users": "PM・営業",
+   "touch": "お客様へ送る",
+   "mock": {
+    "doc": "追加のお見積書（税抜）",
+    "fields": [
+     {
+      "label": "案件",
+      "value": "販売管理システムの改修"
+     },
+     {
+      "label": "変更",
+      "value": "受注の画面に分納の入力を足す"
+     },
+     {
+      "label": "依頼日",
+      "value": "11月12日 定例の打ち合わせ"
+     },
+     {
+      "label": "増える工数",
+      "value": "9人日"
+     },
+     {
+      "label": "納品日",
+      "value": "12月18日 → 12月25日"
+     },
+     {
+      "label": "返事の期限",
+      "value": "11月19日"
+     }
+    ],
+    "lines": [
+     {
+      "name": "設計書の見直し",
+      "qty": 2,
+      "price": 45000,
+      "amount": 90000
+     },
+     {
+      "name": "画面と処理の追加",
+      "qty": 5,
+      "price": 45000,
+      "amount": 225000
+     },
+     {
+      "name": "テストのやり直し",
+      "qty": 2,
+      "price": 45000,
+      "amount": 90000
+     }
+    ],
+    "total": 405000
+   },
+   "sources": [
+    {
+     "title": "平成29年度事業報告書 ヒアリング調査の実施（情報通信業・情報サービス業編の働き方改革の事業）",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/2017/29report_05.pdf"
+    }
+   ]
+  },
+  {
+   "id": "it-3",
+   "job": "開発・テスト",
+   "title": "夜間テストの結果",
+   "kind": "inspect",
+   "trouble": [
+    "直した所とは",
+    "別の画面が",
+    "動かなくなり、",
+    "納品の直前に",
+    "手戻りになる"
+   ],
+   "change": [
+    "夜のうちに",
+    "全部の画面を",
+    "試し直し、",
+    "朝いちばんに",
+    "壊れた所が分かる"
+   ],
+   "users": "開発担当・品質担当",
+   "touch": "修正を割り当てる",
+   "mock": {
+    "target": "販売管理 夜間の自動テスト",
+    "items": [
+     {
+      "name": "ログインと権限",
+      "value": "42件 合格",
+      "result": "良"
+     },
+     {
+      "name": "受注の登録",
+      "value": "118件 合格",
+      "result": "良"
+     },
+     {
+      "name": "在庫の引き当て",
+      "value": "96件 合格",
+      "result": "良"
+     },
+     {
+      "name": "請求の締め処理",
+      "value": "64件中3件失敗",
+      "result": "不良"
+     },
+     {
+      "name": "帳票の印刷",
+      "value": "35件中1件ずれ",
+      "result": "注意"
+     },
+     {
+      "name": "会計への連携",
+      "value": "28件 合格",
+      "result": "良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "先進的な設計・検証技術の適用事例報告書 2015年度版",
+     "publisher": "情報処理推進機構（IPA）",
+     "url": "https://www.ipa.go.jp/archive/files/000049402.pdf"
+    },
+    {
+     "title": "自動テスト運用事例 2024/12/04 技術勉強会資料",
+     "publisher": "株式会社ベガシステム（ドクセル）",
+     "url": "https://www.docswell.com/s/vegasystems/K82R9X-2025-02-07-132127"
+    },
+    {
+     "title": "先進的な設計・検証技術の適用事例報告書 2015年度版",
+     "publisher": "情報処理推進機構（IPA）",
+     "url": "https://www.ipa.go.jp/archive/files/000049408.pdf"
+    }
+   ]
+  },
+  {
+   "id": "it-4",
+   "job": "保守・運用",
+   "title": "保守の問い合わせ",
+   "kind": "talk",
+   "trouble": [
+    "前の対応が",
+    "担当者の",
+    "メールにしか",
+    "なく、",
+    "返事に時間が",
+    "かかる"
+   ],
+   "change": [
+    "似た不具合と",
+    "直した記録が",
+    "すぐ出て、",
+    "担当が",
+    "休みでも",
+    "返事を書ける"
+   ],
+   "users": "保守担当・窓口",
+   "touch": "直して返信する",
+   "mock": {
+    "from": "卸売業のお客様",
+    "message": "先月の締めから、請求書の消費税が1円ずれる得意先があります。今月の請求を出す前に直せますか。",
+    "draft": "ご連絡ありがとうございます。10月の改修で端数処理の設定が戻った可能性があります。昨年6月にも同じ例がありました。調べた結果を本日17時までにお知らせします。",
+    "refs": [
+     "昨年6月の問い合わせ",
+     "端数処理の設定メモ",
+     "10月の改修記録"
+    ]
+   },
+   "sources": [
+    {
+     "title": "先進的な設計・検証技術の適用事例報告書 2016年度版",
+     "publisher": "情報処理推進機構（IPA）",
+     "url": "https://www.ipa.go.jp/archive/files/000057614.pdf"
+    },
+    {
+     "title": "Excelをやめて「当日の未処理がゼロ」に 保守の“問い合わせ管理”をどう変えた？：エイチ・シー・ネットワークスが運用を刷新",
+     "publisher": "＠IT（アイティメディア）",
+     "url": "https://atmarkit.itmedia.co.jp/ait/articles/2610/05/news016.html"
+    },
+    {
+     "title": "kintoneを活性化すべく伊勢の地場SIerが課した2つのルール",
+     "publisher": "週刊アスキー",
+     "url": "https://weekly.ascii.jp/elem/000/001/964/1964061/"
+    },
+    {
+     "title": "初動把握10分→3分、メール下書き採用率90%！自社CSで実証した「未対応が見える」問い合わせ管理",
+     "publisher": "JAPAN AI株式会社",
+     "url": "https://japan-ai.co.jp/case-study/25-03-25/"
+    }
+   ]
+  },
+  {
+   "id": "it-5",
+   "job": "案件の採算",
+   "title": "案件の工数見込み",
+   "kind": "forecast",
+   "trouble": [
+    "案件が赤字だと",
+    "分かるのは、",
+    "検収のあとに",
+    "原価を",
+    "集計したとき"
+   ],
+   "change": [
+    "日々の工数から",
+    "終わりの",
+    "見込みが出て、",
+    "超える前に",
+    "人や範囲を",
+    "相談できる"
+   ],
+   "users": "社長・PM",
+   "touch": "要員を見直す",
+   "mock": {
+    "unit": "人月",
+    "labels": [
+     "7月",
+     "8月",
+     "9月",
+     "10月",
+     "11月",
+     "12月"
+    ],
+    "actual": [
+     2.4,
+     5.6,
+     9.6,
+     14.1,
+     null,
+     null
+    ],
+    "forecast": [
+     null,
+     null,
+     null,
+     14.1,
+     18.4,
+     21.5
+    ],
+    "note": "予定18人月、このままだと21.5人月"
+   },
+   "sources": [
+    {
+     "title": "クラウドERP ZACの導入事例【株式会社エクス 様】",
+     "publisher": "ITトレンド",
+     "url": "https://it-trend.jp/erp/case/394"
+    },
+    {
+     "title": "平成29年度事業報告書 ヒアリング調査の実施（情報通信業・情報サービス業編の働き方改革の事業）",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/koyou_roudou/roudoukijun/shigoto/it/pdf/2017/29report_05.pdf"
+    },
+    {
+     "title": "工数管理を導入し、エンジニアが幸せに働き続けられる組織づくりを実現",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/cases/itathlete/"
+    },
+    {
+     "title": "どんぶり勘定の赤字案件から脱却！- アクティブリテックのfreee導入事例",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/lp/signature-cases/active-retech/"
+    },
+    {
+     "title": "【導入事例】システム導入会社の経営に加わり、粗利率を30%から50%へ。次は見積を超える案件を止める",
+     "publisher": "Aurant Technologies",
+     "url": "https://aurant-technologies.com/case-study/system-integrator-management-advisory/"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,491 @@
+{
+ "id": "hotel",
+ "flow": [
+  {
+   "name": "予約・問い合わせ",
+   "sub": "電話・メール・FAX、団体と体験"
+  },
+  {
+   "name": "食事・手配",
+   "sub": "食数、アレルギー、食材の発注"
+  },
+  {
+   "name": "受付・会計",
+   "sub": "チェックイン、館内の案内、精算"
+  },
+  {
+   "name": "風呂・設備",
+   "sub": "湯の温度、見回り、修理"
+  },
+  {
+   "name": "清掃・忘れ物",
+   "sub": "部屋の仕上げと点検、保管と返送"
+  }
+ ],
+ "core": {
+  "name": "料金と稼働",
+  "sub": "部屋の売れ行きと日ごとの値付け"
+ },
+ "screens": [
+  {
+   "id": "hotel-1",
+   "job": "予約・問い合わせ",
+   "title": "問い合わせの返事",
+   "kind": "talk",
+   "trouble": [
+    "外国語の",
+    "問い合わせが",
+    "たまり、",
+    "訳せる人の",
+    "出勤を",
+    "待っている"
+   ],
+   "change": [
+    "予約と館内の",
+    "決まりから",
+    "日本語の返事が",
+    "でき、",
+    "直せば",
+    "外国語で",
+    "送れる"
+   ],
+   "users": "予約係・フロント",
+   "touch": "英語にして送る",
+   "mock": {
+    "from": "海外のお客様",
+    "message": "Reaching the station at 6:30pm. Any shuttle? No pork please.",
+    "draft": "ご連絡ありがとうございます。駅からの送迎は18時40分発にお乗りください。夕食は19時30分から、豚肉の一品は牛に替えてご用意します。",
+    "refs": [
+     "10/12の予約 2名様",
+     "送迎の時刻表",
+     "豚肉を使わない献立"
+    ]
+   },
+   "sources": [
+    {
+     "title": "生成AIを活用したメール自動返信と施設管理 成果報告書 p.26・43",
+     "publisher": "観光庁 観光DX事業特設サイト",
+     "url": "https://kanko-dx.go.jp/wp-content/uploads/2026/03/kankodx_jirei_Hakone_2026.pdf"
+    },
+    {
+     "title": "AIコンシェルジュシステム導入による対応の効率化と、接客品質の向上",
+     "publisher": "観光庁 省力化投資補助事業事務局",
+     "url": "https://kanko-jinzai.go.jp/cases/2014/"
+    },
+    {
+     "title": "導入事例 城崎温泉 三木屋様",
+     "publisher": "tripla",
+     "url": "https://tripla.io/portfolio-item/mikiya/"
+    },
+    {
+     "title": "生成AIを活用した観光地の駐車場管理の効率化とインフォメーションセンター対応業務の改善 成果報告書 p.25・27",
+     "publisher": "観光庁 観光DX事業特設サイト",
+     "url": "https://kanko-dx.go.jp/wp-content/uploads/2025/10/kankodx_jirei_Kanmon_2026.pdf"
+    }
+   ]
+  },
+  {
+   "id": "hotel-2",
+   "job": "食事・手配",
+   "title": "調理場の食数表",
+   "kind": "sheet",
+   "trouble": [
+    "予約台帳から",
+    "食数を書き写し、",
+    "変更のたびに",
+    "内線で調理場へ",
+    "伝え直す"
+   ],
+   "change": [
+    "予約を直すと",
+    "食数表も直り、",
+    "アレルギーまで",
+    "調理場の画面に",
+    "出る"
+   ],
+   "users": "予約係・調理場・接客係",
+   "touch": "人数の変更を入れる",
+   "mock": {
+    "doc": "10月12日 食数表",
+    "fields": [
+     {
+      "label": "夕食 18:00",
+      "value": "7組 18名"
+     },
+     {
+      "label": "夕食 18:45",
+      "value": "5組 11名"
+     },
+     {
+      "label": "夕食 19:30",
+      "value": "3組 6名"
+     },
+     {
+      "label": "お子様膳",
+      "value": "3食（18:00の席）"
+     },
+     {
+      "label": "アレルギー",
+      "value": "203号室 えび・かに 1名"
+     },
+     {
+      "label": "翌日の朝食",
+      "value": "16組 37名（夕食なし2名）"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "宿泊業の生産性向上事例集2 p.41",
+     "publisher": "観光庁",
+     "url": "https://www.mlit.go.jp/kankocho/seisaku_seido/kihonkeikaku/jizoku_kankochi/kankosangyokakushin/saiseishien/content/001621212.pdf"
+    },
+    {
+     "title": "新しいホテル管理システムの導入で、部署間の連携がスムーズに",
+     "publisher": "観光庁 省力化投資補助事業事務局",
+     "url": "https://kanko-jinzai.go.jp/cases/1783/"
+    },
+    {
+     "title": "観光分野のDX推進に向けた優良事例集 p.25",
+     "publisher": "観光庁",
+     "url": "https://www.mlit.go.jp/kankocho/content/001999518.pdf"
+    }
+   ]
+  },
+  {
+   "id": "hotel-3",
+   "job": "風呂・設備",
+   "title": "湯温の見張り",
+   "kind": "sensor",
+   "trouble": [
+    "湯の温度は",
+    "日に何度も",
+    "測りに行き、",
+    "お客様の",
+    "入浴中は",
+    "測れない"
+   ],
+   "change": [
+    "離れていても",
+    "スマホで",
+    "湯の温度が分かり、",
+    "下がり始めに",
+    "知らせが来る"
+   ],
+   "users": "設備係・フロント",
+   "touch": "0.5度上げる",
+   "mock": {
+    "gauges": [
+     {
+      "name": "大浴場 内湯",
+      "value": 41.8,
+      "unit": "℃",
+      "low": 40,
+      "high": 43
+     },
+     {
+      "name": "露天 男湯",
+      "value": 40.1,
+      "unit": "℃",
+      "low": 40,
+      "high": 43
+     },
+     {
+      "name": "露天 女湯",
+      "value": 41.4,
+      "unit": "℃",
+      "low": 40,
+      "high": 43
+     },
+     {
+      "name": "源泉タンク",
+      "value": 74,
+      "unit": "%",
+      "low": 30,
+      "high": 100
+     }
+    ],
+    "trend": [
+     41.9,
+     41.9,
+     41.8,
+     41.8,
+     41.6,
+     41.3,
+     41,
+     40.7,
+     40.4,
+     40.1
+    ],
+    "alert": "露天 男湯 団体の入浴後に下がり続けています"
+   },
+   "sources": [
+    {
+     "title": "冷凍庫、乾燥機、温度管理システムの導入により、バックヤード業務における効率化が実現",
+     "publisher": "観光庁 省力化投資補助事業事務局",
+     "url": "https://kanko-jinzai.go.jp/cases/2154/"
+    },
+    {
+     "title": "生成AIを活用したメール自動返信と施設管理 成果報告書 p.41・44",
+     "publisher": "観光庁 観光DX事業特設サイト",
+     "url": "https://kanko-dx.go.jp/wp-content/uploads/2026/03/kankodx_jirei_Hakone_2026.pdf"
+    },
+    {
+     "title": "200年以上の歴史を誇る老舗温泉旅館が、ITツール活用により効率的で働きがいある職場づくりを推進",
+     "publisher": "カミナシ",
+     "url": "https://kaminashi.jp/case/furuyaryokan"
+    }
+   ]
+  },
+  {
+   "id": "hotel-4",
+   "job": "清掃・忘れ物",
+   "title": "部屋ごとの清掃の進み",
+   "kind": "board",
+   "trouble": [
+    "どの部屋に",
+    "入れるかを、",
+    "紙と内線で",
+    "清掃係へ",
+    "伝えていて、",
+    "朝が回らない"
+   ],
+   "change": [
+    "チェックアウト",
+    "した部屋から",
+    "清掃に入れ、",
+    "仕上がりが",
+    "フロントの",
+    "画面に出る"
+   ],
+   "users": "清掃係・フロント",
+   "touch": "清掃済みにする",
+   "mock": {
+    "unit": "時間",
+    "cols": [
+     "10:00",
+     "10:30",
+     "11:00",
+     "11:30",
+     "12:00",
+     "12:30",
+     "13:00",
+     "13:30"
+    ],
+    "rows": [
+     {
+      "name": "2階 中村",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "201 済み",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "203 済み",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "202 清掃中",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "205",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "3階 小川",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "302 済み",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 2,
+        "label": "305 清掃中",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 2,
+        "label": "301",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "4階 石井",
+      "bars": [
+       {
+        "from": 1,
+        "span": 2,
+        "label": "404 済み",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 2,
+        "label": "402 清掃中",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 3,
+        "label": "401 まだ在室",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "連泊 田村",
+      "bars": [
+       {
+        "from": 2,
+        "span": 2,
+        "label": "306 済み",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "408 清掃中",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 1,
+        "label": "207",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "仕上げ点検",
+      "bars": [
+       {
+        "from": 3,
+        "span": 1,
+        "label": "201・302",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "203・404",
+        "state": "now"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "残り全室",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "管理システムを従来の業務フローに合わせて設計。業務効率化を実現（取組事例 PDF）",
+     "publisher": "観光庁 省力化投資補助事業事務局",
+     "url": "https://kanko-jinzai.go.jp/wp-content/uploads/2026/03/260416_hotel-isobegarden.pdf"
+    },
+    {
+     "title": "インカムを使って業務連絡。「スタッフがフレキシブルに動けるようになりました」",
+     "publisher": "観光庁 省力化投資補助事業事務局",
+     "url": "https://kanko-jinzai.go.jp/cases/1670/"
+    }
+   ]
+  },
+  {
+   "id": "hotel-5",
+   "job": "料金と稼働",
+   "title": "週ごとの稼働見込み",
+   "kind": "forecast",
+   "trouble": [
+    "料金は",
+    "去年の紙を見て",
+    "決め、",
+    "空く週に",
+    "気づくのは直前"
+   ],
+   "change": [
+    "先の週の",
+    "埋まり方が分かり、",
+    "空く週の料金を",
+    "早めに直せる"
+   ],
+   "users": "支配人・予約係",
+   "touch": "12月の料金を直す",
+   "mock": {
+    "unit": "%",
+    "labels": [
+     "10/19",
+     "10/26",
+     "11/2",
+     "11/9",
+     "11/16",
+     "11/23",
+     "11/30",
+     "12/7",
+     "12/14",
+     "12/21"
+    ],
+    "actual": [
+     66,
+     71,
+     78,
+     83,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     64,
+     73,
+     76,
+     84,
+     82,
+     73,
+     54,
+     41,
+     46,
+     63
+    ],
+    "note": "客室稼働率 12/7の週は41%の見込み"
+   },
+   "sources": [
+    {
+     "title": "生産性向上のためのハンドブック p.69",
+     "publisher": "観光庁",
+     "url": "https://www.mlit.go.jp/kankocho/content/001884635.pdf"
+    },
+    {
+     "title": "宿泊施設を核とした観光地のDX推進に向けた実証事業 事業概要 p.5",
+     "publisher": "観光庁",
+     "url": "https://www.mlit.go.jp/kankocho/content/001999530.pdf"
+    },
+    {
+     "title": "宿泊業における休日数増加の取組事例集 p.30-33",
+     "publisher": "観光庁",
+     "url": "https://www.mlit.go.jp/kankocho/content/001621208.pdf"
+    }
+   ]
+  }
+ ]
+}

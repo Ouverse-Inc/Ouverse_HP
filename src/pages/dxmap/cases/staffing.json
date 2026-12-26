@@ -1,0 +1,485 @@
+{
+ "id": "staffing",
+ "flow": [
+  {
+   "name": "受注・求人",
+   "sub": "派遣先や発注元の依頼"
+  },
+  {
+   "name": "募集・面談",
+   "sub": "応募、面談、スタッフ登録"
+  },
+  {
+   "name": "人選・配置",
+   "sub": "誰をどこに就けるか"
+  },
+  {
+   "name": "契約・更新",
+   "sub": "契約書、更新、抵触日"
+  },
+  {
+   "name": "運営・フォロー",
+   "sub": "受電、現場の連絡、報告"
+  }
+ ],
+ "core": {
+  "name": "粗利管理",
+  "sub": "案件ごとのもうけ"
+ },
+ "screens": [
+  {
+   "id": "staffing-1",
+   "job": "募集・面談",
+   "title": "面談からの登録票",
+   "kind": "capture",
+   "trouble": [
+    "面談のメモを",
+    "登録票に",
+    "打ち直す",
+    "うちに、",
+    "次の面談が",
+    "始まる"
+   ],
+   "change": [
+    "話した中身が",
+    "登録票に入り、",
+    "聞きもらした",
+    "欄も",
+    "分かる"
+   ],
+   "users": "面談担当・受付事務",
+   "touch": "登録票に入れる",
+   "mock": {
+    "source": "音声",
+    "sourceText": "前は食品工場で検品3年。フォークの免許あり。平日の日勤で、時給1,400円くらい",
+    "fields": [
+     {
+      "label": "前の仕事",
+      "value": "食品工場の検品 3年"
+     },
+     {
+      "label": "資格",
+      "value": "フォークリフト"
+     },
+     {
+      "label": "希望の勤務",
+      "value": "平日の日勤"
+     },
+     {
+      "label": "希望時給",
+      "value": "1,400円くらい"
+     },
+     {
+      "label": "開始日",
+      "value": "まだ聞いていない"
+     }
+    ],
+    "review": "開始日"
+   },
+   "sources": [
+    {
+     "title": "HADO導入事例｜tl;dvとAIで面談後の入力を93%削減",
+     "publisher": "tl;dv",
+     "url": "https://tldv.io/ja/blog/hado-case-study/"
+    },
+    {
+     "title": "年間1,000万円のLINE配信コスト削減と問い合わせ対応の効率化を実現｜人材派遣会社のLステップ導入事例",
+     "publisher": "Lステップ",
+     "url": "https://linestep.jp/?p=69394"
+    }
+   ]
+  },
+  {
+   "id": "staffing-2",
+   "job": "人選・配置",
+   "title": "近くで働ける人",
+   "kind": "map",
+   "trouble": [
+    "依頼が来ると、",
+    "通える範囲の",
+    "合う人を",
+    "ベテランの",
+    "記憶で",
+    "探している"
+   ],
+   "change": [
+    "依頼先と",
+    "住まいが",
+    "地図に並び、",
+    "通える人から",
+    "声を",
+    "かけられる"
+   ],
+   "users": "営業・人選担当",
+   "touch": "この人に打診する",
+   "mock": {
+    "route": false,
+    "points": [
+     {
+      "name": "依頼 C倉庫",
+      "x": 52,
+      "y": 46,
+      "state": "now",
+      "note": "フォーク 平日日勤"
+     },
+     {
+      "name": "佐藤 フォーク",
+      "x": 34,
+      "y": 28,
+      "state": "plan",
+      "note": "車12分 空き"
+     },
+     {
+      "name": "渡辺 フォーク",
+      "x": 74,
+      "y": 30,
+      "state": "plan",
+      "note": "車18分 空き"
+     },
+     {
+      "name": "山口 フォーク",
+      "x": 56,
+      "y": 80,
+      "state": "plan",
+      "note": "バス25分 空き"
+     },
+     {
+      "name": "小林 フォーク",
+      "x": 22,
+      "y": 64,
+      "state": "warn",
+      "note": "夜勤だけ希望"
+     },
+     {
+      "name": "加藤 フォーク",
+      "x": 84,
+      "y": 64,
+      "state": "warn",
+      "note": "3月末まで就業中"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "株式会社プラス・ピボット 導入事例（地図マッチング活用で、営業工数50%減）",
+     "publisher": "マッチングッド",
+     "url": "https://www.matchingood.co.jp/case/pluspivot/"
+    },
+    {
+     "title": "【派遣】マッチングッド導入事例：日研トータルソーシング株式会社・メディカルケア事業部",
+     "publisher": "マッチングッド",
+     "url": "https://www.matchingood.co.jp/case/nikken-totalsourcing/"
+    },
+    {
+     "title": "ベテラン営業マンの「頭の中」を見える化に成功　パティシエ専門の転職エージェントがkintone導入で得たもの",
+     "publisher": "ログミーBusiness（現 Re|vent）",
+     "url": "https://revent.8card.net/columns/zo4lllu3rt"
+    },
+    {
+     "title": "株式会社ジョブコム 導入事例（旧システムからの移行で、データ二重管理を解決）",
+     "publisher": "マッチングッド",
+     "url": "https://www.matchingood.co.jp/case/jobcom/"
+    }
+   ]
+  },
+  {
+   "id": "staffing-3",
+   "job": "契約・更新",
+   "title": "契約の更新と抵触日",
+   "kind": "board",
+   "trouble": [
+    "3か月ごとの",
+    "更新のたびに、",
+    "契約書を届け、",
+    "サインを",
+    "もらいに",
+    "回っている"
+   ],
+   "change": [
+    "いつまでの",
+    "契約かが",
+    "人ごとに並び、",
+    "更新は",
+    "スマホで",
+    "結べる"
+   ],
+   "users": "営業・管理事務",
+   "touch": "更新を本人に聞く",
+   "mock": {
+    "unit": "月",
+    "cols": [
+     "10月",
+     "11月",
+     "12月",
+     "1月",
+     "2月",
+     "3月",
+     "4月",
+     "5月",
+     "6月",
+     "7月"
+    ],
+    "rows": [
+     {
+      "name": "鈴木 D工場",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "3か月契約",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 3,
+        "label": "契約中",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 3,
+        "label": "更新の予定",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田中 C倉庫",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "3か月契約",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 3,
+        "label": "契約中",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "抵触日4/1",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "伊藤 入力業務",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "3か月契約",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 3,
+        "label": "契約中",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 3,
+        "label": "本人に未確認",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "高橋 受電窓口",
+      "bars": [
+       {
+        "from": 2,
+        "span": 6,
+        "label": "6か月契約",
+        "state": "now"
+       },
+       {
+        "from": 8,
+        "span": 2,
+        "label": "更新の予定",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "佐藤 C倉庫",
+      "bars": [
+       {
+        "from": 5,
+        "span": 3,
+        "label": "3月から開始",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "社内にペーパーレスの意識が浸透。より生産性の高い職場環境を目指して",
+     "publisher": "SmartHR",
+     "url": "https://smarthr.jp/case/msgr/"
+    },
+    {
+     "title": "解約を経て再導入。労務未経験ながら入社手続きを効率化、再認識したメリット",
+     "publisher": "SmartHR",
+     "url": "https://smarthr.jp/case/workmate/"
+    },
+    {
+     "title": "人材派遣業でも進む契約の電子化。法改正に合わせてクラウドサイン Salesforce版を導入",
+     "publisher": "クラウドサイン",
+     "url": "https://www.cloudsign.jp/case/2022/04/13/spb-job/"
+    },
+    {
+     "title": "システム乱立、データ属人化などのあるある課題をkintoneで一掃したダイブ",
+     "publisher": "ASCII.jp",
+     "url": "https://ascii.jp/elem/000/004/072/4072160/"
+    }
+   ]
+  },
+  {
+   "id": "staffing-4",
+   "job": "運営・フォロー",
+   "title": "電話の答えの候補",
+   "kind": "talk",
+   "trouble": [
+    "答えを探す間",
+    "お客様を",
+    "待たせ、",
+    "通話の記録も",
+    "手で",
+    "打っている"
+   ],
+   "change": [
+    "よくある",
+    "問い合わせを",
+    "選ぶと、",
+    "答えと記録の",
+    "下書きが",
+    "出る"
+   ],
+   "users": "オペレーター・管理者",
+   "touch": "この答えで返す",
+   "mock": {
+    "from": "お客様（電話）",
+    "message": "先週買った加湿器の電源が入りません。保証書はあります。交換してもらえますか？",
+    "draft": "ご不便をおかけしております。給水タンクを一度外し、奥まではめ直していただけますか。それでも入らない場合は、このお電話で交換の手続きを承ります。",
+    "refs": [
+     "加湿器の手順書 3章",
+     "初期不良の交換の決まり",
+     "同じ問い合わせ 12件"
+    ]
+   },
+   "sources": [
+    {
+     "title": "月ごとの残業時間を1人平均7時間短縮　kintoneで“働いて笑う”環境を作り上げたハウコムのヘルプデスク担当",
+     "publisher": "ログミーBusiness（現 Re|vent）",
+     "url": "https://revent.8card.net/columns/8qwhejicx6"
+    },
+    {
+     "title": "株式会社Zation 導入事例 BIZTEL コールセンター",
+     "publisher": "BIZTEL",
+     "url": "https://biztel.jp/case/cs/15018/"
+    },
+    {
+     "title": "株式会社ジェイシーシー 導入事例",
+     "publisher": "コラボス",
+     "url": "https://collabos-service.jp/case/%e6%a0%aa%e5%bc%8f%e4%bc%9a%e7%a4%be%e3%82%b8%e3%82%a7%e3%82%a4%e3%82%b7%e3%83%bc%e3%82%b7%e3%83%bc/"
+    }
+   ]
+  },
+  {
+   "id": "staffing-5",
+   "job": "粗利管理",
+   "title": "案件ごとの料金と時給",
+   "kind": "ledger",
+   "trouble": [
+    "時給が上がっても",
+    "料金は",
+    "前のままで、",
+    "どの案件が",
+    "苦しいのか",
+    "つかめない"
+   ],
+   "change": [
+    "時給を",
+    "上げたときの",
+    "残りが",
+    "案件ごとに出て、",
+    "料金の相談を",
+    "始められる"
+   ],
+   "users": "経営者・営業責任者",
+   "touch": "料金の改定案を作る",
+   "mock": {
+    "cols": [
+     "案件",
+     "料金/時",
+     "時給",
+     "マージン率",
+     "状態"
+    ],
+    "stateCol": 4,
+    "rows": [
+     [
+      "E倉庫 夜勤 6名",
+      "2,300円",
+      "1,750円",
+      "23.9%",
+      "料金を相談"
+     ],
+     [
+      "F病院 受付 3名",
+      "1,900円",
+      "1,400円",
+      "26.3%",
+      "4月に改定"
+     ],
+     [
+      "D工場 検品 12名",
+      "2,050円",
+      "1,420円",
+      "30.7%",
+      "そのまま"
+     ],
+     [
+      "C倉庫 仕分け 8名",
+      "1,950円",
+      "1,350円",
+      "30.8%",
+      "そのまま"
+     ],
+     [
+      "受電窓口 10席",
+      "2,400円",
+      "1,600円",
+      "33.3%",
+      "そのまま"
+     ]
+    ]
+   },
+   "sources": [
+    {
+     "title": "「楽して働きたい野望」が取引先まで巻き込む　BPO企業がkintoneを使い倒して得たもの",
+     "publisher": "ASCII.jp",
+     "url": "https://ascii.jp/elem/000/004/267/4267178/"
+    },
+    {
+     "title": "株式会社ジョブコム 導入事例（旧システムからの移行で、データ二重管理を解決）",
+     "publisher": "マッチングッド",
+     "url": "https://www.matchingood.co.jp/case/jobcom/"
+    },
+    {
+     "title": "【派遣】マッチングッドの導入事例：プライマリー・アシスト株式会社",
+     "publisher": "マッチングッド",
+     "url": "https://www.matchingood.co.jp/case/primary-assist/"
+    }
+   ]
+  }
+ ]
+}

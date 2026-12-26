@@ -1,0 +1,512 @@
+{
+ "id": "food",
+ "flow": [
+  {
+   "name": "予約・受注",
+   "sub": "席と時間、弁当や給食の食数"
+  },
+  {
+   "name": "仕入・発注",
+   "sub": "食材の量、納品の確認"
+  },
+  {
+   "name": "仕込み・調理",
+   "sub": "仕込む数、料理の順番"
+  },
+  {
+   "name": "提供・会計",
+   "sub": "注文取り、配膳、配達、会計"
+  },
+  {
+   "name": "衛生・清掃",
+   "sub": "冷蔵庫の温度、閉店前の点検"
+  }
+ ],
+ "core": {
+  "name": "原価管理",
+  "sub": "食材費と人件費、日ごとの利益"
+ },
+ "screens": [
+  {
+   "id": "food-1",
+   "job": "予約・受注",
+   "title": "席の予約台帳",
+   "kind": "board",
+   "trouble": [
+    "電話の予約を",
+    "紙の台帳に",
+    "書き漏らし、",
+    "席が重なる"
+   ],
+   "change": [
+    "電話もネットも",
+    "同じ台帳に入り、",
+    "席の重なりに",
+    "その場で気づく"
+   ],
+   "users": "店長・ホール係",
+   "touch": "席を入れ替える",
+   "mock": {
+    "unit": "時間",
+    "cols": [
+     "17時",
+     "18時",
+     "19時",
+     "20時",
+     "21時",
+     "22時"
+    ],
+    "rows": [
+     {
+      "name": "カウンター奥",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "佐藤様 2名",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "山本様 2名",
+        "state": "now"
+       }
+      ]
+     },
+     {
+      "name": "テーブル 1",
+      "bars": [
+       {
+        "from": 1,
+        "span": 2,
+        "label": "田中様 4名",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "加藤様 3名",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "テーブル 2",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "高橋様 3名",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 2,
+        "label": "渡辺様 4名",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "個室",
+      "bars": [
+       {
+        "from": 1,
+        "span": 2,
+        "label": "鈴木様 6名",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 2,
+        "label": "伊藤様 人数待ち",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "座敷",
+      "bars": [
+       {
+        "from": 2,
+        "span": 3,
+        "label": "会社宴会 14名",
+        "state": "now"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "飲食店の未来を変える 自動化・省力化ガイドブック（取組事例 p.18）",
+     "publisher": "農林水産省（飲食業の行動計画をまとめた検討委員会の冊子）",
+     "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
+    },
+    {
+     "title": "予約管理ツールを取り入れて、予約の取りこぼしやバッティングを解消（ここからアプリ 導入事例）",
+     "publisher": "中小企業基盤整備機構（デジwith）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000trf.html"
+    },
+    {
+     "title": "予約管理システムで出勤前に当日の予約を確認、段取りを迅速に！（ここからアプリ 導入事例）",
+     "publisher": "中小企業基盤整備機構（デジwith）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002e8f.html"
+    },
+    {
+     "title": "身近な企業のDX推進事例（令和7年度成果報告書）実例06",
+     "publisher": "伊勢商工会議所 デジタル化推進委員会（伊勢市が掲載）",
+     "url": "https://www.city.ise.mie.jp/_res/projects/default_project/_page_/001/018/107/kaigisyosassi.pdf"
+    }
+   ]
+  },
+  {
+   "id": "food-2",
+   "job": "仕入・発注",
+   "title": "食材の発注表",
+   "kind": "stock",
+   "trouble": [
+    "閉店後に",
+    "冷蔵庫をのぞき、",
+    "発注の量を",
+    "勘で決めている"
+   ],
+   "change": [
+    "売れた数から、",
+    "切れそうな食材と",
+    "頼む量が",
+    "先に分かる"
+   ],
+   "users": "店長・料理長",
+   "touch": "明日の分を頼む",
+   "mock": {
+    "rows": [
+     {
+      "name": "キャベツ",
+      "now": 3,
+      "min": 8,
+      "unit": "玉",
+      "out": "今夜で切れる"
+     },
+     {
+      "name": "鶏もも肉",
+      "now": 6,
+      "min": 10,
+      "unit": "kg",
+      "out": "明日の昼まで"
+     },
+     {
+      "name": "生ビール 20L",
+      "now": 6,
+      "min": 3,
+      "unit": "樽",
+      "out": "金曜まで"
+     },
+     {
+      "name": "豚ロース",
+      "now": 14,
+      "min": 8,
+      "unit": "kg",
+      "out": "土曜まで"
+     },
+     {
+      "name": "玉ねぎ",
+      "now": 22,
+      "min": 10,
+      "unit": "kg",
+      "out": "日曜まで"
+     },
+     {
+      "name": "牛乳 1L",
+      "now": 9,
+      "min": 6,
+      "unit": "本",
+      "out": "日曜が期限"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "飲食店の未来を変える 自動化・省力化ガイドブック（取組事例 p.20）",
+     "publisher": "農林水産省（飲食業の行動計画をまとめた検討委員会の冊子）",
+     "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
+    },
+    {
+     "title": "DX成功への道しるべ vol.13 現場の働きやすさを優先した三つのツールで経営課題を解決（月刊「石垣」2025年1月号）",
+     "publisher": "日本商工会議所（日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/107498/"
+    },
+    {
+     "title": "原価管理の重要性を教えてくれる池袋の繁盛店（飲食店を救う「ITサービス」ガイド）",
+     "publisher": "ダイヤモンド・オンライン",
+     "url": "https://diamond.jp/articles/-/130423"
+    }
+   ]
+  },
+  {
+   "id": "food-3",
+   "job": "提供・会計",
+   "title": "席からの注文と伝票",
+   "kind": "sheet",
+   "trouble": [
+    "注文を聞いて",
+    "厨房へ走り、",
+    "会計では",
+    "手書きの伝票を",
+    "電卓で足す"
+   ],
+   "change": [
+    "お客様の",
+    "スマホの注文が",
+    "厨房に出て、",
+    "会計の伝票も",
+    "同時に",
+    "できていく"
+   ],
+   "users": "ホール係・厨房",
+   "touch": "会計へ回す",
+   "mock": {
+    "doc": "3番テーブルの伝票",
+    "fields": [
+     {
+      "label": "入店",
+      "value": "18:40 4名"
+     },
+     {
+      "label": "注文",
+      "value": "お客様のスマホから3回"
+     },
+     {
+      "label": "厨房",
+      "value": "唐揚げを調理中"
+     },
+     {
+      "label": "提供済み",
+      "value": "刺身・うどん・飲み物"
+     }
+    ],
+    "lines": [
+     {
+      "name": "生ビール 中",
+      "qty": 3,
+      "price": 600,
+      "amount": 1800
+     },
+     {
+      "name": "鶏の唐揚げ",
+      "qty": 2,
+      "price": 680,
+      "amount": 1360
+     },
+     {
+      "name": "刺身の盛り合わせ",
+      "qty": 1,
+      "price": 1980,
+      "amount": 1980
+     },
+     {
+      "name": "お子様うどん",
+      "qty": 1,
+      "price": 450,
+      "amount": 450
+     }
+    ],
+    "total": 5590
+   },
+   "sources": [
+    {
+     "title": "SHIMANE DX NEWS POSレジ導入で売上分析・会計・オーダー業務の効率化",
+     "publisher": "島根県産業デジタル推進室",
+     "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r7_dxjirei_thi-waithi-.pdf"
+    },
+    {
+     "title": "SHIMANE DX NEWS タブレットオーダー等による業務効率化",
+     "publisher": "島根県産業デジタル推進室",
+     "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r6_dxjirei_chukatenshin.pdf"
+    },
+    {
+     "title": "飲食店の未来を変える 自動化・省力化ガイドブック（取組事例 p.17）",
+     "publisher": "農林水産省（飲食業の行動計画をまとめた検討委員会の冊子）",
+     "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
+    },
+    {
+     "title": "オーダー&デリバリーのDX環境強化で、アフターコロナも業績を伸ばす（ここからアプリ 導入事例）",
+     "publisher": "中小企業基盤整備機構（デジwith）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rigle90000000376.html"
+    },
+    {
+     "title": "POSレジ導入により、店内の業務効率化に成功（ここからアプリ 導入事例）",
+     "publisher": "中小企業基盤整備機構（デジwith）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000r11.html"
+    },
+    {
+     "title": "POSレジ及び自動釣銭機の導入による顧客満足度の向上（中小企業デジタル導入加速化補助金 取組概要）",
+     "publisher": "島根県",
+     "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r4dx-joseikin-yakumoan1.pdf"
+    }
+   ]
+  },
+  {
+   "id": "food-4",
+   "job": "衛生・清掃",
+   "title": "閉店前の衛生記録",
+   "kind": "inspect",
+   "trouble": [
+    "温度と清掃の",
+    "記録が紙で、",
+    "書き忘れが",
+    "後から見つかる"
+   ],
+   "change": [
+    "その場でタブレットに",
+    "記録し、",
+    "抜けと温度の",
+    "異常がすぐ分かる"
+   ],
+   "users": "厨房担当・店長",
+   "touch": "食材を移す",
+   "mock": {
+    "target": "厨房 22:30 時点",
+    "items": [
+     {
+      "name": "冷蔵庫（肉・魚）",
+      "value": "3℃",
+      "result": "良"
+     },
+     {
+      "name": "冷蔵庫（野菜）",
+      "value": "12℃",
+      "result": "不良"
+     },
+     {
+      "name": "冷凍庫",
+      "value": "-19℃",
+      "result": "良"
+     },
+     {
+      "name": "唐揚げの中心温度",
+      "value": "78℃ 1分",
+      "result": "良"
+     },
+     {
+      "name": "まな板と包丁の消毒",
+      "value": "済み",
+      "result": "良"
+     },
+     {
+      "name": "トイレの清掃",
+      "value": "未記入",
+      "result": "注意"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "軽井沢の名門ホテルが抱える20箇所のレストランにカミナシを導入",
+     "publisher": "カミナシ",
+     "url": "https://kaminashi.jp/case/princehotels-karuizawa"
+    },
+    {
+     "title": "カミナシを活用し、「ロイヤルホスト」「てんや」など全国約350店舗のDXを推進中。",
+     "publisher": "カミナシ",
+     "url": "https://kaminashi.jp/case/royalfs"
+    }
+   ]
+  },
+  {
+   "id": "food-5",
+   "job": "原価管理",
+   "title": "日ごとの原価表",
+   "kind": "ledger",
+   "trouble": [
+    "忙しい日でも、",
+    "月末に締めるまで",
+    "もうけが出たか",
+    "分からない"
+   ],
+   "change": [
+    "店を閉めた夜に、",
+    "その日の食材費と",
+    "人件費の割合が",
+    "並んで出る"
+   ],
+   "users": "社長・店長",
+   "touch": "日曜の仕入を見る",
+   "mock": {
+    "cols": [
+     "日",
+     "売上",
+     "食材費",
+     "人件費",
+     "状態"
+    ],
+    "rows": [
+     [
+      "木曜",
+      "31.6万円",
+      "30%",
+      "30%",
+      "目安どおり"
+     ],
+     [
+      "金曜",
+      "46.2万円",
+      "29%",
+      "27%",
+      "目安どおり"
+     ],
+     [
+      "土曜",
+      "58.7万円",
+      "30%",
+      "25%",
+      "目安どおり"
+     ],
+     [
+      "日曜",
+      "52.1万円",
+      "36%",
+      "26%",
+      "食材費に注意"
+     ],
+     [
+      "月曜",
+      "24.8万円",
+      "31%",
+      "38%",
+      "人件費に注意"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "問い合わせ対応、コスト管理、売上予測まで ここまでできる飲食業でのkintone活用（業務を変えるkintoneユーザー事例 第132回）",
+     "publisher": "ASCII.jp",
+     "url": "https://ascii.jp/elem/000/004/090/4090709"
+    },
+    {
+     "title": "第29回優良外食産業表彰受賞者一覧（生産性向上部門 農林水産大臣賞）",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/yuryo-33.pdf"
+    },
+    {
+     "title": "飲食店の未来を変える 自動化・省力化ガイドブック（取組事例 p.17）",
+     "publisher": "農林水産省（飲食業の行動計画をまとめた検討委員会の冊子）",
+     "url": "https://www.maff.go.jp/j/shokusan/gaisyoku/attach/pdf/syoryokuka-3.pdf"
+    },
+    {
+     "title": "ITツールの活用で時短、業務効率化、人材育成面で顕著な効果（ここからアプリ 導入事例）",
+     "publisher": "中小企業基盤整備機構（デジwith）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/f2mlo10000000uya.html"
+    },
+    {
+     "title": "店舗管理システムと原価データを連携し、FLを日次管理。計算の手間・ズレがなくなり、課題発見が早まりました。",
+     "publisher": "インフォマート",
+     "url": "https://www.infomart.co.jp/case/0361.html"
+    }
+   ]
+  }
+ ]
+}

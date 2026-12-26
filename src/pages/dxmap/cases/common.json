@@ -1,0 +1,1136 @@
+{
+ "id": "common",
+ "screens": [
+  {
+   "id": "common-1",
+   "job": "会計",
+   "title": "仕訳の下書き",
+   "kind": "capture",
+   "trouble": [
+    "領収書と通帳を",
+    "見ながら、",
+    "会計ソフトへ",
+    "手で打っている"
+   ],
+   "change": [
+    "写真と明細から",
+    "仕訳の案ができ、",
+    "確かめるだけで",
+    "月の数字が出る"
+   ],
+   "users": "経理担当・社長",
+   "touch": "科目を確かめる",
+   "mock": {
+    "source": "写真",
+    "sourceText": "領収書 12/8 B文具店 コピー用紙ほか 14,850円（税込）",
+    "fields": [
+     {
+      "label": "日付",
+      "value": "12月8日"
+     },
+     {
+      "label": "支払先",
+      "value": "B文具店"
+     },
+     {
+      "label": "金額",
+      "value": "14,850円"
+     },
+     {
+      "label": "消費税",
+      "value": "10%・1,350円"
+     },
+     {
+      "label": "登録番号",
+      "value": "あり・確認済み"
+     },
+     {
+      "label": "科目",
+      "value": "消耗品費？前回は事務用品費"
+     }
+    ],
+    "review": "科目"
+   },
+   "sources": [
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.40",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_40/"
+    },
+    {
+     "title": "AIによるクラウド会計アプリでバックオフィス業務を大幅に効率化",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002d7e.html"
+    },
+    {
+     "title": "間接経費削減と本業集中のためにITツール導入は必須",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000hzg.html"
+    },
+    {
+     "title": "クラウド型会計ソフト導入で会計業務を効率化",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000003rr1.html"
+    },
+    {
+     "title": "積極的なクラウドアプリの導入でバックエンド業務の効率化とデータの活用",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002duh.html"
+    },
+    {
+     "title": "売上倍増でも経理は3名体制を維持！（導入事例）",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/cases/ontheslope"
+    }
+   ]
+  },
+  {
+   "id": "common-2",
+   "job": "請求・入金",
+   "title": "入金の消し込み",
+   "kind": "ledger",
+   "trouble": [
+    "入金があるたび、",
+    "通帳と請求書を",
+    "1件ずつ",
+    "見比べている"
+   ],
+   "change": [
+    "入金と請求が",
+    "自動で結びつき、",
+    "合わない分だけ",
+    "手で直す"
+   ],
+   "users": "経理担当・営業担当",
+   "touch": "催促の文を作る",
+   "mock": {
+    "cols": [
+     "取引先",
+     "請求額",
+     "入金期日",
+     "入金額",
+     "状態"
+    ],
+    "rows": [
+     [
+      "C設計事務所",
+      "88,000円",
+      "11/30",
+      "まだ",
+      "期日すぎ"
+     ],
+     [
+      "B工業",
+      "486,200円",
+      "11/30",
+      "485,540円",
+      "手数料の差"
+     ],
+     [
+      "A商店",
+      "132,000円",
+      "11/30",
+      "132,000円",
+      "入金済み"
+     ],
+     [
+      "D食品",
+      "264,000円",
+      "12/25",
+      "264,000円",
+      "入金済み"
+     ],
+     [
+      "E運輸",
+      "715,000円",
+      "12/31",
+      "まだ",
+      "期日前"
+     ],
+     [
+      "Fクリニック",
+      "55,000円",
+      "12/31",
+      "まだ",
+      "期日前"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "「ZEDI」連携ソフト導入事例 1",
+     "publisher": "全国銀行資金決済ネットワーク（全銀ネット）",
+     "url": "https://www.zengin-net.jp/zedi/pdf/zedi_jirei.pdf"
+    },
+    {
+     "title": "「ZEDI」連携ソフト導入事例 2",
+     "publisher": "全国銀行資金決済ネットワーク（全銀ネット）",
+     "url": "https://www.zengin-net.jp/zedi/pdf/zedi_jirei02.pdf"
+    },
+    {
+     "title": "IT導入でバックオフィスを効率化、生産性もアップ",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f00000040a9.html"
+    },
+    {
+     "title": "煩雑な請求書発行業務をクリックひとつで実現",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002bj2.html"
+    },
+    {
+     "title": "良いものは取り入れて効率化し、集中すべきことに全力を注ぎたい",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002cd8.html"
+    },
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.22",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_22/"
+    },
+    {
+     "title": "売上倍増でも経理は3名体制を維持！（導入事例）",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/cases/ontheslope"
+    }
+   ]
+  },
+  {
+   "id": "common-3",
+   "job": "支払",
+   "title": "請求書の照合",
+   "kind": "match",
+   "trouble": [
+    "届いた請求書を",
+    "注文の控えと",
+    "見比べ、振込は",
+    "手で打っている"
+   ],
+   "change": [
+    "発注と違う行だけ",
+    "先に分かり、",
+    "合った分は",
+    "振込データになる"
+   ],
+   "users": "経理担当・仕入担当",
+   "touch": "仕入先に確かめる",
+   "mock": {
+    "left": "発注",
+    "right": "請求書",
+    "rows": [
+     {
+      "item": "1042 コピー用紙",
+      "left": "29,800円",
+      "right": "29,800円"
+     },
+     {
+      "item": "1043 段ボール箱",
+      "left": "24,000円",
+      "right": "24,000円"
+     },
+     {
+      "item": "1047 作業手袋",
+      "left": "12,600円",
+      "right": "15,120円"
+     },
+     {
+      "item": "1051 梱包テープ",
+      "left": "9,000円",
+      "right": "9,000円"
+     },
+     {
+      "item": "1058 清掃用品",
+      "left": "発注なし",
+      "right": "6,600円"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "老舗紙卸会社が踏み出したデジタル変革の第一歩！",
+     "publisher": "東京都中小企業振興公社（デジタル化推進ポータル）",
+     "url": "https://iot-robot.jp/case/toho-paper/"
+    },
+    {
+     "title": "効率的な建設工事の促進事業に係るモデル事業事例集（令和7年3月）",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/001877689.pdf"
+    },
+    {
+     "title": "「ZEDI」連携ソフト導入事例 2",
+     "publisher": "全国銀行資金決済ネットワーク（全銀ネット）",
+     "url": "https://www.zengin-net.jp/zedi/pdf/zedi_jirei02.pdf"
+    },
+    {
+     "title": "理念を基盤としたDX改革で実現した生産性向上と働き方改革（DX成功への道しるべ vol.21）",
+     "publisher": "日本商工会議所（月刊石垣）",
+     "url": "https://ab.jcci.or.jp/article/117694/"
+    },
+    {
+     "title": "支払い業務を2日から1日へ半減 事業承継を前に属人化を解消",
+     "publisher": "株式会社invox",
+     "url": "https://invox.jp/interview20260323"
+    },
+    {
+     "title": "取引先に負担をかけずにペーパレス化を実現し請求書の束が激減",
+     "publisher": "株式会社invox",
+     "url": "https://invox.jp/interview20220822"
+    },
+    {
+     "title": "必ず発生する精算作業にITを導入、わずかなコストで生産性を改善",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002cpl.html"
+    }
+   ]
+  },
+  {
+   "id": "common-4",
+   "job": "勤怠",
+   "title": "打刻と残業の表",
+   "kind": "board",
+   "trouble": [
+    "タイムカードを",
+    "月末に集めて、",
+    "打刻もれを",
+    "電話で確かめる"
+   ],
+   "change": [
+    "打刻もれと",
+    "残業の多い人が、",
+    "月の途中で",
+    "分かる"
+   ],
+   "users": "総務・現場責任者",
+   "touch": "本人に確かめる",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木",
+     "金",
+     "土",
+     "日"
+    ],
+    "rows": [
+     {
+      "name": "佐藤",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "出勤中",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "日勤",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田中",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 1,
+        "label": "打刻もれ",
+        "state": "warn"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "出勤中",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "有休",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "鈴木",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "残業つづき",
+        "state": "warn"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "出勤中",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "日勤",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "山本",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "直行直帰",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "日勤",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "直行",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "日勤",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "高橋 パート",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "午前",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "午前",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "午前",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "紙のタイムカードから勤怠管理システムへ。集計を最大15日から約3日に短縮",
+     "publisher": "株式会社SmartHR",
+     "url": "https://smarthr.jp/case/netz-asahikawa/"
+    },
+    {
+     "title": "紙ベースの勤怠管理をシステム化し、管理する側も社員も負担が激減した",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002c36.html"
+    },
+    {
+     "title": "本社・支店の勤怠管理をデジタル統一",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t600000006vt.html"
+    },
+    {
+     "title": "IT導入補助金を活用した勤怠管理システムの導入で、事務負担を軽減",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/c0jrhq00000000im.html"
+    },
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.7",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_7/"
+    },
+    {
+     "title": "増員に伴う勤怠管理のために勤怠管理システムを導入",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t600000006gv.html"
+    }
+   ]
+  },
+  {
+   "id": "common-5",
+   "job": "給与",
+   "title": "給与明細の作成",
+   "kind": "sheet",
+   "trouble": [
+    "勤怠を表に写し、",
+    "残業代を計算し、",
+    "給与ソフトへ",
+    "打ち直している"
+   ],
+   "change": [
+    "打刻の記録から",
+    "残業代まで",
+    "計算され、",
+    "明細も",
+    "画面で届く"
+   ],
+   "users": "給与担当・社長",
+   "touch": "明細を本人へ送る",
+   "mock": {
+    "doc": "給与明細（12月分）",
+    "fields": [
+     {
+      "label": "氏名",
+      "value": "佐藤（パート）"
+     },
+     {
+      "label": "勤務",
+      "value": "14日・118時間"
+     },
+     {
+      "label": "有休の残り",
+      "value": "7日"
+     },
+     {
+      "label": "控除の合計",
+      "value": "27,310円"
+     },
+     {
+      "label": "差引支給額",
+      "value": "145,870円"
+     }
+    ],
+    "lines": [
+     {
+      "name": "基本給（時間）",
+      "qty": 112,
+      "price": 1400,
+      "amount": 156800
+     },
+     {
+      "name": "時間外手当（時間）",
+      "qty": 6,
+      "price": 1750,
+      "amount": 10500
+     },
+     {
+      "name": "通勤手当（日）",
+      "qty": 14,
+      "price": 420,
+      "amount": 5880
+     }
+    ],
+    "total": 173180
+   },
+   "sources": [
+    {
+     "title": "労務・勤怠・給与をSmartHRに集約。給与計算が最短5日→1日に",
+     "publisher": "株式会社SmartHR",
+     "url": "https://smarthr.jp/case/yellowhat-minamikyushu/"
+    },
+    {
+     "title": "ICTの活用を通じ、未来のモノづくりを見据えた塗装工場を志向",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002dna.html"
+    },
+    {
+     "title": "勤怠給与計算業務が5日から5Hに。勤怠から広がるDX",
+     "publisher": "株式会社ヒューマンテクノロジーズ（KING OF TIME）",
+     "url": "https://www.kingoftime.jp/case/youthcommunications/"
+    },
+    {
+     "title": "給与計算と会計の連携で大幅な時間削減",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/v3hvk60000002aot.html"
+    },
+    {
+     "title": "積極的なクラウドアプリの導入でバックエンド業務の効率化とデータの活用",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/rb2u470000002duh.html"
+    },
+    {
+     "title": "労務管理をIT化し業務負担を軽減",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t60000000pyy.html"
+    },
+    {
+     "title": "民間会計ソフトを活用した年末調整手続の電子化",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/users/gensen/nenmatsu/pdf/0025006-115.pdf"
+    }
+   ]
+  },
+  {
+   "id": "common-6",
+   "job": "人事・労務",
+   "title": "入社手続きの流れ",
+   "kind": "timeline",
+   "trouble": [
+    "入社や年末調整の",
+    "書類を紙で集め、",
+    "書きもれのたびに",
+    "差し戻している"
+   ],
+   "change": [
+    "本人がスマホで",
+    "答えた内容が、",
+    "そのまま届け出と",
+    "名簿に入る"
+   ],
+   "users": "総務・人事担当",
+   "touch": "届け出を送る",
+   "mock": {
+    "subject": "佐藤さん（4月入社）",
+    "events": [
+     {
+      "date": "3/10",
+      "title": "入力のお願い",
+      "detail": "本人のスマホに案内を送った"
+     },
+     {
+      "date": "3/14",
+      "title": "本人が入力",
+      "detail": "住所・口座・扶養・通勤の経路"
+     },
+     {
+      "date": "3/14",
+      "title": "足りない所の知らせ",
+      "detail": "口座番号が1けた足りない"
+     },
+     {
+      "date": "3/16",
+      "title": "雇用契約に同意",
+      "detail": "画面で契約書を読んで署名"
+     },
+     {
+      "date": "4/1",
+      "title": "入社・名簿に登録",
+      "detail": "入力した内容がそのまま入る"
+     },
+     {
+      "date": "4/2",
+      "title": "社会保険の届け出",
+      "detail": "下書きができている。送るだけ"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "年間4,800枚の紙配付と差し戻しをゼロに。38拠点の従業員データも一元管理",
+     "publisher": "株式会社SmartHR",
+     "url": "https://smarthr.jp/case/kubotalogistics/"
+    },
+    {
+     "title": "民間会計ソフトを活用した年末調整手続の電子化",
+     "publisher": "国税庁",
+     "url": "https://www.nta.go.jp/users/gensen/nenmatsu/pdf/0025006-115.pdf"
+    },
+    {
+     "title": "中小企業のデジタル活用・DX事例集 vol.13",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_13/"
+    },
+    {
+     "title": "労務管理をIT化し業務負担を軽減",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t60000000pyy.html"
+    },
+    {
+     "title": "「freee」と「人事労務freee」で経理会計業務と人事労務管理を省力化",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000000hte.html"
+    },
+    {
+     "title": "理念を基盤としたDX改革で実現した生産性向上と働き方改革（DX成功への道しるべ vol.21）",
+     "publisher": "日本商工会議所（月刊石垣）",
+     "url": "https://ab.jcci.or.jp/article/117694/"
+    }
+   ]
+  },
+  {
+   "id": "common-7",
+   "job": "総務",
+   "title": "社内申請の進み具合",
+   "kind": "ledger",
+   "trouble": [
+    "紙の申請書が",
+    "誰の机で",
+    "止まっているか、",
+    "電話で",
+    "聞いて回る"
+   ],
+   "change": [
+    "止まっている所が",
+    "画面で分かり、",
+    "承認する人に",
+    "催促が届く"
+   ],
+   "users": "社員全員・承認者・総務",
+   "touch": "承認をお願いする",
+   "mock": {
+    "cols": [
+     "申請",
+     "出した人",
+     "今の担当",
+     "待ち",
+     "状態"
+    ],
+    "rows": [
+     [
+      "社用車の修理",
+      "佐藤",
+      "社長",
+      "4日",
+      "止まっている"
+     ],
+     [
+      "ノートPC 2台",
+      "鈴木",
+      "総務部長",
+      "1日",
+      "承認待ち"
+     ],
+     [
+      "取引先へ出張",
+      "高橋",
+      "営業課長",
+      "当日",
+      "承認待ち"
+     ],
+     [
+      "休日出勤 12/20",
+      "伊藤",
+      "本人",
+      "2日",
+      "差し戻し"
+     ],
+     [
+      "名刺の増刷",
+      "田中",
+      "なし",
+      "なし",
+      "承認済み"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "承認のワークフロー化で紙作業の廃止",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f00000065m6.html"
+    },
+    {
+     "title": "重機運送の申請業務をDX。紙とFAXの申請をワークフローに移し、外出先でもスマホで申請・決裁",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/line-works/cases/akijuki/"
+    },
+    {
+     "title": "紙の回覧で止まっていた申請・決裁を「ワークフロー」で電子化",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/line-works/cases/toride2016/"
+    },
+    {
+     "title": "DX成功への道しるべ vol.26 経営主導でDX、社内の成功事例を知的財産として外販",
+     "publisher": "日本商工会議所（月刊石垣・日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/122965/"
+    },
+    {
+     "title": "自社で導入し徹底検証したDXソリューションを提供",
+     "publisher": "日本商工会議所（月刊石垣・日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/90665/"
+    }
+   ]
+  },
+  {
+   "id": "common-8",
+   "job": "経営管理",
+   "title": "今期の着地見込み",
+   "kind": "forecast",
+   "trouble": [
+    "売上の見込みは",
+    "社長の勘で、",
+    "実績の集計を",
+    "待つ間に",
+    "手を打つのが",
+    "遅れる"
+   ],
+   "change": [
+    "実績と",
+    "見込み案件から",
+    "期末の着地が",
+    "出て、",
+    "早めに",
+    "手を打てる"
+   ],
+   "users": "社長・部門長・経理",
+   "touch": "部門別に見る",
+   "mock": {
+    "unit": "万円",
+    "labels": [
+     "4月",
+     "5月",
+     "6月",
+     "7月",
+     "8月",
+     "9月",
+     "10月",
+     "11月",
+     "12月",
+     "1月",
+     "2月",
+     "3月"
+    ],
+    "actual": [
+     2780,
+     2420,
+     2650,
+     2910,
+     2380,
+     3050,
+     2740,
+     2690,
+     null,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     2750,
+     2500,
+     2700,
+     2850,
+     2450,
+     3100,
+     2850,
+     2800,
+     3120,
+     2310,
+     2480,
+     3370
+    ],
+    "note": "着地は3億2,900万円、計画まで1,100万円"
+   },
+   "sources": [
+    {
+     "title": "19年分のデータを経営の武器に。放牧のパイオニアが挑んだ、基幹システム刷新のリアル",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/farmage.html"
+    },
+    {
+     "title": "クラウド型ビジネスアプリケーションの導入で組織変革を実現",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004ir9.html"
+    },
+    {
+     "title": "既存のシステムを活用した経営指標の可視化",
+     "publisher": "島根県",
+     "url": "https://www.pref.shimane.lg.jp/industry/syoko/sangyo/digitalinnovation/case_study.data/r6_dxjirei_saninyakuruto.pdf"
+    },
+    {
+     "title": "経営の見える化で危機を脱出！資金繰り表を基盤にしたデータ駆動経営の実践（case 21）",
+     "publisher": "ソフトピアジャパン（岐阜県のスマート産業支援機関連携会議）",
+     "url": "https://www.softopia.or.jp/wp-content/uploads/CASE21.pdf"
+    },
+    {
+     "title": "瞬時に何もかも分かる地方ホームセンターのデータ分析経営",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20220411.html"
+    },
+    {
+     "title": "情報共有して社員の自主性を育み会社全体もステップアップ！",
+     "publisher": "東京都中小企業振興公社（デジタル化推進ポータル）",
+     "url": "https://iot-robot.jp/case/i-tharc/"
+    }
+   ]
+  },
+  {
+   "id": "common-9",
+   "job": "情報共有",
+   "title": "社内の質問への返事",
+   "kind": "talk",
+   "trouble": [
+    "口頭の連絡が",
+    "全員に届かず、",
+    "同じ質問に",
+    "何度も",
+    "答えている"
+   ],
+   "change": [
+    "お知らせと",
+    "手順書をもとに",
+    "返事の下書きが",
+    "でき、見直して",
+    "返せる"
+   ],
+   "users": "社員全員・回答担当",
+   "touch": "確かめて返す",
+   "mock": {
+    "from": "現場の佐藤さん",
+    "message": "経費の締め日が変わったと聞きました。今月分は、いつまでに、どうやって出せばいいですか。",
+    "draft": "12月分から、締め日が月末から25日に変わりました。今月分は25日の17時までに、スマホの申請画面で、領収書の写真を付けて出してください。",
+    "refs": [
+     "11/20のお知らせ",
+     "経費精算の手順書"
+    ]
+   },
+   "sources": [
+    {
+     "title": "初動把握10分→3分、メール下書き採用率90%！自社CSで実証した「未対応が見える」問い合わせ管理",
+     "publisher": "JAPAN AI株式会社",
+     "url": "https://japan-ai.co.jp/case-study/25-03-25/"
+    },
+    {
+     "title": "100年以上続く焼石膏メーカーが、専門知識をAIで共有へ サンエス石膏がJAPAN AIで進める技術継承と現場業務の改善",
+     "publisher": "JAPAN AI株式会社",
+     "url": "https://japan-ai.co.jp/case-study/26-10-07/"
+    },
+    {
+     "title": "2時間のリサーチ⇒「数分」対話⇒「AIとの三者面談」会計事務所が生成AIで実現した効率化と付加価値向上",
+     "publisher": "デジライズ",
+     "url": "https://digirise.ai/case/yamashitakaikeijimusyosama/"
+    },
+    {
+     "title": "文書管理システムを刷新！社内質問箱で問い合わせ業務も効率化",
+     "publisher": "NotePM",
+     "url": "https://notepm.jp/blog/6167"
+    },
+    {
+     "title": "「Google Workspace」で情報共有や同時並行作業を実施、大きな業務改善へ",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004c9e.html"
+    },
+    {
+     "title": "社内報・人事通達・会社連絡を紙運用から電子化に成功！",
+     "publisher": "NotePM",
+     "url": "https://notepm.jp/blog/3881"
+    },
+    {
+     "title": "グループウェアの活用で過去最高益を達成",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004epb.html"
+    },
+    {
+     "title": "クラウドサービスを使って業務負担軽減を！",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/nl39t600000008ak.html"
+    },
+    {
+     "title": "効率的なITシステムによる情報共有と業務改善",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004unx.html"
+    }
+   ]
+  },
+  {
+   "id": "common-10",
+   "job": "文書管理",
+   "title": "契約書と覚書の経緯",
+   "kind": "timeline",
+   "trouble": [
+    "書類が各自の",
+    "パソコンに",
+    "散らばり、",
+    "どれが最新か",
+    "分からない"
+   ],
+   "change": [
+    "名前や日付で",
+    "すぐ探せて、",
+    "今の版と",
+    "これまでの",
+    "経緯が",
+    "並んで開く"
+   ],
+   "users": "営業・経理・総務",
+   "touch": "今の契約を開く",
+   "mock": {
+    "subject": "A社 取引基本契約書",
+    "events": [
+     {
+      "date": "2023/4",
+      "title": "契約を結ぶ",
+      "detail": "期間は1年。申し出がなければ自動で更新"
+     },
+     {
+      "date": "2024/10",
+      "title": "単価の覚書を追加",
+      "detail": "紙の原本は総務の棚3番"
+     },
+     {
+      "date": "2026/4",
+      "title": "支払条件の覚書を追加",
+      "detail": "月末締め・翌月末払いに変更"
+     },
+     {
+      "date": "2026/12",
+      "title": "営業が内容を確認",
+      "detail": "今の契約と覚書2通が並んで開く"
+     },
+     {
+      "date": "2027/1",
+      "title": "更新を断る期限",
+      "detail": "1/31まで。過ぎると4月から1年更新"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "【導入事例】異動後の立ち上がりが3か月→1か月に！引き継ぎ負担を解消し、NotePM AIの活用もスタート",
+     "publisher": "NotePM",
+     "url": "https://notepm.jp/blog/45892"
+    },
+    {
+     "title": "契約書をシステム管理！契約確認をシステムで行うことにより、窓口処理がスムーズに！",
+     "publisher": "あさかわシステムズ",
+     "url": "https://keiryo.jp/case/08.html"
+    },
+    {
+     "title": "DX推進事例集（株式会社マスター）",
+     "publisher": "堺市産業振興センター",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/sakaidxshindan.files/jireisyu.pdf"
+    },
+    {
+     "title": "“三種の神器”で「絶望的」から全国一のDX先進企業へ変貌",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20230306.html"
+    },
+    {
+     "title": "スモールステップでのDX推進！探す時間から“創る時間”へ（case 25）",
+     "publisher": "ソフトピアジャパン（岐阜県のスマート産業支援機関連携会議）",
+     "url": "https://www.softopia.or.jp/wp-content/uploads/CASE25.pdf"
+    },
+    {
+     "title": "ペーパーレス化で提案力に磨きをかける税理士事務所",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000004ifp.html"
+    },
+    {
+     "title": "DX成功への道しるべ vol.3 「コピー用紙削減」という分かりやすい目標を掲げてDXを推進",
+     "publisher": "日本商工会議所（月刊石垣・日商 Assist Biz）",
+     "url": "https://ab.jcci.or.jp/article/95738/"
+    },
+    {
+     "title": "オンラインストレージを活用し令和仕様へ",
+     "publisher": "中小企業基盤整備機構（ここからアプリ）",
+     "url": "https://digiwith.smrj.go.jp/cocoapp/case/cp577f0000005wni.html"
+    }
+   ]
+  },
+  {
+   "id": "common-11",
+   "job": "セキュリティ",
+   "title": "月に一度の安全点検",
+   "kind": "inspect",
+   "trouble": [
+    "対策は",
+    "担当者まかせで、",
+    "何が足りないか",
+    "社長にも",
+    "分からない"
+   ],
+   "change": [
+    "更新の漏れや",
+    "消し忘れの",
+    "IDが、",
+    "毎月の点検で",
+    "見つかる"
+   ],
+   "users": "社長・総務・IT担当",
+   "touch": "IDを止める",
+   "mock": {
+    "target": "パソコン24台と共有フォルダ",
+    "items": [
+     {
+      "name": "パソコンの更新",
+      "value": "22／24台",
+      "result": "注意"
+     },
+     {
+      "name": "ウイルス対策ソフト",
+      "value": "24／24台",
+      "result": "良"
+     },
+     {
+      "name": "データの控え",
+      "value": "昨夜2時に完了",
+      "result": "良"
+     },
+     {
+      "name": "控えから戻す試し",
+      "value": "12/5 成功",
+      "result": "良"
+     },
+     {
+      "name": "退職した人のID",
+      "value": "1件残り",
+      "result": "不良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "5分でできる！情報セキュリティ自社診断（中小企業の情報セキュリティ対策ガイドライン 付録3）",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_3.pdf"
+    },
+    {
+     "title": "デジタル活用・DX事例集 vol.32 株式会社三上旗店 ～営業プロセスをデータベースで一元管理。セキュリティ対策も両輪で推進～",
+     "publisher": "東京商工会議所（中小企業のデジタル活用・DX事例集）",
+     "url": "https://www.tokyo-cci.or.jp/digital-support/column_32/"
+    },
+    {
+     "title": "サイバーセキュリティ懇談会 開催回別事例集（2023年度 中小企業サイバー攻撃被害事例収集等業務）",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/reports/sme/tbl5kb0000007l82-att/23_kondankai_case.pdf"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例 株式会社コムテックス",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol05.html"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例 岡田電機工業株式会社",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol03.html"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例 株式会社クロスエフェクト",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol04.html"
+    },
+    {
+     "title": "中小企業のセキュリティ対策事例 創ネット株式会社",
+     "publisher": "IPA（情報処理推進機構）",
+     "url": "https://www.ipa.go.jp/security/sme/jirei/int-vol01.html"
+    }
+   ]
+  }
+ ]
+}

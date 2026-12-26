@@ -1,0 +1,518 @@
+{
+ "id": "manufacturing",
+ "flow": [
+  {
+   "name": "見積・受注",
+   "sub": "図面、見積書、注文書"
+  },
+  {
+   "name": "工程計画",
+   "sub": "機械と人の割り当て、納期"
+  },
+  {
+   "name": "材料・在庫",
+   "sub": "材料、部品、完成品、金型"
+  },
+  {
+   "name": "製造・加工",
+   "sub": "段取り、加工、作業日報"
+  },
+  {
+   "name": "検査・出荷",
+   "sub": "寸法、外観、成績書、納品"
+  }
+ ],
+ "core": {
+  "name": "製品別の原価",
+  "sub": "品番ごとの手間ともうけ"
+ },
+ "screens": [
+  {
+   "id": "manufacturing-1",
+   "job": "見積・受注",
+   "title": "似た図面から見積",
+   "kind": "sheet",
+   "trouble": [
+    "図面が届くたび",
+    "前の見積を",
+    "紙の束から探し、",
+    "単価は社長の",
+    "勘で決める"
+   ],
+   "change": [
+    "図面を入れると",
+    "似た品の実績が",
+    "出て、",
+    "社長が",
+    "いなくても",
+    "見積を返せる"
+   ],
+   "users": "営業担当・社長",
+   "touch": "見積書に仕上げる",
+   "mock": {
+    "doc": "御見積書",
+    "fields": [
+     {
+      "label": "図番",
+      "value": "K-1042-B"
+     },
+     {
+      "label": "品名",
+      "value": "フランジ軸"
+     },
+     {
+      "label": "材質",
+      "value": "S45C"
+     },
+     {
+      "label": "数量",
+      "value": "50個"
+     },
+     {
+      "label": "納期",
+      "value": "受注後15営業日"
+     },
+     {
+      "label": "似た図面",
+      "value": "K-0876（前回 30個）"
+     }
+    ],
+    "lines": [
+     {
+      "name": "材料 S45C φ65",
+      "qty": 50,
+      "price": 820,
+      "amount": 41000
+     },
+     {
+      "name": "NC旋盤加工",
+      "qty": 50,
+      "price": 1250,
+      "amount": 62500
+     },
+     {
+      "name": "キー溝・穴あけ",
+      "qty": 50,
+      "price": 680,
+      "amount": 34000
+     },
+     {
+      "name": "円筒研削",
+      "qty": 50,
+      "price": 540,
+      "amount": 27000
+     }
+    ],
+    "total": 164500
+   },
+   "sources": [
+    {
+     "title": "エクセルによる予実管理で生産性と見積もり精度を向上",
+     "publisher": "中小機構 よろず支援拠点",
+     "url": "https://yorozu.smrj.go.jp/support/yamaguchi_miw/"
+    },
+    {
+     "title": "令和6年度大田区デジタル化支援事業 事例集",
+     "publisher": "大田区・大田工業連合会",
+     "url": "https://www.city.ota.tokyo.jp/sangyo/digitalsdgs/bansoushien_digital_seizogyo.files/r6_jireishu.pdf"
+    },
+    {
+     "title": "クラウド見積り作成支援システムで新会社設立「月井精密」",
+     "publisher": "中小機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/productivity/180611.html"
+    },
+    {
+     "title": "「ワールド山内」全業務を「見える」化",
+     "publisher": "中小機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/news/ffsr2800000029h2.html"
+    },
+    {
+     "title": "見積り漏れゼロで受注率向上を実現。導入で営業・事務の情報共有を強化",
+     "publisher": "ITトレンド",
+     "url": "https://it-trend.jp/design_drawings_management/17515/case_studies/33"
+    }
+   ]
+  },
+  {
+   "id": "manufacturing-2",
+   "job": "工程計画",
+   "title": "機械ごとの予定表",
+   "kind": "board",
+   "trouble": [
+    "急ぎの注文が",
+    "入るたび、",
+    "工場長が",
+    "紙の予定表を",
+    "組み直す"
+   ],
+   "change": [
+    "特急を入れると",
+    "後ろの仕事がずれ、",
+    "納期に間に合うか",
+    "その場で分かる"
+   ],
+   "users": "工場長・営業担当",
+   "touch": "特急を入れる",
+   "mock": {
+    "unit": "時間",
+    "cols": [
+     "8時",
+     "9時",
+     "10時",
+     "11時",
+     "13時",
+     "14時",
+     "15時",
+     "16時"
+    ],
+    "rows": [
+     {
+      "name": "NC旋盤1",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "フランジ軸",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 3,
+        "label": "スペーサー",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "段付きピン",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "NC旋盤2",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "ブッシュ",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "段取り",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 4,
+        "label": "シャフト",
+        "state": "now"
+       }
+      ]
+     },
+     {
+      "name": "マシニング1",
+      "bars": [
+       {
+        "from": 0,
+        "span": 4,
+        "label": "ベース板",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "特急ブラケット",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "マシニング2",
+      "bars": [
+       {
+        "from": 1,
+        "span": 5,
+        "label": "治具プレート",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "カバー",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "円筒研削盤",
+      "bars": [
+       {
+        "from": 1,
+        "span": 2,
+        "label": "ローラー",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "フランジ軸",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "令和6年度大田区デジタル化支援事業 事例集",
+     "publisher": "大田区・大田工業連合会",
+     "url": "https://www.city.ota.tokyo.jp/sangyo/digitalsdgs/bansoushien_digital_seizogyo.files/r6_jireishu.pdf"
+    },
+    {
+     "title": "深刻化する人口減少に危機感 IoT活用「業務の無駄」をカット",
+     "publisher": "中小機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20241118.html"
+    }
+   ]
+  },
+  {
+   "id": "manufacturing-3",
+   "job": "製造・加工",
+   "title": "声でつける作業日報",
+   "kind": "capture",
+   "trouble": [
+    "油のついた",
+    "手を洗い、",
+    "終業後に",
+    "思い出しながら",
+    "日報を書く"
+   ],
+   "change": [
+    "機械の前で",
+    "話すだけで、",
+    "時間と個数が",
+    "日報に入る"
+   ],
+   "users": "現場の作業者",
+   "touch": "声で記録する",
+   "mock": {
+    "source": "音声",
+    "sourceText": "指示番号2418、旋盤1番、9時10分から10時35分、30個、不良1個",
+    "fields": [
+     {
+      "label": "指示番号",
+      "value": "2418"
+     },
+     {
+      "label": "機械",
+      "value": "NC旋盤1"
+     },
+     {
+      "label": "開始",
+      "value": "9:10"
+     },
+     {
+      "label": "終了",
+      "value": "10:35"
+     },
+     {
+      "label": "加工数",
+      "value": "30個"
+     },
+     {
+      "label": "不良",
+      "value": "1個"
+     }
+    ],
+    "review": "不良"
+   },
+   "sources": [
+    {
+     "title": "日本公庫総研レポート No.2022-5 デジタル化で生産性向上を図る中小製造業",
+     "publisher": "日本政策金融公庫総合研究所",
+     "url": "https://www.jfc.go.jp/n/findings/pdf/soukenrepo_22_12_09.pdf"
+    },
+    {
+     "title": "デジタル化の実証事例（生産管理システム・守山製作所）",
+     "publisher": "愛知県",
+     "url": "https://www.pref.aichi.jp/uploaded/attachment/570733.pdf"
+    }
+   ]
+  },
+  {
+   "id": "manufacturing-4",
+   "job": "検査・出荷",
+   "title": "寸法の検査記録",
+   "kind": "inspect",
+   "trouble": [
+    "成績書を",
+    "求められると、",
+    "昔の検査表を",
+    "倉庫の箱から",
+    "探し出している"
+   ],
+   "change": [
+    "測った値が",
+    "そのまま",
+    "記録に残り、",
+    "昔の成績書も",
+    "画面で探せる"
+   ],
+   "users": "検査担当・品質担当",
+   "touch": "不良を知らせる",
+   "mock": {
+    "target": "フランジ軸 ロット0612",
+    "items": [
+     {
+      "name": "外径 φ20 h7",
+      "value": "19.988mm",
+      "result": "良"
+     },
+     {
+      "name": "インロー φ50 h7",
+      "value": "50.012mm",
+      "result": "不良"
+     },
+     {
+      "name": "全長 85 ±0.1",
+      "value": "85.04mm",
+      "result": "良"
+     },
+     {
+      "name": "キー溝幅 6 N9",
+      "value": "5.985mm",
+      "result": "良"
+     },
+     {
+      "name": "面粗さ Ra1.6",
+      "value": "Ra 1.5",
+      "result": "注意"
+     },
+     {
+      "name": "外観 キズ・打痕",
+      "value": "なし",
+      "result": "良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "「デジタルを会社の武器に」 AIを活用し業務アプリ内製化",
+     "publisher": "中小機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20250731.html"
+    },
+    {
+     "title": "「品質・コスト・納期を別次元に引き上げ」 徹底的なスマートファクトリー化を推進",
+     "publisher": "中小機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20230515.html"
+    },
+    {
+     "title": "日本公庫総研レポート No.2024-2 省力化投資で人手不足に対応する中小製造業",
+     "publisher": "日本政策金融公庫総合研究所",
+     "url": "https://www.jfc.go.jp/n/findings/pdf/soukenrepo_24_06_21.pdf"
+    }
+   ]
+  },
+  {
+   "id": "manufacturing-5",
+   "job": "製品別の原価",
+   "title": "品番ごとのもうけ",
+   "kind": "ledger",
+   "trouble": [
+    "材料も",
+    "電気代も",
+    "上がったのに、",
+    "値上げを",
+    "頼むだけの",
+    "根拠を出せない"
+   ],
+   "change": [
+    "見積と実際の",
+    "時間が並び、",
+    "値上げを頼む品が",
+    "先に分かる"
+   ],
+   "users": "社長・営業担当",
+   "touch": "値上げの案を作る",
+   "mock": {
+    "cols": [
+     "品名",
+     "見積の時間",
+     "実際の時間",
+     "粗利",
+     "判定"
+    ],
+    "rows": [
+     [
+      "ブラケット",
+      "18分/個",
+      "30分/個",
+      "▲300円/個",
+      "赤字"
+     ],
+     [
+      "ブッシュ",
+      "8分/個",
+      "11分/個",
+      "30円/個",
+      "ぎりぎり"
+     ],
+     [
+      "スペーサー",
+      "6分/個",
+      "6分/個",
+      "180円/個",
+      "黒字"
+     ],
+     [
+      "シャフト",
+      "10分/個",
+      "9分/個",
+      "370円/個",
+      "黒字"
+     ],
+     [
+      "フランジ軸",
+      "25分/個",
+      "24分/個",
+      "790円/個",
+      "黒字"
+     ],
+     [
+      "ベース板",
+      "35分/個",
+      "33分/個",
+      "1,190円/個",
+      "黒字"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "価格転嫁実践事例（②製麺業の事例）",
+     "publisher": "秋田県",
+     "url": "https://www.pref.akita.lg.jp/uploads/public/contents_0000093737_00/%E4%BA%8B%E4%BE%8B%E9%9B%86/%E2%91%A1%E8%A3%BD%E9%BA%BA%E6%A5%AD%E3%81%AE%E4%BA%8B%E4%BE%8B.pdf"
+    },
+    {
+     "title": "令和6年度大田区デジタル化支援事業 事例集",
+     "publisher": "大田区・大田工業連合会",
+     "url": "https://www.city.ota.tokyo.jp/sangyo/digitalsdgs/bansoushien_digital_seizogyo.files/r6_jireishu.pdf"
+    },
+    {
+     "title": "加工時間管理システム導入 原価の正確な「見える化」で生産性向上へ",
+     "publisher": "中小機構 よろず支援拠点",
+     "url": "https://yorozu.smrj.go.jp/support/yamaguchiyorozu_tech-sm/"
+    },
+    {
+     "title": "製造原価の見える化によって実現した価格転嫁の取り組み",
+     "publisher": "中小機構 よろず支援拠点",
+     "url": "https://yorozu.smrj.go.jp/support/toyama_kakaku_22/"
+    }
+   ]
+  }
+ ]
+}

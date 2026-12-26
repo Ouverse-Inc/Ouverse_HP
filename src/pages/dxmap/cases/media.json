@@ -1,0 +1,478 @@
+{
+ "id": "media",
+ "flow": [
+  {
+   "name": "見積・受注",
+   "sub": "仕様の聞き取り、単価と工数"
+  },
+  {
+   "name": "進行管理",
+   "sub": "人と機械、外注の割り当て"
+  },
+  {
+   "name": "制作・取材",
+   "sub": "デザイン、撮影、原稿、編集"
+  },
+  {
+   "name": "校正・校了",
+   "sub": "直しの確認、発注主の承認"
+  },
+  {
+   "name": "納品・掲載",
+   "sub": "印刷、放送、配布、取り付け"
+  }
+ ],
+ "core": {
+  "name": "案件別採算",
+  "sub": "制作の時間と外注費、粗利"
+ },
+ "screens": [
+  {
+   "id": "media-1",
+   "job": "見積・受注",
+   "title": "チラシの見積書",
+   "kind": "sheet",
+   "trouble": [
+    "見積の単価と",
+    "計算が",
+    "担当者ごとに違い、",
+    "もうけが",
+    "読めない"
+   ],
+   "change": [
+    "サイズと部数、",
+    "用紙を選ぶと、",
+    "同じ単価表から",
+    "見積書が",
+    "できる"
+   ],
+   "users": "営業・制作進行",
+   "touch": "発注主に送る",
+   "mock": {
+    "doc": "御見積書（税抜）",
+    "fields": [
+     {
+      "label": "品名",
+      "value": "秋の感謝祭チラシ"
+     },
+     {
+      "label": "仕上がり",
+      "value": "A4（A3二つ折り）両面4色"
+     },
+     {
+      "label": "用紙",
+      "value": "コート 73kg"
+     },
+     {
+      "label": "部数",
+      "value": "10,000部"
+     },
+     {
+      "label": "校正",
+      "value": "2回まで（以降は別途）"
+     },
+     {
+      "label": "納期",
+      "value": "校了から5営業日"
+     }
+    ],
+    "lines": [
+     {
+      "name": "デザイン（A3 2面）",
+      "qty": 2,
+      "price": 30000,
+      "amount": 60000
+     },
+     {
+      "name": "刷版（8版）",
+      "qty": 8,
+      "price": 2500,
+      "amount": 20000
+     },
+     {
+      "name": "印刷と用紙代",
+      "qty": 10000,
+      "price": 5,
+      "amount": 50000
+     },
+     {
+      "name": "二つ折り加工",
+      "qty": 10000,
+      "price": 1,
+      "amount": 10000
+     }
+    ],
+    "total": 140000
+   },
+   "sources": [
+    {
+     "title": "case18 ITツールで、見積業務を標準化＆原価・利益等を見える化！",
+     "publisher": "公益財団法人ソフトピアジャパン（岐阜県）",
+     "url": "https://www.softopia.or.jp/wp-content/uploads/smart/jirei/2023/18.pdf"
+    },
+    {
+     "title": "新たな価値の創造で、世の中を楽しく、豊かにする グランド印刷株式会社",
+     "publisher": "北九州市",
+     "url": "https://ssl.city.kitakyushu.lg.jp/files/001160289.pdf"
+    }
+   ]
+  },
+  {
+   "id": "media-2",
+   "job": "進行管理",
+   "title": "人と機械の進行表",
+   "kind": "board",
+   "trouble": [
+    "どの案件が",
+    "どこまで",
+    "進んだか、",
+    "担当者に聞いて",
+    "回らないと",
+    "分からない"
+   ],
+   "change": [
+    "校了待ちの",
+    "案件と、",
+    "印刷機の空きが、",
+    "同じ表に",
+    "並ぶ"
+   ],
+   "users": "制作進行・工場長",
+   "touch": "印刷日をずらす",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木",
+     "金"
+    ],
+    "rows": [
+     {
+      "name": "デザイン 佐藤",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "会社案内 初校",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "秋チラシ 再校",
+        "state": "now"
+       }
+      ]
+     },
+     {
+      "name": "撮影 田中",
+      "bars": [
+       {
+        "from": 1,
+        "span": 1,
+        "label": "商品撮影",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "店舗ロケ",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "編集 鈴木",
+      "bars": [
+       {
+        "from": 1,
+        "span": 3,
+        "label": "採用動画 仮編集",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "字幕入れ",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "4色印刷機",
+      "bars": [
+       {
+        "from": 1,
+        "span": 1,
+        "label": "会報誌",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "商品カタログ",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "校了待ち",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "断裁・折り",
+      "bars": [
+       {
+        "from": 2,
+        "span": 1,
+        "label": "会報誌",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "商品カタログ",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "令和3年度 時代と地域が求める産業人材育成事業活用企業 株式会社美装社",
+     "publisher": "宮城県",
+     "url": "https://www.pref.miyagi.jp/documents/42826/hearing_bisousha_1.pdf"
+    },
+    {
+     "title": "若手がレガシーに魂を吹き込む 帯広の印刷会社が歩んだkintone定着への道",
+     "publisher": "ASCII.jp",
+     "url": "https://ascii.jp/elem/000/004/196/4196530/"
+    },
+    {
+     "title": "印刷業向け生産・販売情報システム「印刷業名人」導入事例 トキワ印刷株式会社",
+     "publisher": "ユーザックシステム株式会社",
+     "url": "https://www.usknet.com/uploads/20181219tokiwa.pdf"
+    }
+   ]
+  },
+  {
+   "id": "media-3",
+   "job": "制作・取材",
+   "title": "取材の録音を原稿に",
+   "kind": "capture",
+   "trouble": [
+    "取材の録音を",
+    "聞き直し、",
+    "文字に",
+    "起こすだけで",
+    "半日かかる"
+   ],
+   "change": [
+    "録音を渡すと、",
+    "言いよどみを",
+    "除いて",
+    "要約した",
+    "原稿の下書きが",
+    "届く"
+   ],
+   "users": "記者・編集・ディレクター",
+   "touch": "原稿の形にする",
+   "mock": {
+    "source": "音声",
+    "sourceText": "秋祭りの出店は32店、去年は26店です。えー、雨でもやります。駐車場は300台分",
+    "fields": [
+     {
+      "label": "見出し案",
+      "value": "秋祭り、出店は32店に"
+     },
+     {
+      "label": "書き出し",
+      "value": "秋祭りの出店が32店に決まった"
+     },
+     {
+      "label": "出店数",
+      "value": "32店（前年 26店）"
+     },
+     {
+      "label": "天気",
+      "value": "雨でも開催"
+     },
+     {
+      "label": "駐車場",
+      "value": "300台分"
+     }
+    ],
+    "review": "出店数"
+   },
+   "sources": [
+    {
+     "title": "独自の生成型AI「ミンスケ」によるニュース編集効率の向上",
+     "publisher": "Google News Initiative",
+     "url": "https://newsinitiative.withgoogle.com/ja-jp/resources/stories/improving-news-editing-efficiency-with-original-generative-ai-minsuke/"
+    }
+   ]
+  },
+  {
+   "id": "media-4",
+   "job": "校正・校了",
+   "title": "原稿と再校の照合",
+   "kind": "match",
+   "trouble": [
+    "価格や日付の",
+    "直し漏れを、",
+    "二人がかりの",
+    "目視で",
+    "探している"
+   ],
+   "change": [
+    "原稿と校正紙を",
+    "読み比べ、",
+    "違う所にだけ",
+    "印が付く"
+   ],
+   "users": "校正・制作進行",
+   "touch": "違う所を直す",
+   "mock": {
+    "left": "修正原稿",
+    "right": "再校",
+    "rows": [
+     {
+      "item": "開催日",
+      "left": "9/19（土）から",
+      "right": "9/18（金）から"
+     },
+     {
+      "item": "国産豚ロース100g",
+      "left": "198円",
+      "right": "198円"
+     },
+     {
+      "item": "新米 5kg",
+      "left": "3,980円",
+      "right": "3,890円"
+     },
+     {
+      "item": "卵 10個",
+      "left": "お一人様 1点",
+      "right": "お一人様 1点"
+     },
+     {
+      "item": "営業時間",
+      "left": "9:00〜21:00",
+      "right": "9:00〜21:00"
+     },
+     {
+      "item": "駐車場",
+      "left": "120台",
+      "right": "120台"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "平成26・27年度ものづくり補助金成果事例集 富士精版印刷株式会社 デジタル検版システム",
+     "publisher": "大阪府中小企業団体中央会",
+     "url": "https://www.maido.or.jp/mono_hojokin/mono_seika_H26H27/97.pdf"
+    },
+    {
+     "title": "AIが人の目の代わりになる!? 文字と画像を識別・比較して間違いを見つける校正システム",
+     "publisher": "Impress Watch",
+     "url": "https://www.watch.impress.co.jp/docs/news/1146608.html"
+    }
+   ]
+  },
+  {
+   "id": "media-5",
+   "job": "案件別採算",
+   "title": "直しの回数と採算",
+   "kind": "ledger",
+   "trouble": [
+    "直しが",
+    "増えるたびに",
+    "無償で",
+    "引き受け、",
+    "もうけが",
+    "減っていく"
+   ],
+   "change": [
+    "作業時間と",
+    "外注費が",
+    "案件ごとに",
+    "積み上がり、",
+    "残りのもうけが",
+    "途中で分かる"
+   ],
+   "users": "経営者・ディレクター",
+   "touch": "追加の見積を出す",
+   "mock": {
+    "cols": [
+     "案件",
+     "受注額",
+     "使った費用",
+     "直し",
+     "採算"
+    ],
+    "rows": [
+     [
+      "会社案内 16P",
+      "680,000円",
+      "402,000円",
+      "2回",
+      "黒字"
+     ],
+     [
+      "秋の感謝祭チラシ",
+      "140,000円",
+      "91,000円",
+      "1回",
+      "黒字"
+     ],
+     [
+      "採用動画 3分",
+      "850,000円",
+      "731,000円",
+      "4回",
+      "薄利"
+     ],
+     [
+      "観光パンフ改訂",
+      "420,000円",
+      "441,000円",
+      "7回",
+      "赤字"
+     ],
+     [
+      "店舗サイト更新",
+      "240,000円",
+      "132,000円",
+      "2回",
+      "黒字"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "case18 ITツールで、見積業務を標準化＆原価・利益等を見える化！",
+     "publisher": "公益財団法人ソフトピアジャパン（岐阜県）",
+     "url": "https://www.softopia.or.jp/wp-content/uploads/smart/jirei/2023/18.pdf"
+    },
+    {
+     "title": "“感覚頼りのマネジメント”から脱却。Web制作会社・ベイジが挑んだ工数の可視化とデータドリブン経営",
+     "publisher": "フリー株式会社",
+     "url": "https://www.freee.co.jp/cases/baigie-2"
+    },
+    {
+     "title": "DXが映像制作を変えた！質は上がり残業時間は1日あたり平均116分減（PR記事）",
+     "publisher": "宣伝会議 AdverTimes.",
+     "url": "https://www.advertimes.com/20210609/article351085/"
+    }
+   ]
+  }
+ ]
+}

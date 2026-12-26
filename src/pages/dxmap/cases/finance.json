@@ -1,0 +1,420 @@
+{
+ "id": "finance",
+ "flow": [
+  {
+   "name": "満期・訪問",
+   "sub": "満期の案内、訪問の予定"
+  },
+  {
+   "name": "相談・面談",
+   "sub": "ご意向の聞き取りと記録"
+  },
+  {
+   "name": "提案・審査",
+   "sub": "見積の比較、融資の稟議"
+  },
+  {
+   "name": "申込・契約",
+   "sub": "書類の記入、不備の確認"
+  },
+  {
+   "name": "契約後の対応",
+   "sub": "事故の受付、変更、相続"
+  }
+ ],
+ "core": {
+  "name": "手数料管理",
+  "sub": "保険会社・担当ごとの入金"
+ },
+ "screens": [
+  {
+   "id": "finance-1",
+   "job": "満期・訪問",
+   "title": "満期の一覧",
+   "kind": "ledger",
+   "trouble": [
+    "満期の日と",
+    "連絡の状況が、",
+    "担当者の手帳と",
+    "表計算に",
+    "分かれている"
+   ],
+   "change": [
+    "2か月先までの",
+    "満期が並び、",
+    "連絡がまだの",
+    "契約に",
+    "印が付く"
+   ],
+   "users": "営業・事務",
+   "touch": "満期案内を送る",
+   "mock": {
+    "cols": [
+     "満期日",
+     "契約者",
+     "種目",
+     "担当",
+     "状態"
+    ],
+    "rows": [
+     [
+      "1/12",
+      "田中様",
+      "自動車",
+      "佐藤",
+      "申込済み"
+     ],
+     [
+      "1/18",
+      "B工務店",
+      "工事保険",
+      "鈴木",
+      "未連絡"
+     ],
+     [
+      "1/25",
+      "山本様",
+      "火災",
+      "佐藤",
+      "見積の返事待ち"
+     ],
+     [
+      "2/3",
+      "C運送",
+      "自動車 8台",
+      "鈴木",
+      "見積済み"
+     ],
+     [
+      "2/9",
+      "小林様",
+      "自動車",
+      "高橋",
+      "案内済み"
+     ],
+     [
+      "2/14",
+      "D歯科",
+      "賠償責任",
+      "高橋",
+      "これから案内"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "hokan®︎で業務コミュニケーションを活性化し、保険会社の「特級代理店認定」を獲得！",
+     "publisher": "hokan",
+     "url": "https://hkn.jp/case/lifestage/"
+    },
+    {
+     "title": "システムに蓄積した情報で『徹底されたホスピタリティ』を実現",
+     "publisher": "hokan",
+     "url": "https://hkn.jp/case/happylife/"
+    },
+    {
+     "title": "ペーパーレス化の実現によりお客様と向き合う時間を創出し、更なる信頼獲得",
+     "publisher": "hokan",
+     "url": "https://hkn.jp/case/hokenhouse/"
+    },
+    {
+     "title": "使いやすいシステムで導入即決！機能＆フォローが満足",
+     "publisher": "CSB",
+     "url": "https://hoken-system.com/voice/casestudy-exeinsurance/"
+    }
+   ]
+  },
+  {
+   "id": "finance-2",
+   "job": "相談・面談",
+   "title": "意向と理由の記録",
+   "kind": "capture",
+   "trouble": [
+    "勧めた理由まで",
+    "記録に残す",
+    "決まりになり、",
+    "面談の後の",
+    "書き物が",
+    "増えた"
+   ],
+   "change": [
+    "面談の録音から、",
+    "ご意向と",
+    "勧めた理由が",
+    "記録の形に",
+    "まとまる"
+   ],
+   "users": "営業・募集人",
+   "touch": "年齢条件を確かめる",
+   "mock": {
+    "source": "音声",
+    "sourceText": "娘が春に免許を取ります。車両保険は残して、2社で安いほうにしたいです",
+    "fields": [
+     {
+      "label": "お客様",
+      "value": "田中様（自動車保険）"
+     },
+     {
+      "label": "ご意向",
+      "value": "娘さんも運転できる補償"
+     },
+     {
+      "label": "年齢条件",
+      "value": "35歳以上 → 年齢問わず"
+     },
+     {
+      "label": "車両保険",
+      "value": "今のまま付ける"
+     },
+     {
+      "label": "比べた商品",
+      "value": "A社・B社の2つ"
+     },
+     {
+      "label": "勧めた理由",
+      "value": "2社のうち保険料が低い"
+     }
+    ],
+    "review": "年齢条件"
+   },
+   "sources": [
+    {
+     "title": "2026年保険業法改正に備えた新しい記録管理システム「保険のキロク」の導入事例",
+     "publisher": "VOIX（製品を売る株式会社キロクの発表をもとにした記事）",
+     "url": "https://voix.jp/money/insurance/29711/"
+    },
+    {
+     "title": "紙管理からの脱却",
+     "publisher": "ライフコア",
+     "url": "https://lc-group.jp/hokendx/%e7%b4%99%e7%ae%a1%e7%90%86%e3%81%8b%e3%82%89%e3%81%ae%e8%84%b1%e5%8d%b4/"
+    },
+    {
+     "title": "高いカスタマイズ性で「我が社のオンリーワンシステム」にできる！",
+     "publisher": "CSB",
+     "url": "https://hoken-system.com/voice/casestudy-hamamatsusonpo/"
+    },
+    {
+     "title": "融資審査会の記録簿を、その日のうちに営業店へ。 信用金庫がAiNoteで進める記録業務の改善",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/ainote/case/mishima-shinkin"
+    }
+   ]
+  },
+  {
+   "id": "finance-3",
+   "job": "申込・契約",
+   "title": "申込書の点検",
+   "kind": "inspect",
+   "trouble": [
+    "記入もれで",
+    "申込書が",
+    "保険会社から",
+    "戻り、",
+    "お客様を",
+    "もう一度訪ねる"
+   ],
+   "change": [
+    "お客様の",
+    "前にいるうちに、",
+    "抜けと",
+    "食い違いが",
+    "分かる"
+   ],
+   "users": "営業・事務",
+   "touch": "もれた欄を埋める",
+   "mock": {
+    "target": "自動車保険の申込書",
+    "items": [
+     {
+      "name": "車の登録番号",
+      "value": "車検証と一致",
+      "result": "良"
+     },
+     {
+      "name": "免許証の色",
+      "value": "ゴールド",
+      "result": "良"
+     },
+     {
+      "name": "運転者の範囲",
+      "value": "未記入",
+      "result": "不良"
+     },
+     {
+      "name": "前の契約の等級",
+      "value": "証券と違う",
+      "result": "注意"
+     },
+     {
+      "name": "重要事項の説明",
+      "value": "説明済み",
+      "result": "良"
+     },
+     {
+      "name": "契約者の署名",
+      "value": "あり",
+      "result": "良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "創業わずか2年で業務品質評価を取得できたシステム活用術とは",
+     "publisher": "hokan",
+     "url": "https://hkn.jp/case/out-lier/"
+    },
+    {
+     "title": "「預かり資産セールスナビ」導入により専門担当者と新たなお客さまの増加に貢献。スピード感のあるお客さま対応の実現へ",
+     "publisher": "キヤノン",
+     "url": "https://canon.jp/business/case/document-soft/saishin"
+    },
+    {
+     "title": "信用組合業界における書面・押印・対面手続きの見直しの進捗状況について",
+     "publisher": "金融庁（会議資料）・全国信用組合中央協会",
+     "url": "https://www.fsa.go.jp/singi/shomen_oin/shiryou/20211222/03.pdf"
+    },
+    {
+     "title": "信用金庫の債権書類管理の集中化動向",
+     "publisher": "信金中央金庫 地域・中小企業研究所",
+     "url": "https://www.scbri.jp/reports/.assets/finance_20200811-3.pdf"
+    }
+   ]
+  },
+  {
+   "id": "finance-4",
+   "job": "契約後の対応",
+   "title": "事故の経過",
+   "kind": "timeline",
+   "trouble": [
+    "担当者が休むと、",
+    "事故が今",
+    "どうなっているか",
+    "誰も",
+    "答えられない"
+   ],
+   "change": [
+    "誰が電話を",
+    "受けても、",
+    "これまでの",
+    "経過を見て",
+    "答えられる"
+   ],
+   "users": "事務・営業",
+   "touch": "過失割合を伝える",
+   "mock": {
+    "subject": "小林様 1/8の事故",
+    "events": [
+     {
+      "date": "1/8",
+      "title": "事故の電話を受ける",
+      "detail": "相手あり・けがなし。警察に届出済み"
+     },
+     {
+      "date": "1/8",
+      "title": "保険会社へ報告",
+      "detail": "受付番号を控え、代車を手配"
+     },
+     {
+      "date": "1/12",
+      "title": "修理の見積が届く",
+      "detail": "前のバンパー交換 18万6千円"
+     },
+     {
+      "date": "1/15",
+      "title": "途中の連絡",
+      "detail": "修理は1週間ほどと小林様に伝えた"
+     },
+     {
+      "date": "1/22",
+      "title": "過失割合の案が届く",
+      "detail": "小林様2・相手8。ご本人へはまだ"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "「脱・紙文化」hokan®で実現する意向把握と進捗管理のDX",
+     "publisher": "hokan",
+     "url": "https://hkn.jp/case/ringerhut/"
+    },
+    {
+     "title": "CTIと連携し、内勤の通話内容を外勤営業に即通知。顧客対応が迅速・確実になりました。",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/cases/nect-hoken/"
+    },
+    {
+     "title": "ライフアシストにいることがステイタスとしたい",
+     "publisher": "CSB",
+     "url": "https://hoken-system.com/voice/casestudy-lifeassist/"
+    },
+    {
+     "title": "システムに蓄積した情報で『徹底されたホスピタリティ』を実現",
+     "publisher": "hokan",
+     "url": "https://hkn.jp/case/happylife/"
+    }
+   ]
+  },
+  {
+   "id": "finance-5",
+   "job": "手数料管理",
+   "title": "手数料の照合",
+   "kind": "match",
+   "trouble": [
+    "保険会社の画面と",
+    "表計算を",
+    "行き来し、",
+    "手数料を",
+    "一件ずつ",
+    "振り分けている"
+   ],
+   "change": [
+    "明細が契約ごとに",
+    "自動で",
+    "振り分けられ、",
+    "合わない分だけを",
+    "確かめる"
+   ],
+   "users": "事務・経営者",
+   "touch": "保険会社に確かめる",
+   "mock": {
+    "left": "見込みの手数料",
+    "right": "保険会社の明細",
+    "rows": [
+     {
+      "item": "A社 自動車 田中様",
+      "left": "9,840円",
+      "right": "9,840円"
+     },
+     {
+      "item": "B社 火災 山本様",
+      "left": "14,200円",
+      "right": "明細に無い"
+     },
+     {
+      "item": "A社 自動車 C運送",
+      "left": "71,280円",
+      "right": "71,280円"
+     },
+     {
+      "item": "B社 賠償 D歯科",
+      "left": "6,300円",
+      "right": "6,300円"
+     },
+     {
+      "item": "A社 自動車 小林様",
+      "left": "10,560円",
+      "right": "8,800円"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "残業消滅！？HOLOS損保事業部RPAプロジェクトメンバーへ聞きました！",
+     "publisher": "CSB",
+     "url": "https://hoken-system.com/column/holos-rpa/"
+    }
+   ]
+  }
+ ]
+}

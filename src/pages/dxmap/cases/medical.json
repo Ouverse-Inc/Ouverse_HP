@@ -1,0 +1,521 @@
+{
+ "id": "medical",
+ "flow": [
+  {
+   "name": "予約・受付",
+   "sub": "予約、問診、保険の確認"
+  },
+  {
+   "name": "診察・治療",
+   "sub": "検査、カルテ、紹介状"
+  },
+  {
+   "name": "処方・調剤",
+   "sub": "処方の確認、薬の在庫"
+  },
+  {
+   "name": "在宅・訪問",
+   "sub": "往診、訪問の順番と連絡"
+  },
+  {
+   "name": "再来・健診",
+   "sub": "次の予約、定期検診、服薬の確認"
+  }
+ ],
+ "core": {
+  "name": "レセプト",
+  "sub": "算定もれ、返戻、窓口の未収"
+ },
+ "screens": [
+  {
+   "id": "medical-1",
+   "job": "予約・受付",
+   "title": "診療台の予約表",
+   "kind": "board",
+   "trouble": [
+    "予約変更の",
+    "電話のたびに",
+    "紙の予約表を",
+    "めくり、",
+    "受付の手が",
+    "止まる"
+   ],
+   "change": [
+    "診療台の横で",
+    "次の予約が取れ、",
+    "空いた枠も",
+    "すぐ分かる"
+   ],
+   "users": "院長・衛生士・受付",
+   "touch": "空いた枠を埋める",
+   "mock": {
+    "unit": "時間",
+    "cols": [
+     "9:00",
+     "9:30",
+     "10:00",
+     "10:30",
+     "11:00",
+     "11:30",
+     "12:00",
+     "12:30"
+    ],
+    "rows": [
+     {
+      "name": "1番 院長",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "Aさん 根の治療",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 2,
+        "label": "Bさん 型取り",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 2,
+        "label": "Cさん 抜歯",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 1,
+        "label": "急患の枠",
+        "state": "plan"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "Dさん 入れ歯",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "2番 勤務医",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "Eさん むし歯",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "Fさん 被せ物",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "キャンセル",
+        "state": "warn"
+       },
+       {
+        "from": 6,
+        "span": 1,
+        "label": "Gさん むし歯",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "3番 衛生士",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "Hさん 定期検診",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "Jさん 歯石取り",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "Kさん 定期検診",
+        "state": "plan"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "Lさん 歯周検査",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "4番 衛生士",
+      "bars": [
+       {
+        "from": 1,
+        "span": 2,
+        "label": "Mさん 歯石取り",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 2,
+        "label": "Nさん 定期検診",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 2,
+        "label": "Pさん 定期検診",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "ばば歯科医院：働き方・休み方改善取組事例",
+     "publisher": "厚生労働省（働き方・休み方改善ポータルサイト）",
+     "url": "https://work-holiday.mhlw.go.jp/detail/04544.html"
+    },
+    {
+     "title": "継承タイミングでの院内DX化。予約と治療計画管理の効率化を実現",
+     "publisher": "DENTIS（株式会社メドレー）",
+     "url": "https://www.dentis-cloud.com/blog/case-20240729"
+    },
+    {
+     "title": "データドリブン経営への転換　Dentisが歯科医院の治療継続率の増加とDXを加速",
+     "publisher": "DENTIS（株式会社メドレー）",
+     "url": "https://www.dentis-cloud.com/blog/case-20250708"
+    },
+    {
+     "title": "電話応答の75%を自動化！AI電話代行により受付業務の効率化とスタッフの負担軽減を実現【アスター歯科 新井宿駅前】",
+     "publisher": "アイブリー（株式会社IVRy）",
+     "url": "https://ivry.jp/case/astershika"
+    },
+    {
+     "title": "IVRy導入で電話応答が1/2へ減少。録音機能で来院者の緊急性を事前に把握。急ぎで対応すべき患者様に集中できるように【医療法人はなだ歯科クリニック】",
+     "publisher": "アイブリー（株式会社IVRy）",
+     "url": "https://ivry.jp/case/hanadadental"
+    }
+   ]
+  },
+  {
+   "id": "medical-2",
+   "job": "診察・治療",
+   "title": "会話からカルテの下書き",
+   "kind": "capture",
+   "trouble": [
+    "話を聞きながら",
+    "画面に打ち込み、",
+    "残りは",
+    "診療のあとに",
+    "書いている"
+   ],
+   "change": [
+    "会話から",
+    "記録の下書きが",
+    "でき、",
+    "医師は",
+    "確かめて",
+    "直すだけ"
+   ],
+   "users": "医師・歯科医師・医療事務",
+   "touch": "評価を確かめる",
+   "mock": {
+    "source": "音声",
+    "sourceText": "咳は3日前から、昨夜38.2度。のどが赤いですね。熱冷ましを5日分出します",
+    "fields": [
+     {
+      "label": "S 訴え",
+      "value": "咳が3日前から、昨夜38.2℃"
+     },
+     {
+      "label": "O 所見",
+      "value": "咽頭の発赤あり"
+     },
+     {
+      "label": "A 評価",
+      "value": "急性上気道炎の疑い"
+     },
+     {
+      "label": "P 方針",
+      "value": "解熱剤 5日分"
+     }
+    ],
+    "review": "A 評価"
+   },
+   "sources": [
+    {
+     "title": "デジカル導入事例インタビュー Vol.43",
+     "publisher": "エムスリーデジカル株式会社",
+     "url": "https://digikar.m3.com/interview/43"
+    },
+    {
+     "title": "黒字から赤字への転落を機に―― 問診も紹介状も算定もれチェックも。地域のかかりつけ病院に根付いた生成AI活用",
+     "publisher": "Ubie株式会社",
+     "url": "https://intro.dr-ubie.com/cases/31"
+    },
+    {
+     "title": "IT導入補助金2020 活用事例 医療業 医療法人社団SED",
+     "publisher": "中小企業基盤整備機構（デジタル化・AI導入補助金）",
+     "url": "https://it-shien.smrj.go.jp/pdf/article/jirei-sed.pdf"
+    }
+   ]
+  },
+  {
+   "id": "medical-3",
+   "job": "処方・調剤",
+   "title": "薬の在庫と発注",
+   "kind": "stock",
+   "trouble": [
+    "発注もれで",
+    "薬が足りず、",
+    "一包化が",
+    "途中で止まる"
+   ],
+   "change": [
+    "なくなりそうな",
+    "薬が先に並び、",
+    "切れる前に",
+    "頼める"
+   ],
+   "users": "薬剤師・調剤事務",
+   "touch": "足りない薬を頼む",
+   "mock": {
+    "rows": [
+     {
+      "name": "カルボシステイン錠",
+      "now": 240,
+      "min": 900,
+      "unit": "錠",
+      "out": "あと2日"
+     },
+     {
+      "name": "アセトアミノフェン錠",
+      "now": 380,
+      "min": 600,
+      "unit": "錠",
+      "out": "あと4日"
+     },
+     {
+      "name": "メトホルミン錠250mg",
+      "now": 1260,
+      "min": 800,
+      "unit": "錠",
+      "out": "あと18日"
+     },
+     {
+      "name": "アムロジピン錠5mg",
+      "now": 1840,
+      "min": 1000,
+      "unit": "錠",
+      "out": "あと23日"
+     },
+     {
+      "name": "センノシド錠12mg",
+      "now": 900,
+      "min": 300,
+      "unit": "錠",
+      "out": "あと45日"
+     },
+     {
+      "name": "経腸栄養剤 250mL",
+      "now": 48,
+      "min": 24,
+      "unit": "缶",
+      "out": "期限 3月末"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "月400件の施設在宅を担う薬局が、在庫金額200万円分を抑制した「業務変革」",
+     "publisher": "株式会社カケハシ",
+     "url": "https://musubi.kakehashi.life/case/230714-steeayakkyoku"
+    },
+    {
+     "title": "患者と薬局、双方の「納得」を追求する。セキ薬品が描く未来の薬局DX",
+     "publisher": "MEDIXS（株式会社メドレー）",
+     "url": "https://medixs.jp/case/seki-todakoen"
+    }
+   ]
+  },
+  {
+   "id": "medical-4",
+   "job": "在宅・訪問",
+   "title": "往診と訪問の順番",
+   "kind": "map",
+   "trouble": [
+    "急な往診が",
+    "入るたび、",
+    "訪問の順番を",
+    "組み直し、",
+    "電話で",
+    "伝えて回る"
+   ],
+   "change": [
+    "急な往診を",
+    "入れると、",
+    "移動の短い",
+    "順番に",
+    "並べ替わり、",
+    "行き先へ",
+    "すぐ向かえる"
+   ],
+   "users": "医師・看護師・薬剤師",
+   "touch": "急な往診を入れる",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "診療所",
+      "x": 50,
+      "y": 46,
+      "state": "done",
+      "note": "13:00 出発"
+     },
+     {
+      "name": "Aさん宅",
+      "x": 24,
+      "y": 28,
+      "state": "done",
+      "note": "13:15 定期"
+     },
+     {
+      "name": "Bホーム",
+      "x": 20,
+      "y": 66,
+      "state": "now",
+      "note": "14:00 3名を診察"
+     },
+     {
+      "name": "Cさん宅",
+      "x": 48,
+      "y": 84,
+      "state": "warn",
+      "note": "発熱 往診の依頼"
+     },
+     {
+      "name": "Dさん宅",
+      "x": 78,
+      "y": 68,
+      "state": "plan",
+      "note": "15:20 定期"
+     },
+     {
+      "name": "Eさん宅",
+      "x": 82,
+      "y": 26,
+      "state": "plan",
+      "note": "16:00 床ずれ処置"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "横浜まちだクリニック様 導入事例｜スケジュールの最適化で訪問件数を向上",
+     "publisher": "株式会社ゼスト",
+     "url": "https://zest.jp/case/yokohamamachidaclinic"
+    },
+    {
+     "title": "株式会社なな様 導入事例｜担当固定のまま訪問件数1.6倍を実現",
+     "publisher": "株式会社ゼスト",
+     "url": "https://zest.jp/case/nana"
+    }
+   ]
+  },
+  {
+   "id": "medical-5",
+   "job": "レセプト",
+   "title": "提出前のレセプト点検",
+   "kind": "match",
+   "trouble": [
+    "毎月10日の",
+    "締切まで、",
+    "カルテとの",
+    "見比べで",
+    "残業が続く"
+   ],
+   "change": [
+    "カルテの入力が",
+    "請求に届き、",
+    "合わない所を",
+    "提出の前に",
+    "直せる"
+   ],
+   "users": "医療事務・院長",
+   "touch": "医師に確かめる",
+   "mock": {
+    "left": "カルテ",
+    "right": "レセプト",
+    "rows": [
+     {
+      "item": "受診した日",
+      "left": "11/6、11/20",
+      "right": "11/6、11/20"
+     },
+     {
+      "item": "再診料",
+      "left": "2回",
+      "right": "2回"
+     },
+     {
+      "item": "血圧の薬の病名",
+      "left": "高血圧症",
+      "right": "高血圧症"
+     },
+     {
+      "item": "脂質の薬の病名",
+      "left": "脂質異常症",
+      "right": "なし"
+     },
+     {
+      "item": "血液検査",
+      "left": "11/6に 1回",
+      "right": "11/6に 1回"
+     },
+     {
+      "item": "心電図",
+      "left": "11/20に 1回",
+      "right": "なし"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "生産性向上のヒント集（令和6年3月）事例7 電子カルテの刷新による業務の削減・効率化",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/content/000935033.pdf"
+    },
+    {
+     "title": "「人が人に向き合う時間を増やす」ために。― 診療所で実現した診察券の廃止とマイナ自動受付（チェックイン）",
+     "publisher": "厚生労働省（オンライン資格確認 導入・活用事例）",
+     "url": "https://cases.iryohokenjyoho-portalsite.jp/onshi/26/"
+    },
+    {
+     "title": "健康保険証での資格確認を積極的に利用したことで、受付業務の負荷を大幅に削減",
+     "publisher": "厚生労働省（オンライン資格確認 導入・活用事例）",
+     "url": "https://cases.iryohokenjyoho-portalsite.jp/onshi/14/"
+    },
+    {
+     "title": "生産性向上のヒント集（令和5年3月）電子カルテシステムの入替による会計、精算業務の効率化",
+     "publisher": "厚生労働省",
+     "url": "https://www.mhlw.go.jp/content/001118344.pdf"
+    },
+    {
+     "title": "黒字から赤字への転落を機に―― 問診も紹介状も算定もれチェックも。地域のかかりつけ病院に根付いた生成AI活用",
+     "publisher": "Ubie株式会社",
+     "url": "https://intro.dr-ubie.com/cases/31"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,512 @@
+{
+ "id": "rental",
+ "flow": [
+  {
+   "name": "予約・見積",
+   "sub": "空きの確認、仮押さえ"
+  },
+  {
+   "name": "出庫準備",
+   "sub": "機材と付属品、出庫前の点検"
+  },
+  {
+   "name": "配送・搬入",
+   "sub": "便の割り当て、据え付け"
+  },
+  {
+   "name": "貸出中の管理",
+   "sub": "延長、訪問点検、返却予定"
+  },
+  {
+   "name": "返却・整備",
+   "sub": "傷の確認、洗浄と消毒"
+  }
+ ],
+ "core": {
+  "name": "稼働管理",
+  "sub": "機材ごとの賃料と修理代"
+ },
+ "screens": [
+  {
+   "id": "rental-1",
+   "job": "予約・見積",
+   "title": "空きと予約の表",
+   "kind": "board",
+   "trouble": [
+    "空きを",
+    "聞かれるたび、",
+    "ホワイトボードと",
+    "倉庫を見て、",
+    "折り返し",
+    "電話している"
+   ],
+   "change": [
+    "貸出中と",
+    "仮押さえが",
+    "1枚の表に出て、",
+    "電話口で空きを",
+    "伝えられる"
+   ],
+   "users": "受付・営業",
+   "touch": "仮押さえを確定する",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木",
+     "金",
+     "土",
+     "日"
+    ],
+    "rows": [
+     {
+      "name": "ショベル 1号",
+      "bars": [
+       {
+        "from": 0,
+        "span": 4,
+        "label": "A建設",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "洗浄と点検",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "ショベル 2号",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "B工務店",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 1,
+        "label": "洗浄と点検",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 3,
+        "label": "仮 C造園",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "高所車 9.9m",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "D電設",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "E塗装",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "発電機25kVA",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "A建設",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "秋まつり",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "テント2×3間",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "運動会 6張",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "秋まつり 8張",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "導入事例 株式会社モダン装美様",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/10/4b0a008d19450f7dfa0e3140bd8b3e2b.pdf"
+    },
+    {
+     "title": "【Base44導入事例】ホワイトボード管理からの脱却｜Web制作会社が\"AIとの対話\"だけで沖縄のレンタカー会社専用の予約システムをつくった話",
+     "publisher": "Base44 日本公式（note）",
+     "url": "https://note.com/base44/n/n006cb3af0a64"
+    },
+    {
+     "title": "ブライダル関連業務をシステムで一元化し、残業時間が10分の1に",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/summary/case10.html"
+    },
+    {
+     "title": "kintone活用！レンタカーDXで売上4倍で人員増はパート2名のみの成功事例をご紹介",
+     "publisher": "船井総合研究所",
+     "url": "https://kuruma-biz.funaisoken.co.jp/blogs/column/column-21069"
+    }
+   ]
+  },
+  {
+   "id": "rental-2",
+   "job": "出庫準備",
+   "title": "積み込みの照合",
+   "kind": "inspect",
+   "trouble": [
+    "本体は",
+    "積んだのに、",
+    "ケーブルなどの",
+    "付属品が足りず、",
+    "現場で気づく"
+   ],
+   "change": [
+    "バーコードを",
+    "読むと、",
+    "足りない",
+    "付属品が",
+    "積む前に分かる"
+   ],
+   "users": "倉庫担当・出庫担当",
+   "touch": "足りない物を積む",
+   "mock": {
+    "target": "音響一式 Bホール 土曜",
+    "items": [
+     {
+      "name": "デジタルミキサー",
+      "value": "1 / 1台",
+      "result": "良"
+     },
+     {
+      "name": "ミキサーの電源コード",
+      "value": "0 / 1本",
+      "result": "注意"
+     },
+     {
+      "name": "パワードスピーカー",
+      "value": "4 / 4台",
+      "result": "良"
+     },
+     {
+      "name": "スピーカースタンド",
+      "value": "4 / 4本",
+      "result": "良"
+     },
+     {
+      "name": "ワイヤレスマイク",
+      "value": "6 / 6本",
+      "result": "良"
+     },
+     {
+      "name": "マイクケーブル 10m",
+      "value": "10 / 12本",
+      "result": "注意"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "導入事例 アークベル株式会社様",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/05/397009fdf9c130a1ef25219eb02faf27.pdf"
+    },
+    {
+     "title": "導入事例 ヤマトヨ産業株式会社様",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2019/09/af0dfd4bcea5c3f830c3aca12578c683.pdf"
+    },
+    {
+     "title": "福祉用具貸与事業者におけるサービス提供の質の向上に向けた業務改善 事例集",
+     "publisher": "日本福祉用具供給協会",
+     "url": "https://fukushiyogu.or.jp/guide/guide-pdf/2020_rouken_gaiyou.pdf?ver2="
+    },
+    {
+     "title": "福祉用具レンタルの協同ライフケア、バーコードをRFIDタグに切り替え、棚卸しや出荷検品の時間を9割削減",
+     "publisher": "IT Leaders（インプレス）",
+     "url": "https://it.impress.co.jp/articles/-/24007"
+    }
+   ]
+  },
+  {
+   "id": "rental-3",
+   "job": "貸出中の管理",
+   "title": "貸した用具と訪問歴",
+   "kind": "timeline",
+   "trouble": [
+    "前の訪問で",
+    "聞いた話が",
+    "担当の手帳に",
+    "しかなく、",
+    "同じことを",
+    "また聞いて",
+    "しまう"
+   ],
+   "change": [
+    "電話を受けた",
+    "人が、",
+    "貸した用具と",
+    "前の訪問を見て、",
+    "すぐ",
+    "答えられる"
+   ],
+   "users": "相談員・事務・配送",
+   "touch": "訪問の記録を足す",
+   "mock": {
+    "subject": "C様 介護ベッドほか",
+    "events": [
+     {
+      "date": "5/14",
+      "title": "ご自宅で相談",
+      "detail": "起き上がりがつらい。寝室は6畳"
+     },
+     {
+      "date": "5/20",
+      "title": "納品と高さ合わせ",
+      "detail": "ベッドと手すり。使い方をご家族に説明"
+     },
+     {
+      "date": "6/19",
+      "title": "1か月後の訪問",
+      "detail": "夜に手すりがぐらつくとご家族から"
+     },
+     {
+      "date": "6/20",
+      "title": "手すりを交換",
+      "detail": "同じ型の新しい品に。写真 2枚"
+     },
+     {
+      "date": "11/20",
+      "title": "半年の点検（予定）",
+      "detail": "担当 佐藤。モニタリングと車いすの相談"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "DX推進事例集 01 クラウドパッケージシステムの導入で情報共有と業務効率化を実現",
+     "publisher": "堺市",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/sakaidxshindan.files/jireisyu.pdf"
+    },
+    {
+     "title": "福祉用具貸与事業者におけるサービス提供の質の向上に向けた業務改善 事例集",
+     "publisher": "日本福祉用具供給協会",
+     "url": "https://fukushiyogu.or.jp/guide/guide-pdf/2020_rouken_gaiyou.pdf?ver2="
+    },
+    {
+     "title": "導入事例 福祉用具トータル管理システム ケアレンツ",
+     "publisher": "ハイテックシステムズ",
+     "url": "https://hitecsys.co.jp/casestudies"
+    }
+   ]
+  },
+  {
+   "id": "rental-4",
+   "job": "返却・整備",
+   "title": "ショベルの返却確認",
+   "kind": "match",
+   "trouble": [
+    "返ってきた",
+    "機械の傷が、",
+    "前からなのか",
+    "分からず、",
+    "修理代を",
+    "言い出せない"
+   ],
+   "change": [
+    "出庫時の",
+    "写真と並べて",
+    "見比べ、",
+    "その場で",
+    "修理代を",
+    "相談できる"
+   ],
+   "users": "整備担当・受付",
+   "touch": "修理の見積を作る",
+   "mock": {
+    "left": "出庫 6/3",
+    "right": "返却 6/27",
+    "rows": [
+     {
+      "item": "バケットの爪",
+      "left": "4本そろう",
+      "right": "1本欠け"
+     },
+     {
+      "item": "ゴムクローラー",
+      "left": "切れなし",
+      "right": "切れなし"
+     },
+     {
+      "item": "作業灯",
+      "left": "割れなし",
+      "right": "レンズ割れ"
+     },
+     {
+      "item": "油もれ",
+      "left": "なし",
+      "right": "なし"
+     },
+     {
+      "item": "燃料",
+      "left": "満タン",
+      "right": "満タン"
+     },
+     {
+      "item": "鍵",
+      "left": "2本",
+      "right": "2本"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "建機レンタル業界における点検業務のペーパーレス化・一元管理の実践事例を公開",
+     "publisher": "SORABITO（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000174.000015533.html"
+    },
+    {
+     "title": "株式会社ライトが「i-Rental 点検」を導入、信頼性ある導入実績をもとに、メンテナンス体制の強化を図る",
+     "publisher": "エキサイトニュース（SORABITO の発表）",
+     "url": "https://www.excite.co.jp/news/article/Prtimes_2025-11-09-15533-127/"
+    },
+    {
+     "title": "県内初 地元でお客様ニーズに応え続け30年。成長を遂げるレンタルサービスが「i-Rental 点検」を導入し点検業務効率化を目指す（新潟県）",
+     "publisher": "SORABITO（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000179.000015533.html"
+    },
+    {
+     "title": "建機レンタル業界・船舶工事の現場における点検・整備情報の一元管理と現場に定着するDXの実践事例を公開",
+     "publisher": "SORABITO（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000177.000015533.html"
+    }
+   ]
+  },
+  {
+   "id": "rental-5",
+   "job": "稼働管理",
+   "title": "機材の稼ぎと修理代",
+   "kind": "ledger",
+   "trouble": [
+    "どの機材が",
+    "稼ぎ、",
+    "どれが置き場で",
+    "眠っているか、",
+    "感覚でしか",
+    "分からない"
+   ],
+   "change": [
+    "1台ごとの",
+    "賃料と修理代が",
+    "並び、",
+    "買い替えや",
+    "売る時期を",
+    "決められる"
+   ],
+   "users": "社長・営業所長",
+   "touch": "売る機材を選ぶ",
+   "mock": {
+    "cols": [
+     "機材",
+     "稼働率",
+     "年の賃料",
+     "年の修理代",
+     "見立て"
+    ],
+    "stateCol": 4,
+    "rows": [
+     [
+      "高所作業車 9.9m",
+      "82%",
+      "263万円",
+      "18万円",
+      "買い足す"
+     ],
+     [
+      "ミニショベル 3t",
+      "71%",
+      "94万円",
+      "12万円",
+      "続ける"
+     ],
+     [
+      "発電機 25kVA",
+      "66%",
+      "40万円",
+      "3万円",
+      "続ける"
+     ],
+     [
+      "振動ローラー 4t",
+      "44%",
+      "79万円",
+      "31万円",
+      "様子を見る"
+     ],
+     [
+      "発電機 45kVA 旧型",
+      "17%",
+      "16万円",
+      "21万円",
+      "売る"
+     ]
+    ]
+   },
+   "sources": [
+    {
+     "title": "導入事例 ヤマトヨ産業株式会社様",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2019/09/af0dfd4bcea5c3f830c3aca12578c683.pdf"
+    },
+    {
+     "title": "導入事例 株式会社モダン装美様",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/10/4b0a008d19450f7dfa0e3140bd8b3e2b.pdf"
+    },
+    {
+     "title": "導入事例 有限会社プラス02様",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/01/368da9c967879d71cee3ae8127995f32.pdf"
+    },
+    {
+     "title": "kintone 導入事例 ダイワ",
+     "publisher": "サイボウズ",
+     "url": "https://kintone-sol.cybozu.co.jp/cases/daiwa.html"
+    },
+    {
+     "title": "DXと社内風土変革でさらなる発展を目指す",
+     "publisher": "データ・マックス",
+     "url": "https://data-max.co.jp/article/73655"
+    }
+   ]
+  }
+ ]
+}

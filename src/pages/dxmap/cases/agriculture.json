@@ -1,0 +1,561 @@
+{
+ "id": "agriculture",
+ "flow": [
+  {
+   "name": "作業計画",
+   "sub": "畑や現場、人と機械の割り当て"
+  },
+  {
+   "name": "見回り・世話",
+   "sub": "温度と水、牛や魚の様子"
+  },
+  {
+   "name": "収穫・水揚げ",
+   "sub": "採れる量と時期の見込み"
+  },
+  {
+   "name": "受注・販売",
+   "sub": "注文の受け付け、売り先"
+  },
+  {
+   "name": "選別・出荷",
+   "sub": "規格分け、荷造り、伝票"
+  }
+ ],
+ "core": {
+  "name": "収支管理",
+  "sub": "品目や畑ごとの売上と原価"
+ },
+ "screens": [
+  {
+   "id": "agriculture-1",
+   "job": "作業計画",
+   "title": "1週間の作業割り当て",
+   "kind": "board",
+   "trouble": [
+    "田畑が増え、",
+    "朝に",
+    "集まらないと、",
+    "誰がどこへ",
+    "行くか",
+    "決まらない"
+   ],
+   "change": [
+    "明日の割り当てと",
+    "畑の地図が、",
+    "前の晩に",
+    "全員のスマホへ",
+    "届く"
+   ],
+   "users": "農場長・作業する全員",
+   "touch": "雨で組み替える",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木 雨",
+     "金",
+     "土"
+    ],
+    "rows": [
+     {
+      "name": "佐藤",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "代かき1〜4番",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "代かき5〜8番",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "田植え1〜4番",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田中",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "育苗ハウス",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 2,
+        "label": "あぜ草刈り",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "キャベツ防除",
+        "state": "warn"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "苗運び",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "パート4名",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "トマト収穫",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "袋詰め",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "箱作り",
+        "state": "plan"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "トマト収穫",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "実習生2名",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "キャベツ収穫",
+        "state": "now"
+       },
+       {
+        "from": 3,
+        "span": 1,
+        "label": "機械の手入れ",
+        "state": "plan"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "キャベツ収穫",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "トラクター",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "代かき",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "代かき",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "点検",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "田植機",
+      "bars": [
+       {
+        "from": 3,
+        "span": 1,
+        "label": "試運転",
+        "state": "plan"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "田植え",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "農業新技術活用事例（2024年7月） No.55",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/kanbo/smart/jirei/attach/pdf/smajirei_2019-387.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-2",
+   "job": "見回り・世話",
+   "title": "夜のハウスの見張り",
+   "kind": "sensor",
+   "trouble": [
+    "冷え込む夜は",
+    "暖房が",
+    "止まらないか",
+    "心配で、",
+    "何度も",
+    "見に行く"
+   ],
+   "change": [
+    "温度が",
+    "下がると",
+    "スマホが鳴り、",
+    "どのハウスか",
+    "家で",
+    "分かる"
+   ],
+   "users": "生産者・農場長",
+   "touch": "当番に知らせる",
+   "mock": {
+    "gauges": [
+     {
+      "name": "1号ハウス 気温",
+      "value": 13.2,
+      "unit": "℃",
+      "low": 10,
+      "high": 30
+     },
+     {
+      "name": "2号ハウス 気温",
+      "value": 8.6,
+      "unit": "℃",
+      "low": 10,
+      "high": 30
+     },
+     {
+      "name": "1号ハウス 湿度",
+      "value": 84,
+      "unit": "%",
+      "low": 60,
+      "high": 95
+     },
+     {
+      "name": "重油の残り",
+      "value": 420,
+      "unit": "L",
+      "low": 200,
+      "high": 1000
+     }
+    ],
+    "trend": [
+     14,
+     13.6,
+     13.3,
+     13,
+     12.7,
+     12.4,
+     12.2,
+     11.1,
+     9.8,
+     8.6
+    ],
+    "alert": "2号ハウス 8.6℃。暖房が止まっています"
+   },
+   "sources": [
+    {
+     "title": "中小規模の園芸作経営における「通い農業支援システム」の導入効果（東北農業研究 第76号）",
+     "publisher": "農研機構 東北農業研究センター",
+     "url": "https://www.naro.go.jp/org/tarc/to-noken/DB/DATA/076/076-103.pdf"
+    },
+    {
+     "title": "環境モニタリングセンサー導入による適正な花きハウス管理の実現【79】",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/kanbo/smart/jirei/attach/pdf/smajirei_2019-467.pdf"
+    },
+    {
+     "title": "九州農政局管内のスマート農業取組事例（令和8年9月） No.36",
+     "publisher": "九州農政局",
+     "url": "https://www.maff.go.jp/kyusyu/seisan/gizyutu/attach/pdf/smart-24.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-3",
+   "job": "収穫・水揚げ",
+   "title": "週ごとの収穫予測",
+   "kind": "forecast",
+   "trouble": [
+    "来週どれだけ",
+    "採れるか",
+    "読めず、",
+    "注文に",
+    "足りない日と",
+    "余る日が",
+    "出る"
+   ],
+   "change": [
+    "数週間先まで",
+    "採れる量が",
+    "週ごとに出て、",
+    "早めに",
+    "売り先を",
+    "決められる"
+   ],
+   "users": "農場長・出荷担当",
+   "touch": "取引先に知らせる",
+   "mock": {
+    "unit": "箱",
+    "labels": [
+     "5/4",
+     "5/11",
+     "5/18",
+     "5/25",
+     "6/1",
+     "6/8",
+     "6/15",
+     "6/22"
+    ],
+    "actual": [
+     412,
+     438,
+     405,
+     451,
+     null,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     405,
+     445,
+     420,
+     448,
+     486,
+     562,
+     530,
+     440
+    ],
+    "note": "トマト 6/8の週は注文より60箱多い"
+   },
+   "sources": [
+    {
+     "title": "九州農政局管内のスマート農業取組事例（令和8年9月） No.28",
+     "publisher": "九州農政局",
+     "url": "https://www.maff.go.jp/kyusyu/seisan/gizyutu/attach/pdf/smart-24.pdf"
+    },
+    {
+     "title": "令和4年度 デジタル技術を活用した青果物の供給可能量等の予測技術に関する調査報告書",
+     "publisher": "農林水産省（委託先 富士通総研）",
+     "url": "https://www.maff.go.jp/j/kanbo/dx/attach/pdf/250425-1.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-4",
+   "job": "受注・販売",
+   "title": "注文から出荷伝票",
+   "kind": "sheet",
+   "trouble": [
+    "FAXと電話で",
+    "届く注文を、",
+    "夜に",
+    "送り状と伝票へ",
+    "手で",
+    "書き写している"
+   ],
+   "change": [
+    "注文を",
+    "一度入れると、",
+    "送り状と伝票が",
+    "そろい、",
+    "前回の注文も",
+    "すぐ",
+    "呼び出せる"
+   ],
+   "users": "出荷担当・事務",
+   "touch": "送り状も出す",
+   "mock": {
+    "doc": "出荷伝票",
+    "fields": [
+     {
+      "label": "取引先",
+      "value": "B青果店"
+     },
+     {
+      "label": "届け日",
+      "value": "5/14（木）朝着"
+     },
+     {
+      "label": "受けた注文",
+      "value": "FAX 5/12 16:40"
+     },
+     {
+      "label": "届け先",
+      "value": "前回と同じ 東店"
+     },
+     {
+      "label": "送り状",
+      "value": "1枚・71箱"
+     }
+    ],
+    "lines": [
+     {
+      "name": "トマト L（4kg）",
+      "qty": 20,
+      "price": 1400,
+      "amount": 28000
+     },
+     {
+      "name": "キャベツ8玉（10kg）",
+      "qty": 35,
+      "price": 900,
+      "amount": 31500
+     },
+     {
+      "name": "ブロッコリー（6kg）",
+      "qty": 16,
+      "price": 2500,
+      "amount": 40000
+     }
+    ],
+    "total": 99500
+   },
+   "sources": [
+    {
+     "title": "受注のアナログ業務を効率化！ ヤマトフィナンシャルが収穫シーズンのお悩み解決セミナーを開催【レポート】（タイアップ記事）",
+     "publisher": "マイナビ農業（ヤマトフィナンシャル提供）",
+     "url": "https://agri.mynavi.jp/2020_03_25_110629"
+    },
+    {
+     "title": "受注から出荷、納品までのプロセスをSalesforceで最適化",
+     "publisher": "セールスフォース・ジャパン",
+     "url": "https://www.salesforce.com/jp/customer-stories/tpr/"
+    },
+    {
+     "title": "加工・業務用契約栽培におけるスマート農業の利用と評価（野菜情報 2022年5月号）",
+     "publisher": "農畜産業振興機構",
+     "url": "https://www.alic.go.jp/content/001207786.pdf"
+    }
+   ]
+  },
+  {
+   "id": "agriculture-5",
+   "job": "収支管理",
+   "title": "品目ごとの収支",
+   "kind": "ledger",
+   "trouble": [
+    "畑は",
+    "忙しいのに、",
+    "どの作物が",
+    "手元にお金を",
+    "残したのか",
+    "見当がつかない"
+   ],
+   "change": [
+    "日報の作業時間と",
+    "資材代が",
+    "品目ごとに",
+    "まとまり、",
+    "赤字の作物が",
+    "見つかる"
+   ],
+   "users": "経営者・農場長",
+   "touch": "赤字だけ見る",
+   "mock": {
+    "cols": [
+     "品目と面積",
+     "売上",
+     "費用（人件費込）",
+     "10aの差引",
+     "結果"
+    ],
+    "stateCol": 4,
+    "rows": [
+     [
+      "トマト 30a",
+      "1,485万円",
+      "1,188万円",
+      "+99.0万円",
+      "黒字"
+     ],
+     [
+      "ブロッコリー 1.2ha",
+      "528万円",
+      "438万円",
+      "+7.5万円",
+      "黒字"
+     ],
+     [
+      "キャベツ 2ha",
+      "765万円",
+      "625万円",
+      "+7.0万円",
+      "黒字"
+     ],
+     [
+      "米 6ha",
+      "1,056万円",
+      "750万円",
+      "+5.1万円",
+      "黒字"
+     ],
+     [
+      "枝豆 80a",
+      "280万円",
+      "312万円",
+      "−4.0万円",
+      "赤字"
+     ]
+    ]
+   },
+   "sources": [
+    {
+     "title": "IT活用で社内見える化を推進（農業経営・就農支援センター 支援事例）",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/keiei/nougyoukeiei_syuunoushien_center/R5_support_jirei/18_support_nigata.pdf"
+    },
+    {
+     "title": "りんご栽培の作業を「見える化」 労働生産性の高い農業を追求【もりやま園株式会社（青森県弘前市）】",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20221226.html"
+    },
+    {
+     "title": "農業法人の財務状況の特徴と経営改善のための取組について（令和6年6月）",
+     "publisher": "農林水産省",
+     "url": "https://www.maff.go.jp/j/keiei/attach/pdf/ikusei_kyogikai-93.pdf"
+    },
+    {
+     "title": "作業日報で毎日の数値化による業務効率化とスタッフ満足度向上（令和4年度事例 No.1）",
+     "publisher": "林野庁",
+     "url": "https://www.rinya.maff.go.jp/j/kaihatu/kikai/attach/pdf/R4jirei-1.pdf"
+    },
+    {
+     "title": "加工・業務用契約栽培におけるスマート農業の利用と評価（野菜情報 2022年5月号）",
+     "publisher": "農畜産業振興機構",
+     "url": "https://www.alic.go.jp/content/001207786.pdf"
+    }
+   ]
+  }
+ ]
+}

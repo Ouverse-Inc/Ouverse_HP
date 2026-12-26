@@ -1,0 +1,450 @@
+{
+ "id": "retail",
+ "flow": [
+  {
+   "name": "仕入・発注",
+   "sub": "売れ行き、発注の数、仕入先"
+  },
+  {
+   "name": "検品・在庫",
+   "sub": "納品の確認、棚卸し、店とネット"
+  },
+  {
+   "name": "売場・期限",
+   "sub": "品出し、値札、期限と値引き"
+  },
+  {
+   "name": "接客・レジ",
+   "sub": "会計、お客様の記録、予約"
+  },
+  {
+   "name": "通販・配達",
+   "sub": "ネット注文、発送、移動販売"
+  }
+ ],
+ "core": {
+  "name": "粗利とロス",
+  "sub": "商品ごとのもうけと廃棄"
+ },
+ "screens": [
+  {
+   "id": "retail-1",
+   "job": "仕入・発注",
+   "title": "弁当の発注の目安",
+   "kind": "forecast",
+   "trouble": [
+    "天気が",
+    "読めず、",
+    "弁当が",
+    "夕方に余る",
+    "日も、",
+    "昼で",
+    "切れる日もある"
+   ],
+   "change": [
+    "天気と",
+    "前の売れ方から",
+    "明日売れる数が出て、",
+    "発注の",
+    "目安になる"
+   ],
+   "users": "惣菜担当・日配担当",
+   "touch": "雨の予報を入れる",
+   "mock": {
+    "unit": "個",
+    "labels": [
+     "6(火)",
+     "7(水)",
+     "8(木)",
+     "9(金)",
+     "10(土)",
+     "11(日)",
+     "12(月)",
+     "13(火)",
+     "14(水)",
+     "15(木)"
+    ],
+    "actual": [
+     41,
+     44,
+     40,
+     47,
+     58,
+     62,
+     43,
+     null,
+     null,
+     null
+    ],
+    "forecast": [
+     43,
+     43,
+     42,
+     46,
+     60,
+     61,
+     44,
+     42,
+     34,
+     41
+    ],
+    "note": "のり弁当 14日は雨の予報、発注は34個"
+   },
+   "sources": [
+    {
+     "title": "中小サービス事業者の生産性向上のためのガイドライン（平成28年2月改訂） 第4章 事例",
+     "publisher": "経済産業省",
+     "url": "https://mirasapo-plus.go.jp/resource/pdf/servicesangyou25_03.pdf"
+    },
+    {
+     "title": "省力化ナビ 小売業の事例「POSレジの導入で需要に応じた運営を実現」",
+     "publisher": "中小企業基盤整備機構",
+     "url": "https://labour-saving.smrj.go.jp/casestudy/0013-03-kouri-1.pdf"
+    },
+    {
+     "title": "藤三、全25店舗へ自動発注「sinops」を導入",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/882487"
+    },
+    {
+     "title": "岡山県の食品スーパー、マルイがAI需要予測を全店舗に導入、来客数を90％の精度で予測",
+     "publisher": "インプレス IT Leaders",
+     "url": "https://it.impress.co.jp/articles/-/26838"
+    }
+   ]
+  },
+  {
+   "id": "retail-2",
+   "job": "検品・在庫",
+   "title": "店とネットの在庫",
+   "kind": "stock",
+   "trouble": [
+    "店で売れた品が",
+    "ネットに残り、",
+    "注文のあとで",
+    "おわびの連絡を",
+    "入れる"
+   ],
+   "change": [
+    "店で1枚",
+    "売れると",
+    "ネットの数も",
+    "減り、",
+    "おわびの",
+    "連絡が要らなく",
+    "なる"
+   ],
+   "users": "店長・通販担当",
+   "touch": "店で1枚売る",
+   "mock": {
+    "rows": [
+     {
+      "name": "綿シャツ 白 L",
+      "now": 1,
+      "min": 3,
+      "unit": "枚",
+      "out": "土曜に切れる"
+     },
+     {
+      "name": "綿シャツ 白 M",
+      "now": 6,
+      "min": 3,
+      "unit": "枚",
+      "out": "来月まで"
+     },
+     {
+      "name": "デニム 紺 30",
+      "now": 5,
+      "min": 3,
+      "unit": "本",
+      "out": "3週間もつ"
+     },
+     {
+      "name": "革スニーカー 26.0",
+      "now": 2,
+      "min": 3,
+      "unit": "足",
+      "out": "来週に切れる"
+     },
+     {
+      "name": "帆布トート 生成り",
+      "now": 9,
+      "min": 4,
+      "unit": "個",
+      "out": "来月まで"
+     },
+     {
+      "name": "靴下 3足組 黒",
+      "now": 18,
+      "min": 10,
+      "unit": "組",
+      "out": "来月まで"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "「株式会社スワロースポーツ」越境ECで海外まで販路を広げる野球用品店",
+     "publisher": "中小企業基盤整備機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/good_company/2018121001.html"
+    },
+    {
+     "title": "推進事例集 〜事例から学ぶ中小企業のDXの進め方〜",
+     "publisher": "公益財団法人堺市産業振興センター",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/sakaidxshindan.files/jireisyu.pdf"
+    },
+    {
+     "title": "堺のサービス事業者のデジタルツール導入事例集",
+     "publisher": "堺市",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/digital-tools-guide.files/case-studies.pdf"
+    },
+    {
+     "title": "省力化ナビ 小売業の事例「在庫管理ツールで常に在庫把握」",
+     "publisher": "中小企業基盤整備機構",
+     "url": "https://labour-saving.smrj.go.jp/casestudy/0014-03-kouri-2.pdf"
+    }
+   ]
+  },
+  {
+   "id": "retail-3",
+   "job": "売場・期限",
+   "title": "期限の見回り",
+   "kind": "inspect",
+   "trouble": [
+    "棚を一つずつ",
+    "見て回り、",
+    "期限の近い品を",
+    "目で探して",
+    "シールを貼る"
+   ],
+   "change": [
+    "期限の近い品を",
+    "スマホが知らせ、",
+    "値引きの",
+    "シールも出せる"
+   ],
+   "users": "売場担当・パート",
+   "touch": "値引きシールを出す",
+   "mock": {
+    "target": "日配の冷蔵ケース 3番",
+    "items": [
+     {
+      "name": "牛乳 1L",
+      "value": "あと6日",
+      "result": "良"
+     },
+     {
+      "name": "絹豆腐 350g",
+      "value": "あと5日",
+      "result": "良"
+     },
+     {
+      "name": "生クリーム 200ml",
+      "value": "あと2日 2割引",
+      "result": "注意"
+     },
+     {
+      "name": "ちくわ 4本入",
+      "value": "あと7日",
+      "result": "良"
+     },
+     {
+      "name": "生うどん 2食",
+      "value": "今日まで 半額",
+      "result": "注意"
+     },
+     {
+      "name": "ロースハム 4枚",
+      "value": "あと16日",
+      "result": "良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "京急ストア全40店舗で賞味期限管理サービス「sinops-Dcont」導入完了、食品ロス削減と業務効率化を実現",
+     "publisher": "コマースピック（製品を売るシノプスの発表を掲載）",
+     "url": "https://www.commercepick.com/?p=86362"
+    },
+    {
+     "title": "惣菜の値引き判断にAIを活用、シール発行まで業務を標準化",
+     "publisher": "株式会社シノプス",
+     "url": "https://www.sinops.jp/news/260313/"
+    },
+    {
+     "title": "“デジタル値引きシール”で業務負荷をどのぐらい軽減できるか、山形県の食品スーパーが検証",
+     "publisher": "インプレス IT Leaders",
+     "url": "https://it.impress.co.jp/articles/-/27653"
+    }
+   ]
+  },
+  {
+   "id": "retail-4",
+   "job": "接客・レジ",
+   "title": "お客様の購入記録",
+   "kind": "timeline",
+   "trouble": [
+    "お客様の",
+    "好みや相談は",
+    "紙のカルテで、",
+    "探すあいだ",
+    "お待たせして",
+    "しまう"
+   ],
+   "change": [
+    "誰が接客しても",
+    "前の品と相談が",
+    "分かり、",
+    "買い足しの頃に",
+    "声をかけられる"
+   ],
+   "users": "販売員・店長",
+   "touch": "買い足しを案内する",
+   "mock": {
+    "subject": "佐藤様 会員No.0312",
+    "events": [
+     {
+      "date": "4/12",
+      "title": "化粧水と乳液を購入",
+      "detail": "しっとりタイプ。乾燥が気になる"
+     },
+     {
+      "date": "6/21",
+      "title": "化粧水を買い足し",
+      "detail": "前回から70日で使い切り"
+     },
+     {
+      "date": "8/30",
+      "title": "さっぱりタイプに変更",
+      "detail": "夏はべたつくと相談。化粧水を購入"
+     },
+     {
+      "date": "10/4",
+      "title": "美容液の試供品",
+      "detail": "乾燥の季節に合わせ3回分。担当は田中"
+     },
+     {
+      "date": "11/8",
+      "title": "化粧水がなくなる頃",
+      "detail": "冬はしっとりに戻すか聞く"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "化粧品専門店だからこその接客をLINEで拡充！LINE公式アカウントとLINEミニアプリでユーザー単価123％に",
+     "publisher": "LINEヤフー for Business",
+     "url": "https://www.lycbiz.com/jp/case-study/line-official-account/hoshinokuni/"
+    },
+    {
+     "title": "堺のサービス事業者のデジタルツール導入事例集",
+     "publisher": "堺市",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/digital-tools-guide.files/case-studies.pdf"
+    }
+   ]
+  },
+  {
+   "id": "retail-5",
+   "job": "粗利とロス",
+   "title": "商品別の粗利とロス",
+   "kind": "ledger",
+   "trouble": [
+    "よく売れる品が",
+    "もうかっているか、",
+    "棚卸しが",
+    "済むまで",
+    "分からない"
+   ],
+   "change": [
+    "粗利とロスが",
+    "毎朝",
+    "商品ごとに並び、",
+    "売価と発注を",
+    "見直せる"
+   ],
+   "users": "店長・仕入担当",
+   "touch": "ロスの順に並べる",
+   "mock": {
+    "cols": [
+     "商品",
+     "週の売上",
+     "粗利率",
+     "ロス率",
+     "状態"
+    ],
+    "stateCol": 4,
+    "rows": [
+     [
+      "鶏のから揚げ",
+      "21.4万円",
+      "47%",
+      "3.2%",
+      "好調"
+     ],
+     [
+      "のり弁当",
+      "13.3万円",
+      "39%",
+      "2.8%",
+      "好調"
+     ],
+     [
+      "銀鮭の切身 2切",
+      "11.7万円",
+      "11%",
+      "8.4%",
+      "注意 売価が低い"
+     ],
+     [
+      "食パン 6枚",
+      "9.8万円",
+      "21%",
+      "1.1%",
+      "ふつう"
+     ],
+     [
+      "太巻き",
+      "5.2万円",
+      "18%",
+      "14.6%",
+      "注意 作りすぎ"
+     ],
+     [
+      "木綿豆腐 300g",
+      "4.1万円",
+      "24%",
+      "0.8%",
+      "ふつう"
+     ]
+    ]
+   },
+   "sources": [
+    {
+     "title": "「株式会社スワロースポーツ」越境ECで海外まで販路を広げる野球用品店",
+     "publisher": "中小企業基盤整備機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/good_company/2018121001.html"
+    },
+    {
+     "title": "中小サービス事業者の生産性向上のためのガイドライン（平成28年2月改訂） 第4章 事例",
+     "publisher": "経済産業省",
+     "url": "https://mirasapo-plus.go.jp/resource/pdf/servicesangyou25_03.pdf"
+    },
+    {
+     "title": "藤三、全25店舗へ自動発注「sinops」を導入",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/882487"
+    },
+    {
+     "title": "静岡商組、経営改革セミナー実施 ライフテクトヤマグチ・山口社長が登壇",
+     "publisher": "電波新聞デジタル",
+     "url": "https://dempa-digital.com/article/696085"
+    },
+    {
+     "title": "地域住民の生活に身近な事業の存続・承継等事例集（事例 43）",
+     "publisher": "総務省 行政評価局",
+     "url": "https://www.soumu.go.jp/main_content/000737281.pdf"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,465 @@
+{
+ "id": "recycling",
+ "flow": [
+  {
+   "name": "受付・契約",
+   "sub": "回収の依頼、委託契約、許可の確認"
+  },
+  {
+   "name": "配車",
+   "sub": "車と箱の割り当て、回る順番"
+  },
+  {
+   "name": "収集運搬",
+   "sub": "積込み、回収量の記録、運搬"
+  },
+  {
+   "name": "計量・受入",
+   "sub": "台貫、品目の確認、受入伝票"
+  },
+  {
+   "name": "選別・処分",
+   "sub": "破砕、保管、出荷、処分の報告"
+  }
+ ],
+ "core": {
+  "name": "品目別収支",
+  "sub": "処理費・売却と処分費の差"
+ },
+ "screens": [
+  {
+   "id": "recycling-1",
+   "job": "配車",
+   "title": "今日の回収ルート",
+   "kind": "map",
+   "trouble": [
+    "どの箱が",
+    "満杯かは",
+    "行くまで",
+    "分からず、",
+    "空に近い箱にも",
+    "車を出している"
+   ],
+   "change": [
+    "箱の",
+    "たまり具合が",
+    "地図に出て、",
+    "満杯の所から",
+    "回る道順を",
+    "運転手に送れる"
+   ],
+   "users": "配車担当・運転手",
+   "touch": "運転手に送る",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "車庫",
+      "x": 8,
+      "y": 80,
+      "state": "done",
+      "note": "7:30 出発"
+     },
+     {
+      "name": "A工場",
+      "x": 24,
+      "y": 52,
+      "state": "done",
+      "note": "8:10 回収済み"
+     },
+     {
+      "name": "B倉庫",
+      "x": 20,
+      "y": 20,
+      "state": "now",
+      "note": "積込み中"
+     },
+     {
+      "name": "C店",
+      "x": 48,
+      "y": 14,
+      "state": "warn",
+      "note": "満杯 先に回る"
+     },
+     {
+      "name": "D工場",
+      "x": 74,
+      "y": 28,
+      "state": "plan",
+      "note": "たまり 80%"
+     },
+     {
+      "name": "E店",
+      "x": 60,
+      "y": 56,
+      "state": "plan",
+      "note": "たまり 70%"
+     },
+     {
+      "name": "処理場",
+      "x": 88,
+      "y": 78,
+      "state": "plan",
+      "note": "14:00 荷下ろし"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "富山県の産廃業が紙ベースの配車業務を電子化、現場を納得させた方法",
+     "publisher": "日経クロステック",
+     "url": "https://xtech.nikkei.com/atcl/nxt/column/18/00001/06622/"
+    },
+    {
+     "title": "IoTを活用した古紙回収カートシステムの構築と業務効率化（センター活用事例 株式会社増田喜）",
+     "publisher": "ふくい産業支援センター",
+     "url": "https://www.fisc.jp/case/masuda/"
+    },
+    {
+     "title": "関西クリアセンター株式会社 導入事例",
+     "publisher": "LINE WORKS",
+     "url": "https://line-works.com/cases/kansai-cc/"
+    },
+    {
+     "title": "産業廃棄物処理におけるAI・IoT等の導入事例集",
+     "publisher": "環境省",
+     "url": "https://www.env.go.jp/content/900535534.pdf"
+    },
+    {
+     "title": "収集運搬車の業務をリアルタイムに管理 30分かけていたアサイン時間をほぼゼロに！",
+     "publisher": "ナビッピドットコム",
+     "url": "https://www.navi-p.com/reporta/case3/"
+    }
+   ]
+  },
+  {
+   "id": "recycling-2",
+   "job": "収集運搬",
+   "title": "マニフェストの足どり",
+   "kind": "timeline",
+   "trouble": [
+    "現場の",
+    "手書きメモを、",
+    "帰ってから",
+    "マニフェストに",
+    "1件ずつ",
+    "書き写している"
+   ],
+   "change": [
+    "積んだ所で",
+    "スマホに",
+    "入れると、",
+    "運搬と処分の",
+    "報告まで",
+    "1件でつながる"
+   ],
+   "users": "運転手・事務",
+   "touch": "運搬終了を報告する",
+   "mock": {
+    "subject": "B工場 廃プラの1件",
+    "events": [
+     {
+      "date": "9/3",
+      "title": "引渡しを登録",
+      "detail": "廃プラ 6m³。パレット4枚は次回に残す"
+     },
+     {
+      "date": "9/3",
+      "title": "運搬を終える",
+      "detail": "10:42 積込み、13:20 処理場に到着"
+     },
+     {
+      "date": "9/3",
+      "title": "台貫で計量",
+      "detail": "正味 2,080kg。換算の2.1tとほぼ同じ"
+     },
+     {
+      "date": "9/4",
+      "title": "運搬終了の報告",
+      "detail": "期限は運搬から3日以内。あとは送るだけ"
+     },
+     {
+      "date": "9/10",
+      "title": "処分終了の報告",
+      "detail": "処理場の記録から入る（予定）"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "新マニフェスト管理ソフト導入で産廃回収業務を効率化、環境を整備して地域の理解にも努める",
+     "publisher": "リコージャパン 中小企業応援サイト",
+     "url": "https://www.ricoh.co.jp/magazines/smb/casestudy/003568/"
+    },
+    {
+     "title": "『3K』の常識を覆す！従業員本位のDXで、1日3時間の時短と業界の未来を創造",
+     "publisher": "日本テレワーク協会",
+     "url": "https://www.japan-telework.or.jp/library/6a02e870206f0279a0dd8dd1/6a72e9297f3ce24d46ba92fd.pdf"
+    },
+    {
+     "title": "電子マニフェスト導入の効果 株式会社こっこー",
+     "publisher": "広島県資源循環協会（広島県ホームページ）",
+     "url": "https://www.pref.hiroshima.lg.jp/uploaded/attachment/562184.pdf"
+    },
+    {
+     "title": "太陽都市クリーナー 事例発表",
+     "publisher": "厚生労働省",
+     "url": "https://telework.mhlw.go.jp/kagayakutelework/symposium/pdf/report/2025/file04.pdf"
+    },
+    {
+     "title": "古紙回収の記録をデータ化し 経理処理に悩むお母様に親孝行",
+     "publisher": "CAMINOVA MARKETING",
+     "url": "https://www.caminova-m.co.jp/case/0011.htm"
+    }
+   ]
+  },
+  {
+   "id": "recycling-3",
+   "job": "計量・受入",
+   "title": "契約と荷の照合",
+   "kind": "match",
+   "trouble": [
+    "契約にある",
+    "品目か、",
+    "一台ごとに",
+    "紙の契約書で",
+    "確かめている"
+   ],
+   "change": [
+    "予約と契約が",
+    "先に並び、",
+    "契約にない",
+    "品目は",
+    "受ける前に",
+    "分かる"
+   ],
+   "users": "受付・計量係",
+   "touch": "運転手に確かめる",
+   "mock": {
+    "left": "契約と予約",
+    "right": "台貫の受付",
+    "rows": [
+     {
+      "item": "排出事業者",
+      "left": "C建設",
+      "right": "C建設"
+     },
+     {
+      "item": "現場",
+      "left": "解体工事 2期",
+      "right": "解体工事 2期"
+     },
+     {
+      "item": "車番",
+      "left": "12-34",
+      "right": "12-34"
+     },
+     {
+      "item": "品目",
+      "left": "木くず",
+      "right": "木くず・廃プラ"
+     },
+     {
+      "item": "荷姿",
+      "left": "バラ",
+      "right": "バラ"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "クラウドシステム導入前の課題と導入後の改善点（三重県循環型社会形成推進会議 資料2）",
+     "publisher": "三重県",
+     "url": "https://www.pref.mie.lg.jp/common/content/001093904.pdf"
+    },
+    {
+     "title": "契約書をシステム管理！契約確認をシステムで行うことにより、窓口処理がスムーズに！",
+     "publisher": "あさかわシステムズ",
+     "url": "https://keiryo.jp/case/08.html"
+    },
+    {
+     "title": "産廃処理業における産業廃棄物の計量業務をデジタル化で改善した事例",
+     "publisher": "北陸コンピュータ・サービス",
+     "url": "https://www.hcs.co.jp/casestudy/237-industrial-waste-measurement-management-case/"
+    }
+   ]
+  },
+  {
+   "id": "recycling-4",
+   "job": "選別・処分",
+   "title": "破砕機の日常点検",
+   "kind": "inspect",
+   "trouble": [
+    "軸の熱や",
+    "刃の傷みは",
+    "音で",
+    "気づくしか",
+    "なく、",
+    "止まってから",
+    "修理を呼ぶ"
+   ],
+   "change": [
+    "今日の値が",
+    "前回と",
+    "並んで出て、",
+    "止まる前に",
+    "修理を頼める"
+   ],
+   "users": "処理場の作業員",
+   "touch": "軸受の交換を頼む",
+   "mock": {
+    "target": "破砕機 1号 日常点検",
+    "items": [
+     {
+      "name": "軸受の温度",
+      "value": "62℃ 前回48℃",
+      "result": "注意"
+     },
+     {
+      "name": "刃の欠け・摩耗",
+      "value": "欠けなし",
+      "result": "良"
+     },
+     {
+      "name": "作動油の量",
+      "value": "規定内",
+      "result": "良"
+     },
+     {
+      "name": "ベルトの片寄り",
+      "value": "なし",
+      "result": "良"
+     },
+     {
+      "name": "散水ノズル",
+      "value": "1か所詰まり",
+      "result": "不良"
+     },
+     {
+      "name": "非常停止ボタン",
+      "value": "作動よし",
+      "result": "良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "興徳クリーナー、工場の日常点検報告をアプリ化し、年間400時間の業務を削減",
+     "publisher": "Platio（アステリア）",
+     "url": "https://platio-ai.com/case/kotoku"
+    },
+    {
+     "title": "デジタル化を機に日々の保守点検を効率化し、24時間稼働するプラントを守っています",
+     "publisher": "Smart Attack",
+     "url": "https://www.smartattack.jp/example/3747/"
+    }
+   ]
+  },
+  {
+   "id": "recycling-5",
+   "job": "品目別収支",
+   "title": "品目別の粗利表",
+   "kind": "ledger",
+   "trouble": [
+    "相場が",
+    "下がっても、",
+    "先月の単価の",
+    "まま引き取り、",
+    "もうけが",
+    "消えている"
+   ],
+   "change": [
+    "量った重さと",
+    "単価が",
+    "その日に",
+    "そろい、",
+    "もうけの薄い",
+    "品目に",
+    "早く気づける"
+   ],
+   "users": "社長・営業",
+   "touch": "処理費を見直す",
+   "mock": {
+    "cols": [
+     "品目",
+     "今月の量",
+     "1kgの粗利",
+     "先月との差",
+     "状態"
+    ],
+    "stateCol": 4,
+    "rows": [
+     [
+      "廃プラ",
+      "86.2t",
+      "12円",
+      "−4円",
+      "注意"
+     ],
+     [
+      "木くず",
+      "142.5t",
+      "7円",
+      "+1円",
+      "黒字"
+     ],
+     [
+      "がれき類",
+      "318.0t",
+      "2円",
+      "0円",
+      "黒字"
+     ],
+     [
+      "段ボール",
+      "51.4t",
+      "5円",
+      "+1円",
+      "黒字"
+     ],
+     [
+      "鉄くず",
+      "28.7t",
+      "9円",
+      "+2円",
+      "黒字"
+     ],
+     [
+      "混合廃棄物",
+      "63.9t",
+      "−3円",
+      "−5円",
+      "赤字"
+     ]
+    ]
+   },
+   "sources": [
+    {
+     "title": "10万件を超える単価パターンを約4分の1に圧縮！",
+     "publisher": "あさかわシステムズ",
+     "url": "https://keiryo.jp/case/09.html"
+    },
+    {
+     "title": "三木資源株式会社 導入事例",
+     "publisher": "あさかわシステムズ",
+     "url": "https://keiryo.jp/case/04.html"
+    },
+    {
+     "title": "計量業務と管理業務を一元化！（鉄スクラップ・非鉄金属リサイクル事業者 様）",
+     "publisher": "あさかわシステムズ",
+     "url": "https://keiryo.jp/case/03.html"
+    },
+    {
+     "title": "丸源起業株式会社 様",
+     "publisher": "TKC",
+     "url": "https://tkc.jp/fx4/case/202505_02"
+    },
+    {
+     "title": "現場の３Kを覆すDX！遠隔重機操作とAI活用で、誰もが活躍できるサステナブルな職場へ",
+     "publisher": "日本テレワーク協会",
+     "url": "https://www.japan-telework.or.jp/library/6a02e870206f0279a0dd8dd1/6a72e8b35b11dfc4b6967ff9.pdf"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,513 @@
+{
+ "id": "logistics",
+ "flow": [
+  {
+   "name": "受注",
+   "sub": "電話やFAXの依頼、運賃"
+  },
+  {
+   "name": "配車",
+   "sub": "車と運転手の割り当て"
+  },
+  {
+   "name": "点呼・点検",
+   "sub": "出庫前の体調と車の確認"
+  },
+  {
+   "name": "倉庫・積込",
+   "sub": "入出庫、在庫、検品"
+  },
+  {
+   "name": "運行・納品",
+   "sub": "車の位置、荷待ち、日報"
+  }
+ ],
+ "core": {
+  "name": "車両別収支",
+  "sub": "1台ごとの売上と費用"
+ },
+ "screens": [
+  {
+   "id": "logistics-1",
+   "job": "受注",
+   "title": "FAX受注の読み取り",
+   "kind": "capture",
+   "trouble": [
+    "電話の依頼は",
+    "聞き違い、",
+    "FAXは",
+    "受注と",
+    "配車の表に",
+    "二度",
+    "打っている"
+   ],
+   "change": [
+    "FAXの中身が",
+    "受注の欄に",
+    "入り、",
+    "配車へ",
+    "そのまま",
+    "回せる"
+   ],
+   "users": "受注担当・配車係",
+   "touch": "この内容で受ける",
+   "mock": {
+    "source": "FAX",
+    "sourceText": "配車依頼 18日8時積 第2倉庫→東センター 13時着 飲料12PL 大型",
+    "fields": [
+     {
+      "label": "積み日時",
+      "value": "18日（木）8:00"
+     },
+     {
+      "label": "積み地",
+      "value": "第2倉庫"
+     },
+     {
+      "label": "卸し地",
+      "value": "東センター 13:00着"
+     },
+     {
+      "label": "荷物",
+      "value": "飲料 12パレット"
+     },
+     {
+      "label": "車種",
+      "value": "大型ウイング"
+     },
+     {
+      "label": "運賃",
+      "value": "前回と同じ 58,000円"
+     }
+    ],
+    "review": "運賃"
+   },
+   "sources": [
+    {
+     "title": "ファクス受注をAIで処理、ニシキ運送が外販",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/1023816"
+    },
+    {
+     "title": "社員参加型で変革を実行　生産性と顧客満足度を向上【浜松倉庫株式会社（静岡県浜松市）】",
+     "publisher": "中小機構 J-Net21",
+     "url": "https://j-net21.smrj.go.jp/special/dx/20240924.html"
+    },
+    {
+     "title": "中小物流事業者における物流業務のデジタル化実証",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/seisakutokatsu/freight/content/001747273.pdf"
+    },
+    {
+     "title": "旅客自動車運送事業のためのデジタル化の手引き",
+     "publisher": "国土交通省 自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001479813.pdf"
+    }
+   ]
+  },
+  {
+   "id": "logistics-2",
+   "job": "配車",
+   "title": "車ごとの配車表",
+   "kind": "board",
+   "trouble": [
+    "配車は紙の表と",
+    "担当者の",
+    "頭の中で組まれ、",
+    "代わりに",
+    "組める人がいない"
+   ],
+   "change": [
+    "空いた車に",
+    "依頼を入れると、",
+    "運転手の",
+    "明日の予定まで",
+    "決まる"
+   ],
+   "users": "配車係・運転手",
+   "touch": "空いた車に入れる",
+   "mock": {
+    "unit": "時間",
+    "cols": [
+     "6時",
+     "8時",
+     "10時",
+     "12時",
+     "14時",
+     "16時",
+     "18時",
+     "20時"
+    ],
+    "rows": [
+     {
+      "name": "1号車 大型",
+      "bars": [
+       {
+        "from": 1,
+        "span": 3,
+        "label": "佐藤 飲料",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "佐藤 帰り荷",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "2号車 大型",
+      "bars": [
+       {
+        "from": 0,
+        "span": 6,
+        "label": "山本 機械",
+        "state": "now"
+       },
+       {
+        "from": 6,
+        "span": 2,
+        "label": "拘束13時間超",
+        "state": "warn"
+       }
+      ]
+     },
+     {
+      "name": "3号車 4t",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "鈴木 食品5店",
+        "state": "done"
+       },
+       {
+        "from": 3,
+        "span": 3,
+        "label": "鈴木 雑貨",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "4号車 4t",
+      "bars": [
+       {
+        "from": 1,
+        "span": 3,
+        "label": "田中 建材",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 2,
+        "label": "田中 引取",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "5号車 2t",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "高橋 部品",
+        "state": "now"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "中小物流事業者の労働生産性向上事業 補助システム導入事例集（別紙）",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/report/press/content/002017944.pdf"
+    },
+    {
+     "title": "ヒサノのDX戦略と新規事業への進出（みやざき活性化フォーラム講演資料）",
+     "publisher": "財務省 九州財務局",
+     "url": "https://lfb.mof.go.jp/kyusyu/content/list/028/miyafo-ramu_kouennsiryou_5_20231219.pdf"
+    },
+    {
+     "title": "デジタル化促進モデル普及事業 DX推進ハンドブック 事例2（3年目）",
+     "publisher": "高知県",
+     "url": "https://www.pref.kochi.lg.jp/doc/2022042000013/file_contents/03_jirei2.pdf"
+    },
+    {
+     "title": "有限会社みなみ産業 デジタル化の実証の実施結果",
+     "publisher": "愛知県",
+     "url": "https://www.pref.aichi.jp/uploaded/attachment/570735.pdf"
+    },
+    {
+     "title": "中小トラック運送業のためのITツール活用ガイドブック",
+     "publisher": "国土交通省 自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001311692.pdf"
+    }
+   ]
+  },
+  {
+   "id": "logistics-3",
+   "job": "点呼・点検",
+   "title": "出庫前の点呼",
+   "kind": "inspect",
+   "trouble": [
+    "早朝の点呼の",
+    "ためだけに",
+    "管理者が",
+    "出てきて、",
+    "記録も",
+    "手で書いている"
+   ],
+   "change": [
+    "運転手が",
+    "点呼を端末で",
+    "済ませ、",
+    "いつもと違う",
+    "値だけが",
+    "管理者に届く"
+   ],
+   "users": "運転手・運行管理者",
+   "touch": "血圧を測り直す",
+   "mock": {
+    "target": "1号車 佐藤 7:00",
+    "items": [
+     {
+      "name": "アルコール",
+      "value": "0.00 mg/L",
+      "result": "良"
+     },
+     {
+      "name": "体温",
+      "value": "36.4℃",
+      "result": "良"
+     },
+     {
+      "name": "血圧 ふだん132/84",
+      "value": "158/94",
+      "result": "注意"
+     },
+     {
+      "name": "睡眠",
+      "value": "6時間30分",
+      "result": "良"
+     },
+     {
+      "name": "休息期間",
+      "value": "11時間20分",
+      "result": "良"
+     },
+     {
+      "name": "日常点検 タイヤ・灯火",
+      "value": "異常なし",
+      "result": "良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "中小物流事業者の労働生産性向上事業 補助システム導入事例集（別紙）",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/report/press/content/002017944.pdf"
+    },
+    {
+     "title": "業務前自動点呼の制度化に向けた最終とりまとめについて",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001869578.pdf"
+    },
+    {
+     "title": "物流・配送会社のための物流DX導入事例集",
+     "publisher": "国土交通省 総合政策局（山梨県のページに掲載）",
+     "url": "https://www.pref.yamanashi.jp/documents/112948/dx_zirei.pdf"
+    },
+    {
+     "title": "グリーンサービスが「カミナシ」を導入",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/611116"
+    }
+   ]
+  },
+  {
+   "id": "logistics-4",
+   "job": "運行・納品",
+   "title": "車の位置と荷待ち",
+   "kind": "map",
+   "trouble": [
+    "荷主に",
+    "今どこかと",
+    "聞かれても、",
+    "運転手が",
+    "車を止めるまで",
+    "答えられない"
+   ],
+   "change": [
+    "車の位置と",
+    "荷待ちの長さが",
+    "地図に出て、",
+    "その場で",
+    "答えられる"
+   ],
+   "users": "運行管理者・配車係",
+   "touch": "荷主に遅れを知らせる",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "車庫",
+      "x": 10,
+      "y": 80,
+      "state": "done",
+      "note": "7:20 出庫"
+     },
+     {
+      "name": "第2倉庫",
+      "x": 26,
+      "y": 52,
+      "state": "done",
+      "note": "8:00 積込"
+     },
+     {
+      "name": "サービスエリア",
+      "x": 46,
+      "y": 24,
+      "state": "done",
+      "note": "11:00 休憩30分"
+     },
+     {
+      "name": "東センター",
+      "x": 72,
+      "y": 30,
+      "state": "now",
+      "note": "荷待ち 52分"
+     },
+     {
+      "name": "B工場",
+      "x": 86,
+      "y": 58,
+      "state": "warn",
+      "note": "40分遅れの見込み"
+     },
+     {
+      "name": "第5倉庫",
+      "x": 58,
+      "y": 78,
+      "state": "plan",
+      "note": "18:30 着予定"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "働き方DX実践Tips集 運輸業編",
+     "publisher": "総務省 情報流通行政局",
+     "url": "https://www.soumu.go.jp/main_content/001058177.pdf"
+    },
+    {
+     "title": "中小トラック運送業のためのITツール活用ガイドブック",
+     "publisher": "国土交通省 自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001311692.pdf"
+    },
+    {
+     "title": "DXを活用した荷待ち時間等の客観的な把握による長時間労働の是正と適正取引構築のための調査 報告書",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001993650.pdf"
+    }
+   ]
+  },
+  {
+   "id": "logistics-5",
+   "job": "車両別収支",
+   "title": "1台ごとの収支表",
+   "kind": "ledger",
+   "trouble": [
+    "売上は",
+    "車ごとに",
+    "出ても、",
+    "燃料代や修理代は",
+    "会社で",
+    "一本のまま"
+   ],
+   "change": [
+    "1台ごとの差引が",
+    "月の途中でも",
+    "出て、",
+    "運賃の相談を",
+    "数字で",
+    "切り出せる"
+   ],
+   "users": "社長・運行管理者",
+   "touch": "費用の中身を見る",
+   "mock": {
+    "cols": [
+     "車両",
+     "月の売上",
+     "月の費用",
+     "差引",
+     "状態"
+    ],
+    "rows": [
+     [
+      "1号車 大型",
+      "132万円",
+      "121万円",
+      "11万円",
+      "黒字"
+     ],
+     [
+      "2号車 大型",
+      "118万円",
+      "124万円",
+      "▲6万円",
+      "赤字"
+     ],
+     [
+      "3号車 4t",
+      "86万円",
+      "80万円",
+      "6万円",
+      "黒字"
+     ],
+     [
+      "4号車 4t",
+      "79万円",
+      "78万円",
+      "1万円",
+      "注意"
+     ],
+     [
+      "5号車 2t",
+      "61万円",
+      "55万円",
+      "6万円",
+      "黒字"
+     ]
+    ],
+    "stateCol": 4
+   },
+   "sources": [
+    {
+     "title": "価格転嫁実践事例 運送業の事例",
+     "publisher": "秋田県",
+     "url": "https://www.pref.akita.lg.jp/uploads/public/contents_0000093737_00/%E4%BA%8B%E4%BE%8B%E9%9B%86/%E2%91%A3_%E9%81%8B%E9%80%81%E6%A5%AD%E3%81%AE%E4%BA%8B%E4%BE%8B.pdf"
+    },
+    {
+     "title": "第一製品流通、法対応の電子化で自社便売上6割増",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/1024051"
+    },
+    {
+     "title": "ファクス受注をAIで処理、ニシキ運送が外販",
+     "publisher": "LOGISTICS TODAY",
+     "url": "https://www.logi-today.com/1023816"
+    },
+    {
+     "title": "中小トラック運送事業者のデジタコ活用事例と課題等について",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/common/001059661.pdf"
+    }
+   ]
+  }
+ ]
+}

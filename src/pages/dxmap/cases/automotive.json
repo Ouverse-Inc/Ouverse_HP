@@ -1,0 +1,526 @@
+{
+ "id": "automotive",
+ "flow": [
+  {
+   "name": "問い合わせ・予約",
+   "sub": "在庫車の質問、車検の予約"
+  },
+  {
+   "name": "点検・見積",
+   "sub": "受入点検、追加整備の提案"
+  },
+  {
+   "name": "部品手配",
+   "sub": "在庫の確認、発注、入荷"
+  },
+  {
+   "name": "整備・鈑金",
+   "sub": "リフト、塗装、代車の割り当て"
+  },
+  {
+   "name": "検査・納車",
+   "sub": "完成検査、書類、検査標章"
+  }
+ ],
+ "core": {
+  "name": "1台ごとの粗利",
+  "sub": "在庫車の仕入れ、加修、売値"
+ },
+ "screens": [
+  {
+   "id": "automotive-1",
+   "job": "問い合わせ・予約",
+   "title": "在庫車の質問に返す",
+   "kind": "talk",
+   "trouble": [
+    "夜に届いた",
+    "問い合わせの",
+    "返事が",
+    "翌日になり、",
+    "ほかの店に",
+    "決まる"
+   ],
+   "change": [
+    "閉店後でも",
+    "サビと総額を",
+    "答える文が",
+    "用意され、",
+    "見て送るだけに",
+    "なる"
+   ],
+   "users": "営業・店長",
+   "touch": "確かめて送る",
+   "mock": {
+    "from": "中古車サイト",
+    "message": "軽バンの件です。県外ですが、下回りのサビとタイヤの残り、陸送込みの総額を教えてください。",
+    "draft": "お問い合わせありがとうございます。下回りは表面サビのみ、タイヤの溝は5mmです。陸送込みの総額は98万6千円です。下回りの写真も添えます。",
+    "refs": [
+     "車両状態表",
+     "加修の記録",
+     "陸送費の表"
+    ]
+   },
+   "sources": [
+    {
+     "title": "ＬＩＮＥはか欠かせないコミュニケーションツール／スピードが上がれば成約率も上がる",
+     "publisher": "グーネット自動車流通",
+     "url": "https://www.goonews.jp/carshop_detail.php?id=263"
+    },
+    {
+     "title": "鈑金塗装業の利益改善を促すAI原価管理システム「GSTA」",
+     "publisher": "BSRweb（プロトリオス）",
+     "url": "https://bsrweb.jp/article/974505"
+    },
+    {
+     "title": "ＬＩＮＥ＠を活用、ユーザーとのコミュニケーションを円滑に",
+     "publisher": "グーネット自動車流通",
+     "url": "https://www.goonews.jp/carshop_detail.php?id=264"
+    },
+    {
+     "title": "中古車購入の問い合わせが月に約50件！ 高額商品のユーザー対応にも活用できるLINEチャット",
+     "publisher": "LINEヤフー for Business",
+     "url": "https://www.lycbiz.com/jp/case-study/line-official-account/fantasista/"
+    }
+   ]
+  },
+  {
+   "id": "automotive-2",
+   "job": "点検・見積",
+   "title": "追加整備の説明",
+   "kind": "inspect",
+   "trouble": [
+    "交換の理由を",
+    "口で説明しても",
+    "伝わらず、",
+    "お客様が",
+    "今回は",
+    "いいと断る"
+   ],
+   "change": [
+    "測った値を",
+    "色分けして",
+    "見せ、",
+    "今やる整備と",
+    "次でいい整備を",
+    "選んでもらえる"
+   ],
+   "users": "整備士・フロント",
+   "touch": "見積に入れる",
+   "mock": {
+    "target": "軽ワゴン 5.2万km 車検",
+    "items": [
+     {
+      "name": "前ブレーキパッド",
+      "value": "左 残り2.0mm",
+      "result": "不良"
+     },
+     {
+      "name": "バッテリー",
+      "value": "11.8V",
+      "result": "注意"
+     },
+     {
+      "name": "タイヤの溝 前輪",
+      "value": "4.6mm",
+      "result": "良"
+     },
+     {
+      "name": "ドライブブーツ",
+      "value": "破れなし",
+      "result": "良"
+     },
+     {
+      "name": "ブレーキ液",
+      "value": "にごりなし",
+      "result": "良"
+     },
+     {
+      "name": "下回りのサビ",
+      "value": "表面のみ",
+      "result": "良"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "自動車整備士等の働きやすい・働きがいのある職場づくりに向けたガイドライン 参考事例集 ユースケース4",
+     "publisher": "国土交通省 物流・自動車局",
+     "url": "https://www.mlit.go.jp/jidosha/content/001732868.pdf"
+    },
+    {
+     "title": "ダイハツがIoTで自動車点検作業を3割短縮",
+     "publisher": "ニュースイッチ（日刊工業新聞社）",
+     "url": "https://newswitch.jp/p/12628"
+    },
+    {
+     "title": "三重県IoT等利活用取組事例集 事例No.53",
+     "publisher": "三重県",
+     "url": "https://www.pref.mie.lg.jp/common/content/000722042.pdf"
+    },
+    {
+     "title": "CarpodTab導入事例 株式会社オートサービス湘南",
+     "publisher": "ブロードリーフ",
+     "url": "https://www.broadleaf.co.jp/products/showcase/carpod/as-shonan.html"
+    }
+   ]
+  },
+  {
+   "id": "automotive-3",
+   "job": "整備・鈑金",
+   "title": "工場と代車の予定表",
+   "kind": "board",
+   "trouble": [
+    "予定表と",
+    "代車の表が",
+    "別々で、",
+    "1台延びると",
+    "全部",
+    "書き直しになる"
+   ],
+   "change": [
+    "1台ずらすと",
+    "リフトも塗装も",
+    "代車も",
+    "一緒に動き、",
+    "全員の画面に",
+    "出る"
+   ],
+   "users": "工場長・フロント",
+   "touch": "部品待ちをずらす",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木",
+     "金",
+     "土"
+    ],
+    "rows": [
+     {
+      "name": "リフト 1",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "佐藤様 車検",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 1,
+        "label": "オイル交換 4台",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "田中様 車検",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "社用車 点検",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "リフト 2",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "山本様 車検",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "渡辺様 部品待ち",
+        "state": "warn"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "鈴木様 車検",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "鈑金",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "高橋様 ドア",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 3,
+        "label": "伊藤様 バンパー",
+        "state": "now"
+       }
+      ]
+     },
+     {
+      "name": "塗装ブース",
+      "bars": [
+       {
+        "from": 2,
+        "span": 1,
+        "label": "高橋様 ドア",
+        "state": "now"
+       },
+       {
+        "from": 5,
+        "span": 1,
+        "label": "伊藤様 バンパー",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "代車 軽",
+      "bars": [
+       {
+        "from": 0,
+        "span": 4,
+        "label": "高橋様へ",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "鈴木様へ",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "代車 普通車",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "山本様へ",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 4,
+        "label": "伊藤様へ",
+        "state": "now"
+       }
+      ]
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "マニュアル作ってもダメなモノはダメ　名古屋の整備工場が試したのはメリットの共有（2ページ目）",
+     "publisher": "ASCII.jp",
+     "url": "https://ascii.jp/elem/000/004/213/4213209/2/"
+    },
+    {
+     "title": "わたびき自動車工業、透明性確保のため「AITURBO」を導入",
+     "publisher": "BSRweb（プロトリオス）",
+     "url": "https://bsrweb.jp/article/564186"
+    },
+    {
+     "title": "実例：AI開発で働き方と収益を劇的に変えた！…整備工場2社の挑戦",
+     "publisher": "レスポンス",
+     "url": "https://response.jp/article/2026/12/14/420169.html"
+    },
+    {
+     "title": "事例紹介08 株式会社整備工場東海",
+     "publisher": "三重県雇用経済部産業イノベーション推進課",
+     "url": "https://www.pref.mie.lg.jp/common/content/001190817.pdf"
+    },
+    {
+     "title": "公的補助金活用事例集41 株式会社太陽自動車工業所",
+     "publisher": "仙台市中小企業応援窓口（仙台市産業振興事業団）",
+     "url": "https://www.city.sendai.jp/kikakushien/documents/jireisyu_taiyotruck.pdf"
+    }
+   ]
+  },
+  {
+   "id": "automotive-4",
+   "job": "検査・納車",
+   "title": "車検証との照合",
+   "kind": "match",
+   "trouble": [
+    "適合証の",
+    "1文字違いで",
+    "差し戻され、",
+    "検査標章が",
+    "納車に",
+    "間に合わない"
+   ],
+   "change": [
+    "入力した番号を",
+    "車検証と",
+    "1文字ずつ",
+    "比べ、",
+    "申請の前に",
+    "間違いを",
+    "直せる"
+   ],
+   "users": "事務・検査員",
+   "touch": "番号を直す",
+   "mock": {
+    "left": "車検証",
+    "right": "保安基準適合証",
+    "rows": [
+     {
+      "item": "登録番号",
+      "left": "500 あ 12-34",
+      "right": "500 あ 12-34"
+     },
+     {
+      "item": "車台番号",
+      "left": "XB50-1080264",
+      "right": "X850-1080264"
+     },
+     {
+      "item": "使用者",
+      "left": "佐藤 一郎",
+      "right": "佐藤 一郎"
+     },
+     {
+      "item": "乗車定員",
+      "left": "5人",
+      "right": "5人"
+     },
+     {
+      "item": "車両総重量",
+      "left": "1,275kg",
+      "right": "1,275kg"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "東北運輸局 継続検査OSS・特定記録等事務代行制度の導入事例（山形県）",
+     "publisher": "国土交通省 東北運輸局",
+     "url": "https://wwwtb.mlit.go.jp/tohoku/content/000346778.pdf"
+    },
+    {
+     "title": "東北運輸局 継続検査OSS・特定記録等事務代行制度の導入事例（秋田県）",
+     "publisher": "国土交通省 東北運輸局",
+     "url": "https://wwwtb.mlit.go.jp/tohoku/content/000361392.pdf"
+    },
+    {
+     "title": "自動車整備業における生産性向上のためのガイドライン 事例3",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/jidosha/content/001473357.pdf"
+    }
+   ]
+  },
+  {
+   "id": "automotive-5",
+   "job": "1台ごとの粗利",
+   "title": "在庫車の粗利表",
+   "kind": "ledger",
+   "trouble": [
+    "値引きを",
+    "頼まれても、",
+    "加修や陸送に",
+    "いくらかけたか",
+    "すぐ",
+    "出てこない"
+   ],
+   "change": [
+    "仕入れから",
+    "加修まで",
+    "1台ずつ",
+    "積み上がり、",
+    "値引きできる",
+    "額を",
+    "その場で言える"
+   ],
+   "users": "社長・店長・営業",
+   "touch": "長期在庫を見る",
+   "mock": {
+    "cols": [
+     "車両",
+     "加修込み原価",
+     "売値",
+     "粗利",
+     "状態"
+    ],
+    "stateCol": 4,
+    "rows": [
+     [
+      "軽ワゴン R2年",
+      "71.2万",
+      "89.8万",
+      "18.6万",
+      "掲載 12日"
+     ],
+     [
+      "軽バン H30年",
+      "62.5万",
+      "79.8万",
+      "17.3万",
+      "商談中"
+     ],
+     [
+      "コンパクト R1年",
+      "84.3万",
+      "99.8万",
+      "15.5万",
+      "加修中"
+     ],
+     [
+      "ミニバン H29年",
+      "118.4万",
+      "128.0万",
+      "9.6万",
+      "掲載 74日"
+     ],
+     [
+      "軽トラ H28年",
+      "58.9万",
+      "56.8万",
+      "▲2.1万",
+      "掲載 96日"
+     ],
+     [
+      "SUV R3年",
+      "196.7万",
+      "219.8万",
+      "23.1万",
+      "売約済み"
+     ]
+    ]
+   },
+   "sources": [
+    {
+     "title": "鈑金塗装業の利益改善を促すAI原価管理システム「GSTA」",
+     "publisher": "BSRweb（プロトリオス）",
+     "url": "https://bsrweb.jp/article/974505"
+    },
+    {
+     "title": "車両在庫・販売管理システム 開発実績",
+     "publisher": "チャイルドフット",
+     "url": "https://childfoot.jp/achievement/vehicle-sales"
+    },
+    {
+     "title": "2024年度支援事例 前橋市の自動車販売店",
+     "publisher": "群馬県よろず支援拠点",
+     "url": "https://www.yorozu-gunma.go.jp/2024%E5%B9%B4%E5%BA%A6%E6%94%AF%E6%8F%B4%E4%BA%8B%E4%BE%8B/"
+    },
+    {
+     "title": "FX4クラウド導入事例 高助商事有限会社",
+     "publisher": "TKC",
+     "url": "https://tkc.jp/fx4/case/201911_01"
+    }
+   ]
+  }
+ ]
+}
