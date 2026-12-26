@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { MODEL_SCALE, MODEL_Y, createMetals, createModelMaterials, createShellMaterial } from '../../../src/three/dxmap/materials';
+import { createGlass, sunInGlass } from '../../../src/three/dxmap/glass';
+import { createMetals, createModelMaterials, fitInBall } from '../../../src/three/dxmap/materials';
 import { setUpStudio } from '../../../src/three/dxmap/studio';
 
 const W = 1500, H = 1000;
@@ -13,15 +14,19 @@ const scene = new THREE.Scene();
 setUpStudio(renderer, scene);
 renderer.setScissorTest(true);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const models = createModelMaterials(), metals = createMetals(), shell = createShellMaterial();
+const models = createModelMaterials(), metals = createMetals(), shell = createGlass();
+// 金の球は、ここには無い
+sunInGlass.value.set(0, -9, 0, 0);
 const CUT = Math.acos(-0.42);
 
 async function planet(url: string) {
   const { scene: model } = await loader.loadAsync(url);
+  const { scale, sink } = fitInBall(model);
   models.apply(model);
+  models.floor.value = -sink;
   const g = new THREE.Group(), holder = new THREE.Group();
-  holder.scale.setScalar(MODEL_SCALE);
-  holder.position.y = MODEL_Y;
+  holder.scale.setScalar(scale);
+  holder.position.y = -sink;
   holder.add(model);
   const glass = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), shell);
   glass.renderOrder = 20;

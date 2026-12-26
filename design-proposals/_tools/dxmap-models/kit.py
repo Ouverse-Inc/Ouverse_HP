@@ -81,7 +81,7 @@ def person(M,m,body='blue',helmet=None,arm=20):
 def base():
     """24 体で共通の地面。どのモデルも最初に 1 回だけ呼ぶ"""
     rod('ground',(0,0,-.05),(0,0,0),1.12,96); rod('steel',(0,0,-.012),(0,0,.004),1.125,96)
-# 大きさの枠: 惑星（半径 1）の中での位置。materials.ts の MODEL_SCALE・MODEL_Y と同じ値
+# 大きさの枠: 惑星（半径 1）に入れたときの目安。サイトでは materials.ts の fitInBall が、1 体ごとに倍率と深さを決め直す
 SCALE,LIFT,FIT_MAX=.6,-.4,.97
 def finish(path=None):
     path=path or sys.argv[-1]; fit=0; top=0
