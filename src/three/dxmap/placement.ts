@@ -15,13 +15,33 @@ const facing = (angle: number) => 0.25 - Math.cos(angle) * 0.35;
 const big = (angle: number, radius: number, turn: number, label: LabelAt = 'below'): Place => ({ angle, radius, label, yaw: facing(angle) + turn, front: facing(Math.PI / 2) + turn });
 const small = (angle: number): Place => ({ angle, radius: 0.336, label: 'number', yaw: facing(angle), front: facing(Math.PI / 2) });
 
-/** 24 業種。data.ts の INDUSTRIES と同じ順（6 つで 1 つの軌道） */
-export const PLACES: readonly Place[] = [
-  small(1.697), small(0.588), big(2.199, 1.14, 0), big(6.203, 0.8, 0.4, 'side'), small(5.455), small(5.122),
-  big(5.15, 0.82, 0, 'side'), big(3.723, 0.82, 0), big(0.546, 0.8, -0.3), big(1.37, 0.86, 0.1), small(3.209), big(4.331, 0.8, -0.4, 'side'),
-  small(1.016), big(2.104, 0.88, -0.2), small(1.238), small(0.743), small(1.621), small(1.871),
-  small(5.49), small(5.695), small(1.046), small(3.961), small(4.294), big(4.736, 0.8, -0.7, 'side'),
-];
+/** 業種ごとの置き場所。どの軌道に載るかは、src/pages/dxmap/data.ts の並びから決まる（6 つで 1 つの軌道） */
+export const PLACES: Readonly<Record<string, Place>> = {
+  agriculture: small(5.14),
+  mining: small(1.739),
+  construction: big(2.198, 1.14, 0),
+  manufacturing: big(1.074, 0.8, 0.4),
+  utilities: small(0.118),
+  logistics: big(5.733, 0.82, 0, 'side'),
+  wholesale: big(3.712, 0.82, 0, 'side'),
+  retail: big(4.363, 0.8, -0.3, 'side'),
+  automotive: big(2.677, 0.86, 0.1),
+  realestate: small(1.528),
+  rental: big(0.673, 0.8, -0.4),
+  it: small(1.132),
+  media: big(4.887, 0.88, -0.2, 'side'),
+  finance: small(1.452),
+  professional: small(2.194),
+  staffing: small(1.162),
+  facility: small(2.508),
+  recycling: small(3.406),
+  food: small(4.34),
+  hotel: small(2.049),
+  medical: small(1.162),
+  care: small(3.898),
+  education: small(5.388),
+  life: big(1.87, 0.8, -0.7, 'side'),
+};
 
 /** 業種に入ると、軌道をこの倍率まで横に広げて、業務を載せる */
 export const JOB_STRETCH = 1.3;

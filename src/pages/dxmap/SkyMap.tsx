@@ -128,7 +128,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       if (cancelled) return;
       made = createEngine({
         stage: stageRef.current!, rail: railRef.current!, ring: ringRef.current!, calm: prefersStill,
-        industries: INDUSTRIES.map((d, i) => ({ ...industryModels(d.id), label: industryLabels.current[i]! })),
+        industries: INDUSTRIES.map((d, i) => ({ id: d.id, ...industryModels(d.id), label: industryLabels.current[i]! })),
         jobs: JOB_KINDS.map((kind, i) => ({ kind, label: jobLabels.current[i]! })),
         onPick: (i) => handlers.current.pickIndustry(i),
         onPickJob: (i) => handlers.current.chooseJob(i),

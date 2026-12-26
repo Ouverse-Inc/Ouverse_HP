@@ -22,7 +22,7 @@ export type EngineView =
   | { at: 'industry'; industry: number; jobs: readonly (string | null)[] }
   | { at: 'screen'; industry: number; jobs: readonly (string | null)[]; job: number };
 
-export interface EngineIndustry { /** 入口で読む模型と、業種に入ったときに読む細かい模型 */ model: string; fine?: string; label: HTMLElement }
+export interface EngineIndustry { /** 置き場所の表（placement.ts の PLACES）の名前 */ id: string; /** 入口で読む模型と、業種に入ったときに読む細かい模型 */ model: string; fine?: string; label: HTMLElement }
 export interface EngineJob { kind: 'step' | 'cost' | 'core' | 'common'; label: HTMLElement }
 
 export interface EngineOptions {
@@ -120,7 +120,7 @@ export function createEngine(o: EngineOptions): Engine | null {
 
   /* ---- 業種 ---- */
   const planets: PlanetNode[] = o.industries.map((def, i) => {
-    const place = PLACES[i];
+    const place = PLACES[def.id];
     def.label.toggleAttribute('data-side', place.label === 'side');
     def.label.toggleAttribute('data-small', place.label === 'number');
     const ring = Math.floor(i / 6);
@@ -218,7 +218,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     const b = bounds(low);
     sky = { scale: low, x: (area.l + area.r - b.l - b.r) / 2, y: (area.t + area.b - b.t - b.b) / 2 };
     // 右の端の小さい球は、触れたときの名前を番号の左に出す
-    planets.forEach((p, i) => p.label.toggleAttribute('data-flip', PLACES[i].label === 'number' && sky.x + parts[planets.length + i].f.x * low > w - 190 * unit));
+    planets.forEach((p, i) => p.label.toggleAttribute('data-flip', PLACES[p.def.id].label === 'number' && sky.x + parts[planets.length + i].f.x * low > w - 190 * unit));
   }
 
   const ray = new THREE.Raycaster(), floor = new THREE.Plane(vec(0, 1, 0), 0), ndc = new THREE.Vector2();

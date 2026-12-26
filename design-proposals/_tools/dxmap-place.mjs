@@ -1,15 +1,22 @@
-// 入口の 24 個の球の置き場所を探す（焼きなまし）。結果の角度と名前の側を src/three/dxmap/placement.ts に写す。
+// 入口の 24 個の球の置き場所を探す（焼きなまし）。出てきた行を src/three/dxmap/placement.ts の PLACES に写す。
 // 使い方: node design-proposals/_tools/dxmap-place.mjs <種> [回数] [前の結果の JSON] [polish]   … 種を変えて何本か流し、rest（守れなかった量）が 0 で s（大きさ）が一番大きいものを選ぶ
+// 並びは data.ts、球の大きさと今の角度は placement.ts から読む。前の結果を渡さなければ、今の置き場所から始める（種が 100 より大きいときは、ばらばらの所から）
 // polish を付けると、大きくは動かさずに、重なりを無くすことだけを優先して詰める
 // 単位は 1440×810 の 1px。大きい球の間、名前、一覧・題・右上のボタンに重ならないことを、行き来の両端と真ん中の 3 か所で確かめる
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
+import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
+import { ORBITS, PLACES, STRETCH } from '../../src/three/dxmap/placement.ts';
 
 const SEED = +(process.argv[2] ?? 1), ITER = +(process.argv[3] ?? 60000), start = process.argv[4] && JSON.parse(readFileSync(process.argv[4], 'utf8')), POLISH = process.argv[5] === 'polish';
-// ここは src/three/dxmap/ の placement.ts・choreography.ts と同じ値にする
-const ORBITS = [2.6, 4.05, 5.5, 6.95], STRETCH = 1.2, SWAY = 0.045, SMALL = 0.336, SUN = { y: 0.98, r: 0.78 };
-const BIG = { 2: 1.14, 3: 0.8, 6: 0.82, 7: 0.82, 8: 0.8, 9: 0.86, 11: 0.8, 13: 0.88, 23: 0.8 };
-const NAME = { 2: [122, 47], 3: [52, 39], 6: [140, 39], 7: [52, 39], 8: [52, 39], 9: [148, 39], 11: [137, 39], 13: [167, 39], 23: [166, 39] };
+const IDS = INDUSTRIES.map((d) => d.id), now0 = IDS.map((id) => PLACES[id]), HERO = IDS.indexOf('construction');
+// choreography.ts の DRIFT.swing と、orrery.ts の金の球と同じ値にする
+const SWAY = 0.045, SUN = { y: 0.98, r: 0.78 };
+/** 大きい球（名前を出す球）の、名前の幅と高さ */
+const NAMES = { construction: [122, 47], manufacturing: [52, 39], logistics: [140, 39], wholesale: [52, 39], retail: [52, 39], automotive: [148, 39], rental: [137, 39], media: [167, 39], life: [166, 39] };
+const BIG = {}, NAME = {};
+now0.forEach((p, i) => { if (p.label !== 'number') { BIG[i] = p.radius; NAME[i] = NAMES[IDS[i]].slice(); } });
+const SMALL = now0.find((p) => p.label === 'number').radius;
 for (const n of Object.values(NAME)) n[0] *= 1.03; // 1280 では、文字が画面に対して 3% 大きい
 const AREA = { l: 466, r: 1412, t: 98, b: 782 }, FIXED = [[44, 60, 574, 146], [44, 146, 404, 184], [1176, 24, 1400, 78]];
 const standing = (r) => r + 0.32 * Math.min(1, r * 2.2);
@@ -47,9 +54,9 @@ function broken(q) {
       const c = balls[i], n = names[i], big = !!BIG[i];
       need(c[0] - c[2] - AREA.l, 0); need(AREA.r - c[0] - c[2], 0); need(c[1] - c[2] - AREA.t, 0); need(AREA.b - c[1] - c[2], 0);
       need(n[0] - AREA.l, 0); need(AREA.r - n[2], 0); need(AREA.b - n[3], 0);
-      need(Math.hypot(c[0] - sun[0], c[1] - sun[1]) - c[2] - sun[2], i === 2 ? -4 : 10 * k);
+      need(Math.hypot(c[0] - sun[0], c[1] - sun[1]) - c[2] - sun[2], i === HERO ? -4 : 10 * k);
       need(ballGap(n, sun), 9 * k);
-      need(ballGap([sun[0] - 60, sun[1], sun[0] + 60, sun[1] + sun[2] * 1.42], c), i === 2 ? -30 : 0);
+      need(ballGap([sun[0] - 60, sun[1], sun[0] + 60, sun[1] + sun[2] * 1.42], c), i === HERO ? -30 : 0);
       for (const f of FIXED) { need(ballGap(f, c), 12 * k); need(boxGap(f, n), 12 * k); }
       for (let j = 0; j < 24; j++) {
         if (j !== i) need(ballGap(n, balls[j]), 8 * k);
@@ -67,18 +74,18 @@ function cost(q) {
   for (let i = 0; i < 24; i++) if (!BIG[i]) { let m = 1e9; for (let j = 0; j < 24; j++) if (j !== i && !BIG[j]) m = Math.min(m, Math.hypot(balls[i][0] - balls[j][0], (balls[i][1] - balls[j][1]) * 1.3) - balls[i][2] - balls[j][2]); small += Math.min(m, 60); }
   for (const [x, y] of [[1300, 690], [620, 690], [960, 690], [1300, 470], [560, 450], [1300, 230], [660, 260]]) hole += Math.max(0, Math.min(...bigs.map((i) => Math.hypot(balls[i][0] - x, balls[i][1] - y))) - 120);
   for (const i of bigs) if (balls[i][1] < 150 && balls[i][0] < 720) hole += 60;
-  return -Math.min(q.s, 430) * 3 + broken(q) * (POLISH ? 80 : start ? 8 : 3) - even * 0.3 - small * 0.12 + hole * 0.4 + Math.abs(q.a[2] - 2.15) * 150
+  return -Math.min(q.s, 430) * 3 + broken(q) * (POLISH ? 80 : start ? 8 : 3) - even * 0.3 - small * 0.12 + hole * 0.4 + Math.abs(q.a[HERO] - 2.15) * 150
     + Math.max(0, 425 - q.oy) * 1.5; // 盤が上に寄ると、奥の山並みが切れる
 }
 
-const from = start ?? { a: [5.26, 1.72, 2.17, 5.77, 0.66, 6.15, 4.85, 2.83, 0.79, 1.41, 5.89, 3.76, 4.56, 2.1, 2.4, 1.3, 1.15, 1.9, 3.82, 4.44, 5.29, 3.98, 5.48, 4.31], side: [3, 6, 7, 11, 23], s: 400, ox: 974, oy: 435 };
+const from = start ?? { a: now0.map((p) => p.angle), side: now0.flatMap((p, i) => (p.label === 'side' ? [i] : [])), s: 400, ox: 974, oy: 435 };
 let now = { a: from.a.slice(), side: Array.from({ length: 24 }, (_, i) => from.side.includes(i)), s: from.s, ox: from.ox, oy: from.oy };
-if (!start && SEED > 2) now.a = now.a.map((v, i) => (BIG[i] && SEED % 2 ? v : rnd() * 6.283));
+if (!start && SEED > 100) now.a = now.a.map(() => rnd() * 6.283);
 let c0 = cost(now), best = { c: c0, q: now };
 for (let t = 0; t < ITER; t++) {
   const k = 1 - t / ITER, heat = (POLISH ? 4 : start ? 24 : 60) * k * k + 0.3, q = { ...now, a: now.a.slice(), side: now.side.slice() }, m = rnd();
   if (m < 0.75) { const i = (rnd() * 24) | 0; q.a[i] = (q.a[i] + (rnd() < 0.25 && !POLISH ? rnd() * 6.283 : (rnd() - 0.5) * (POLISH ? 0.15 : 0.6) * (k + 0.04)) + 6.283) % 6.283; }
-  else if (m < 0.82) { const i = bigs[(rnd() * bigs.length) | 0]; if (i !== 2) q.side[i] = !q.side[i]; }
+  else if (m < 0.82) { const i = bigs[(rnd() * bigs.length) | 0]; if (i !== HERO) q.side[i] = !q.side[i]; }
   else if (m < 0.9) q.s += (rnd() - 0.5) * 24 * (k + 0.05);
   else { q.ox += (rnd() - 0.5) * 40 * (k + 0.05); q.oy += (rnd() - 0.5) * 30 * (k + 0.05); }
   const c = cost(q);
@@ -86,3 +93,4 @@ for (let t = 0; t < ITER; t++) {
 }
 const { q } = best;
 console.log(JSON.stringify({ seed: SEED, rest: +broken(q).toFixed(1), cost: +best.c.toFixed(0), s: +q.s.toFixed(1), ox: +q.ox.toFixed(0), oy: +q.oy.toFixed(0), a: q.a.map((v) => +v.toFixed(3)), side: bigs.filter((i) => q.side[i]) }));
+if (process.argv.includes('--table')) IDS.forEach((id, i) => console.log(`  ${id}: ${BIG[i] ? `big ${q.a[i].toFixed(3)}, ${BIG[i]}${q.side[i] ? ', side' : ''}` : `small(${q.a[i].toFixed(3)})`}`));

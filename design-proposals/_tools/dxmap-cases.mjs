@@ -12,6 +12,8 @@ const [from, validate, ...only] = process.argv.slice(2);
 const to = fileURLToPath(new URL('../../src/pages/dxmap/cases/', import.meta.url));
 mkdirSync(to, { recursive: true });
 const ids = only.length ? only : readdirSync(from).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+/** ひな形のある型（src/pages/dxmap/mocks/MockScreen.tsx） */
+const KINDS = ['board', 'match', 'capture', 'stock', 'inspect', 'forecast', 'map', 'ledger', 'talk', 'sheet', 'sensor', 'timeline'];
 let bad = 0;
 // validate.mjs は、自分の隣の out/ を調べる
 const room = mkdtempSync(join(tmpdir(), 'dxmap-cases-'));
@@ -31,7 +33,10 @@ for (const id of ids) {
     const seen = new Map(list.map((c) => cases.get(c)).map((c) => [c.url, { title: c.sourceTitle, publisher: c.publisher, url: c.url }]));
     return [...seen.values()];
   };
-  const screens = d.screens.map(({ id, job, title, kind, trouble, change, users, touch, mock, idle, after, cases }) => ({ id, job, title, kind, trouble, change, users, touch, mock, idle, after, sources: sources(cases) }));
+  // ひな形をまだ作っていない型の画面は、入れずに知らせる
+  const later = d.screens.filter((s) => !KINDS.includes(s.kind));
+  if (later.length) console.log(`… ${id}: ひな形がまだ無いので外した: ${later.map((s) => `${s.job}（${s.kind}）`).join('・')}`);
+  const screens = d.screens.filter((s) => KINDS.includes(s.kind)).map(({ id, job, title, kind, trouble, change, users, touch, mock, idle, after, cases }) => ({ id, job, title, kind, trouble, change, users, touch, mock, idle, after, sources: sources(cases) }));
   const out = id === 'common' ? { id, screens } : { id, flow: d.flow.map(text), core: text(d.core), screens };
   writeFileSync(join(to, `${id}.json`), `${JSON.stringify(out, null, 1)}\n`);
   console.log(`✓ ${id}: 画面 ${screens.length}・出典 ${new Set(screens.flatMap((s) => s.sources.map((x) => x.url))).size}`);
