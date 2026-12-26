@@ -63,7 +63,7 @@ def item(M,x,y,z,w,h,kind,m,d=.05):
     elif kind=='can':
         r=min(w,.034)/2; rod(m,(x,y,z),(x,y,z+h),r,10,M); rod('steel',(x,y,z+h),(x,y,z+h+.004),r*.9,8,M)
     else:
-        r=min(w,.034)/2; lathe(m,[(r,z),(r,z+h*.58),(r*.38,z+h*.78),(r*.38,z+h*.92)],5 if LITE else 8,M@at(x,y)); rod('white',(x,y,z+h*.92),(x,y,z+h),r*.46,6,M)
+        r=min(w,.034)/2; lathe(m,[(r,z),(r,z+h*.58),(r*.38,z+h*.78),(r*.38,z+h*.92)],5 if LITE else 10,M@at(x,y)); rod('white',(x,y,z+h*.92),(x,y,z+h),r*.46,6,M)
 def shelf(M,x0,x1,y,z,hmax):
     """棚 1 段に、同じ商品を 2〜4 個ずつ並べる"""
     x=x0+.006
@@ -109,6 +109,7 @@ bar('steel',(L,.45,.98),(R,.45,.98),.012)
 for x in(-.5,-.1,.3,.6):
     y,z=.45,.98; rod('dark',(x,y,z),(x,y,z-.09),.003,6); lathe('yellow',[(.045,z-.135),(.04,z-.115),(.014,z-.09),(.01,z-.085)],20,at(x,y)); ball('light',(x,y,z-.135),.02,12)
 # ---- 店先: 果物と野菜の台
+def fruit(m,c,r,M): lathe(m,[(r*.92,-r*.3),(r*.95,r*.3),(r*.6,r*.78),(r*.12,r*.95)],5 if LITE else 10,M@Matrix.Translation(c))   # 底は見えないので作らない
 S=at(-.53,-.4)
 for row in range(3):
     zt=.14+row*.062; yy=-.1+row*.095
@@ -117,10 +118,9 @@ for row in range(3):
         box('plank',(0,0,.004),(.14,.092,.007),0,A)
         for q in(-1,1): box('plank',(q*.068,0,.02),(.006,.096,.036),.001,A); box('plank',(0,q*.046,.02),(.142,.006,.034),.001,A)
         m=(('orange','red','green','yellow'),('green','yellow','red','orange'),('red','green','orange','green'))[row][c]; r=.0165
-        fn=5 if LITE else 6
         for i in range(0,4,3 if LITE else 1):
-            for j in range(2): ball(m,(-.048+i*.032+random.uniform(-.002,.002),-.02+j*.037,.026),r,fn,A,.92)
-        for i in range(3): ball(m,(-.032+i*.032,-.002,.048),r,fn,A,.92)
+            for j in range(2): fruit(m,(-.048+i*.032+random.uniform(-.002,.002),-.02+j*.037,.026),r,A)
+        for i in range(3): fruit(m,(-.032+i*.032,-.002,.048),r,A)
         box('white',(0,-.052,.046),(.05,.003,.03),.001,A)
 for s in(-1,0,1):
     x=s*.225; bar('plank',(x,-.15,0),(x,-.15,.13),.016,None,S); bar('plank',(x,.14,0),(x,.14,.29),.016,None,S); bar('plank',(x,-.16,.12),(x,.15,.285),.014,None,S); bar('plank',(x,-.15,.05),(x,.14,.05),.012,None,S)

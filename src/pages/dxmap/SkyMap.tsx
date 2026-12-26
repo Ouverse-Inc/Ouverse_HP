@@ -140,7 +140,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
                 <button key={d.id} ref={(el) => { railButtons.current[i] = el; }} type="button" className={hovered === i ? 'is-hot' : undefined} data-lit={d.lit || undefined}
                   onClick={() => chooseIndustry(i)}
                   onPointerEnter={() => engine.current?.highlight(i)} onPointerLeave={() => engine.current?.highlight(-1)}
-                  onFocus={() => engine.current?.highlight(i)} onBlur={() => engine.current?.highlight(-1)}>
+                  onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) engine.current?.highlight(i); }} onBlur={() => engine.current?.highlight(-1)}>
                   {d.name}
                 </button>
               );

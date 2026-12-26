@@ -8,6 +8,10 @@ S=.152                  # 1m の長さ
 def hi(f,*a,**k):
     """軽い版でも丸さを保つ（輪郭を決める車輪だけ）"""
     o=kit.LITE; kit.LITE=False; f(*a,**k); kit.LITE=o
+def facet(m,vs,fs,M=None):
+    """面ごとに頂点を分け、岩肌の角を丸めずに見せる"""
+    if kit.LITE: return _add(m,vs,fs,M)
+    for f in fs: _add(m,[vs[i] for i in f],[list(range(len(f)))],M)
 def rock(m,c,r,M=None,sub=1,sq=.8):
     """角ばった岩。軽い版では小石を間引く"""
     if kit.LITE and M is None and random.random()<.8: return
@@ -36,7 +40,7 @@ for k,(R,z0,z1,d0,d1) in enumerate(LV):
     for q in range(5):      # 岩肌。帯ごとに色を変えて地層に見せる
         fs=[]
         for i in range(N): a,b,c,d=i,i+1,n+i+1,n+i; fs+=[[a,b,c],[a,c,d]] if (i+q)%2 else [[a,b,d],[b,c,d]]
-        _add('rebar' if (k,q) in((0,2),(1,3),(2,1)) else 'white' if q==4 else 'concrete',rows[q]+rows[q+1],fs)
+        facet('rebar' if (k,q) in((0,2),(1,3),(2,1)) else 'white' if q==4 else 'concrete',rows[q]+rows[q+1],fs)
     _add('white',rows[5]+[(x,y,z1) for x,y in out],[[i,i+1,n+i+1,n+i] for i in range(N)])
     _add('concrete',[(x,y,z0) for x,y in out]+[(x,y,z1) for x,y in out],[[i,i+1,n+i+1,n+i] for i in range(N)])
     for e,s in((0,-1),(N,1)):      # 段の端も岩肌にする
@@ -44,7 +48,7 @@ for k,(R,z0,z1,d0,d1) in enumerate(LV):
         for r in rows:
             for c in range(6):
                 f=c/5; o=0 if c in(0,5) or r is rows[5] else random.uniform(-.004,.03); g.append((r[e][0]+(out[e][0]-r[e][0])*f+w.x*o,r[e][1]+(out[e][1]-r[e][1])*f+w.y*o,r[e][2]))
-        for q in range(5): _add('rebar' if (k,q) in((0,2),(1,3),(2,1)) else 'concrete',g[q*6:q*6+12],[v for c in range(5) for v in([c,c+1,c+7],[c,c+7,c+6])])
+        for q in range(5): facet('rebar' if (k,q) in((0,2),(1,3),(2,1)) else 'concrete',g[q*6:q*6+12],[v for c in range(5) for v in([c,c+1,c+7],[c,c+7,c+6])])
     for _ in range(30):     # 段に残った岩
         a=math.radians(random.uniform(d0+3,d1-3)); x,y=push(*edge(k,a),random.uniform(.06,.13),1.05); rock(random.choice(['concrete','cream','rebar','steel']),(x,y,z1+.01),random.uniform(.012,.03))
         x,y=push(*edge(k,a),-random.uniform(.02,.06)); rock(random.choice(['concrete','cream','rebar']),(x,y,z0+.01),random.uniform(.012,.034))
@@ -87,7 +91,7 @@ for i in range(15):
     for j in range(11):
         x=-2.45+5.95*i/14; y=-2.6+5.2*j/10; u=(i/14-.52)/.52; v=(j/10-.5)/.5
         mound.append((x,y,4.05+.1*(x+2.4)+1.15*max(0,1-u*u)*max(0,1-v*v)**.8+random.uniform(-.09,.09)))
-_add('cream',mound,[q for i in range(14) for j in range(10) for q in([i*11+j,i*11+11+j,i*11+12+j],[i*11+j,i*11+12+j,i*11+1+j])],T)
+facet('cream',mound,[q for i in range(14) for j in range(10) for q in([i*11+j,i*11+11+j,i*11+12+j],[i*11+j,i*11+12+j,i*11+1+j])],T)
 for _ in range(38 if kit.LITE else 95):
     u,v=random.uniform(-.93,.93),random.uniform(-.9,.9); x=.6+u*2.9; y=v*2.55; z=4.05+.1*(x+2.4)+1.15*max(0,1-u*u)*max(0,1-v*v)**.8
     rock(random.choice(['cream','cream','rebar','concrete','steel']),(x,y,z+.03),random.uniform(.16,.44)*(1.3 if kit.LITE else 1),T,1,.85)

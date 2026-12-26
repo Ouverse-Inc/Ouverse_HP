@@ -232,7 +232,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       p.body.group.position.copy(pos);
       p.body.group.scale.setScalar(size);
       p.body.group.visible = away < 0.99;
-      p.body.halo.material.opacity = Math.max(0, p.glow.value) * 0.9;
+      p.body.halo.material.opacity = Math.max(0, p.glow.value) * 0.9 * (p === home ? Math.max(0, 1 - inside * 3) : 1);
       p.body.halo.scale.setScalar(0.8 + 0.2 * p.glow.value);
       p.body.pose(0.25 + Math.sin(turnTime * 0.12 + p.angle) * 0.28, Math.sin(turnTime * 0.3) * 0.45);
       const opacity = p === home ? (inSky ? 1 - clamp(inside * 1.5, 0, 1) : 0) : 1 - clamp(away * 1.5, 0, 1);
