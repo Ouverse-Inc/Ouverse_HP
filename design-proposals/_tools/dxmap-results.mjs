@@ -6,7 +6,7 @@
 // 問題があれば終了コード 1。幅 900px 以下はスマホの版で開く
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { asked, browser, fail, flush, isBad, measureScreen, open, out, ratios, report, show, tour } from './dxmap-tour.mjs';
+import { asked, browser, fail, flush, isBad, measureScreen, named, open, out, ratios, report, show, tour } from './dxmap-tour.mjs';
 
 const runs = asked.length ? asked : ['layout:1440x810', 'layout:1280x720', 'layout:1920x1080', 'layout:390x844', 'contrast:1440x810', 'pace:1440x810', 'keys'];
 mkdirSync(out, { recursive: true });
@@ -100,7 +100,7 @@ async function pace(size) {
 async function go(page, small, industry, job, tab) {
   await page.locator(small ? '.dxm-row' : '.dxm-rail button', { hasText: industry }).click();
   await page.waitForTimeout(1500);
-  await page.locator(small ? '.dxm-row' : '.dxm-job', { hasText: job }).first().click();
+  await page.locator(small ? '.dxm-row' : '.dxm-job', { hasText: named(job) }).first().click();
   await page.waitForSelector('.res');
   if (tab) await page.locator('.dxm-tabs button', { hasText: tab }).click();
   await show(page, 'screen');
@@ -138,7 +138,7 @@ async function keys() {
       ok('「進む」で、次の業務へ戻る', await title(page) === second, await title(page));
       await page.keyboard.press('Escape'); await wait(page, 1000); await page.keyboard.press('Escape'); await wait(page, 1300);
       await page.locator('.dxm-rail button', { hasText: '建設・工事業' }).click(); await wait(page, 1500);
-      await page.locator('.dxm-job', { hasText: '営業・受注' }).click(); await wait(page, 1300);
+      await page.locator('.dxm-job', { hasText: named('営業・受注') }).click(); await wait(page, 1300);
       await page.goBack(); await wait(page, 2200);
       ok('別の業種の画面を開いていても、「戻る」で前の業種の結果に戻る', await title(page) === start && await page.locator('.dxm-name').textContent() === '農林水産業', await title(page));
       await page.close();
@@ -160,7 +160,7 @@ async function keys() {
       ok('途中で何度押しても、最後は読める所で止まる', y > 60 && y < 200, y);
       await page.locator('.res .open').click(); await wait(page, 300); await page.keyboard.press('Escape'); await wait(page, 900);
       ok('書類が無いときの Esc は、盤を閉じる', await page.locator('.dxm').getAttribute('data-view') === 'industry');
-      await page.locator('.dxm-job', { hasText: '受注・販売' }).click(); await wait(page, 1300);
+      await page.locator('.dxm-job', { hasText: named('受注・販売') }).click(); await wait(page, 1300);
       await page.locator('.res .main').click(); await wait(page, 700); await page.evaluate(() => document.querySelector('.dxm-close').click()); await wait(page, 900);
       await page.keyboard.press('Escape'); await wait(page, 900);
       ok('書類を開いたまま盤を閉じても、次の Esc で全業種へ戻る', await page.locator('.dxm').getAttribute('data-view') === 'sky');

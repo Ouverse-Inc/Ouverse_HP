@@ -267,7 +267,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       if (e.isComposing) return;
       if (e.key === 'Escape') back();
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      if (e.key === 'k') { e.preventDefault(); if (finding) { fieldRef.current!.focus(); fieldRef.current!.select(); } else search(''); }
+      if (e.key === 'k') { e.preventDefault(); if (!finding) search(''); fieldRef.current!.focus({ preventScroll: true }); fieldRef.current!.select(); }
       if (e.key === 'z' && !(e.target as Element).closest('input, textarea') && trip.canUndo()) { e.preventDefault(); undo(); }
     };
     addEventListener('keydown', onKey);

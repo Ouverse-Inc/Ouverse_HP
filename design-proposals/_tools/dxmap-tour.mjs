@@ -29,6 +29,8 @@ export async function open(size, calm) {
   await page.waitForSelector(small ? '.dxm-list' : '[data-ready]', { timeout: 30000 });
   return { page, small, errors };
 }
+/** 業務の名前で探す。名前の下の困りごとに同じ言葉があっても、そちらには当てない */
+export const named = (job) => new RegExp(`^\\s*\\d?\\s*${job}`);
 /** 紙か画面かを替えて、替わり終わるまで待つ。飛んでくる動きの途中なら、残りは飛ばされる */
 export async function show(page, side) {
   await page.locator('.dxm-swap button').nth(side === 'paper' ? 0 : 1).evaluate((e) => e.click());
@@ -45,7 +47,7 @@ export async function tour(size, calm, fn, side = 'screen') {
       if (only && !industry.includes(only)) continue;
       await row.click();
       const list = small ? '.dxm-list .dxm-row' : '.dxm-job';
-      await page.waitForSelector(small ? '.dxm-list > .dxm-btn' : '.dxm-job[data-lit]');
+      await page.waitForSelector(small ? '.dxm-list > .dxm-bar' : '.dxm-job[data-lit]');
       if (!calm) await page.waitForTimeout(1200);
       const lit = await page.locator(list).evaluateAll((all) => all.map((e) => e.hasAttribute('data-lit')));
       for (const [n, on] of lit.entries()) {

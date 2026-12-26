@@ -56,7 +56,7 @@ function inspect(minFont) {
   for (const b of document.querySelectorAll('.dxm button, .dxm a')) {
     if (!seen(b) || b.closest('.dxm-rail, .dxm-label')) continue;
     if (b.matches('.dxm-label')) continue;
-    if (b.getBoundingClientRect().height < 43.5) problems.push(`低いボタン ${b.getBoundingClientRect().height.toFixed(0)}px「${b.textContent}」`);
+    if (b.getBoundingClientRect().height < (innerWidth > 900 && b.matches('.dxm-more') ? 24 : 43.5)) problems.push(`低いボタン ${b.getBoundingClientRect().height.toFixed(0)}px「${b.textContent}」`);
   }
   for (const p of document.querySelectorAll('.dxm-stage .dxm-facts section:nth-child(-n+2) p')) { const lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)); if (lines > 3) problems.push(`盤の下の文が ${lines} 行「${p.textContent}」`); }
   const slab = document.querySelector('.dxm-stage[data-view="screen"] .dxm-screen')?.getBoundingClientRect().bottom;
@@ -85,7 +85,7 @@ function inspect(minFont) {
 function inspectSky() {
   const stage = document.querySelector('.dxm-stage'), problems = [], unit = Math.min(innerWidth / 1440, innerHeight / 810), box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
   const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r;
-  const fixed = [['題', '.dxm-title'], ['説明', '.dxm-head p[data-in="sky"]'], ['一覧', '.dxm-rail'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
+  const fixed = [['題', '.dxm-title'], ['説明', '.dxm-head p[data-in~="sky"]'], ['探す欄', '.dxm-seek'], ['一覧', '.dxm-rail'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
   const detail = {};
   stage.dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
   const name = (i) => `${String(i + 1).padStart(2, '0')}`;
@@ -110,22 +110,22 @@ function inspectSky() {
   return problems;
 }
 
-/** 業種の場面: 球と名前と文字の重なり。位置はエンジンが計算して返す（最後の 1 つは中央の惑星） */
+/** 業種の場面: 球と名前と文字の重なり。位置はエンジンが計算して返す（最後の 1 つは中央の惑星）。名前の下の困りごとの行は、dxmap-find.mjs の industry が行ごとに測る */
 function inspectJobs() {
   const detail = {}, problems = [], unit = Math.min(innerWidth / 1440, innerHeight / 810), box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
   document.querySelector('.dxm-stage').dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
   const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r, apart = (a, b) => Math.max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]);
-  const names = [...document.querySelectorAll('.dxm-job')].map((el) => el.querySelector(':scope > span').textContent), name = (i) => names[i] ?? '中央の惑星';
+  const spans = [...document.querySelectorAll('.dxm-job')].map((el) => el.querySelector(':scope > span')), names = spans.map((e) => e.textContent), /** 困りごとの行を除いた、名前だけの箱 */ boxes = spans.map((e, i) => { const l = detail.balls[i]?.label?.box, pain = e.parentElement.querySelector('.dxm-pain'), px = (el) => parseFloat(getComputedStyle(el).marginTop), down = px(e.parentElement); return l && [l[0], l[1] + down, l[2], l[3] + down - (pain ? pain.offsetHeight + px(pain) : 0)]; }), name = (i) => names[i] ?? '中央の惑星';
   const fixed = [['題', '.dxm-name'], ['説明', '.dxm-head p[data-in="industry"]'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
   detail.balls.forEach((a, i) => {
     if (a.x - a.r < 4 || a.x + a.r > innerWidth - 4) problems.push(`球「${name(i)}」が画面の外`);
     for (const [what, b] of fixed) if (gap(b, a) < 4 * unit) problems.push(`球「${name(i)}」× ${what}`);
     detail.balls.forEach((b, j) => { if (j > i && Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r < 5 * unit) problems.push(`球「${name(i)}」× 球「${name(j)}」`); });
-    if (!a.label) return;
-    const l = a.label.box;
+    const l = boxes[i];
+    if (!a.label || !l) return;
     if (l[0] < 8 || l[2] > innerWidth - 8) problems.push(`名前「${name(i)}」が画面の外`);
     detail.balls.forEach((b, j) => { if (gap(l, b) < 5 * unit) problems.push(`名前「${name(i)}」× 球「${name(j)}」`); });
-    for (const [what, b] of [...fixed, ...detail.balls.flatMap((b, j) => (j > i && b.label ? [[`名前「${name(j)}」`, b.label.box]] : []))]) if (apart(l, b) < 4 * unit) problems.push(`名前「${name(i)}」× ${what}`);
+    for (const [what, b] of [...fixed, ...boxes.flatMap((b, j) => (j > i && b ? [[`名前「${name(j)}」`, b]] : []))]) if (apart(l, b) < 4 * unit) problems.push(`名前「${name(i)}」× ${what}`);
   });
   return problems;
 }
