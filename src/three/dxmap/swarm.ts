@@ -9,7 +9,7 @@ import { LAYER } from './studio';
 /** 球の下の受け皿は、模型の床より下だけを残す */
 const CUT = Math.acos(-0.42);
 
-interface Item { x: number; y: number; z: number; sx: number; sy: number; hot: number; cast: boolean; /** カメラまでの距離の 2 乗 */ far: number }
+interface Item { x: number; y: number; z: number; sx: number; sy: number; hot: number; /** 静かにする割合 */ dim: number; cast: boolean; /** カメラまでの距離の 2 乗 */ far: number }
 interface Options { order?: number; cast?: boolean; models?: boolean; hot?: boolean; /** 奥から描く */ sort?: boolean }
 
 class Swarm {
@@ -18,7 +18,7 @@ class Swarm {
   private casting = 0;
   private readonly hot: THREE.InstancedBufferAttribute | null = null;
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material, count: number, private readonly o: Options) {
-    if (o.hot) geometry.setAttribute('aHot', this.hot = new THREE.InstancedBufferAttribute(new Float32Array(count), 1));
+    if (o.hot) geometry.setAttribute('aHot', this.hot = new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2));
     const m = this.mesh = new THREE.InstancedMesh(geometry, material, count);
     m.renderOrder = o.order ?? 0;
     m.castShadow = o.cast ?? true;
@@ -37,7 +37,7 @@ class Swarm {
     items.forEach((q, i) => {
       const at = i * 16;
       matrix[at] = matrix[at + 10] = q.sx; matrix[at + 5] = q.sy; matrix[at + 12] = q.x; matrix[at + 13] = q.y; matrix[at + 14] = q.z; matrix[at + 15] = 1;
-      if (hot) hot.array[i] = q.hot;
+      if (hot) { hot.array[i * 2] = q.hot; hot.array[i * 2 + 1] = q.dim; }
     });
     mesh.count = items.length;
     mesh.visible = items.length > 0;
@@ -49,8 +49,8 @@ class Swarm {
 }
 
 export interface Balls {
-  /** ガラスの球。hot: 触れている強さ（正: 金、負: 冷たい青） */
-  globe(x: number, y: number, z: number, radius: number, hot: number, cast: boolean): void;
+  /** ガラスの球。hot: 触れている強さ（正: 金、負: 冷たい青） / dim: 静かにする割合 */
+  globe(x: number, y: number, z: number, radius: number, hot: number, cast: boolean, dim?: number): void;
   /** 中の見えない暗い球 */
   smoke(x: number, y: number, z: number, radius: number, cast: boolean): void;
   post(x: number, z: number, y: number, height: number, radius: number): void;
@@ -74,8 +74,8 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
   /** 帯は、触れると光る */
   const band = metals.bright.clone();
   band.onBeforeCompile = (s) => {
-    s.vertexShader = `attribute float aHot; varying float vHot;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot = aHot;');
-    s.fragmentShader = `varying float vHot;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vHot < 0. ? vec3(.30, .46, .85) * -vHot * .55 : vec3(1., .376, .013) * vHot * 1.4;');
+    s.vertexShader = `attribute vec2 aHot; varying vec2 vHot;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot = aHot;');
+    s.fragmentShader = `varying vec2 vHot;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vHot.x < 0. ? vec3(.30, .46, .85) * -vHot.x * .55 : vec3(1., .376, .013) * vHot.x * 1.4;').replace('#include <opaque_fragment>', 'outgoingLight *= 1. - .52 * vHot.y;\n#include <opaque_fragment>');
   };
   band.customProgramCacheKey = () => 'dxmap-band';
   const upright = (top: number, bottom: number, sides: number) => new THREE.CylinderGeometry(top, bottom, 1, sides).translate(0, 0.5, 0);
@@ -94,10 +94,10 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
     clothLeft: new Swarm(cloth(true), metals.cloth, 16, {}),
   };
   world.add(...Object.values(swarms).map((s) => s.mesh));
-  const at = new THREE.Vector3(), rest = { hot: 0, far: 0 };
+  const at = new THREE.Vector3(), rest = { hot: 0, dim: 0, far: 0 };
   return {
-    globe(x, y, z, r, hot, cast) {
-      const q = { x, y, z, sx: r, sy: r, hot, cast, far: at.set(x, y, z).distanceToSquared(camera.position) };
+    globe(x, y, z, r, hot, cast, dim = 0) {
+      const q = { x, y, z, sx: r, sy: r, hot, dim, cast, far: at.set(x, y, z).distanceToSquared(camera.position) };
       for (const k of ['glass', 'deep', 'band', 'cup'] as const) swarms[k].add(q);
     },
     smoke(x, y, z, r, cast) { swarms.smoke.add({ x, y, z, sx: r, sy: r, cast, ...rest }); },

@@ -1,12 +1,14 @@
-// /dx-map の画面の例のデータ（src/pages/dxmap/cases/*.json）を調べる。欄が欠けている・型に無い欄がある・数が合わないときは、ここで止める（npm run build が呼ぶ）。
+// /dx-map の画面の例のデータ（src/pages/dxmap/cases/*.json）と、業種の全体の話（overview/*.json）を調べる。欄が欠けている・型に無い欄がある・数が合わないときは、ここで止める（npm run build が呼ぶ）。
 // 画面の側は、欄がそろっている前提で書いてあり、欠けたときの守りは置かない。形は result/types.ts と cases/types.ts と同じ。選べる言葉は、その型から読む。
 //   node scripts/dxmap-data.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMMON_KEYS } from '../src/pages/dxmap/find/keys.ts';
+import { SLOTS } from '../src/three/dxmap/placement.ts';
+import TRIPS from '../src/three/dxmap/trips.json' with { type: 'json' };
 
-const PAGE = fileURLToPath(new URL('../src/pages/dxmap/', import.meta.url)), DIR = join(PAGE, 'cases');
+const PAGE = fileURLToPath(new URL('../src/pages/dxmap/', import.meta.url)), DIR = join(PAGE, 'cases'), ABOUT = join(PAGE, 'overview');
 const source = (file) => readFileSync(join(PAGE, file), 'utf8');
 /** 型の「'a' | 'b'」と、配列の中の言葉を読む */
 const words = (file, name) => {
@@ -62,6 +64,14 @@ const CRAFTED = shape({ ...HEAD, ...ACT, id: one(words('built.ts', 'BuiltId')) }
 const JOB = { name: str, sub: str, pain: str };
 const INDUSTRY = { id: str, name: maybe(str), page: shape({ title: str, desc: str, lead: str }), flow: many(shape(JOB), 5), core: shape(JOB), screens: many(SCREEN), crafted: maybe(many(CRAFTED)) };
 
+const link = shape({ text: str, job: str });
+const OVERVIEW = {
+  purpose: str, ask: shape({ text: many(str), job: str, screen: str, go: maybe(str) }), ai: shape({ text: str, job: str, screen: maybe(str) }), links: many(str),
+  styles: many(shape({ name: str, path: many(str, 2), jobs: many(str, 2), words: (v, at) => Object.entries(v ?? {}).forEach(([k, w]) => str(w, `${at}.${k}`)), first: str }), 2),
+  measure: many(shape({ name: str, how: str, job: str })), money: shape(Object.fromEntries(SLOTS.map((k) => [k, link]))),
+  also: maybe(shape({ when: str, to: str })), terms: maybe(shape({ label: str, url: str })),
+};
+
 // ---- 欄どうしの決まり
 const need = (ok, at, text) => (ok ? undefined : say(at, text));
 /** 気づきの文が名指ししている行。文に出てくる語（2 字以上・数だけは除く）を、いちばん多く含む */
@@ -107,10 +117,30 @@ function red({ mock: b, after, idle }, at) {
   for (const a of [after.mock, after.replied]) if (a) need(a.rows.every((r, i) => (a.marks[i] === 'ng') === (states.has(r[a.stateCol]) && b.rows.some((x) => x.join('\n') === r.join('\n')))), at, '押した後の赤い印が、残った行と合わない');
 }
 
-const all = Object.fromEntries(readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(join(DIR, f), 'utf8'))]));
+/** 業種の全体の話が指す業務と画面が、その業種にある。jobs: 業務の名前 / list: 画面 */
+function overview(o, at, jobs, list) {
+  const known = (name, where) => need(jobs.includes(name), `${at}.${where}`, `業務「${name}」が無い`), screenOf = (id, where, job) => need(list.some((s) => s.id === id && (!job || s.job === job)), `${at}.${where}`, `画面「${id}」が${job ? `、業務「${job}」に` : ''}無い`);
+  for (const s of o.styles) {
+    s.jobs.forEach((n) => known(n, `styles「${s.name}」`));
+    need(new Set(s.jobs).size === s.jobs.length, `${at}.styles「${s.name}」`, '同じ業務が 2 回ある');
+    for (const n of Object.keys(s.words)) need(s.jobs.includes(n), `${at}.styles「${s.name}」`, `言い方を替える業務「${n}」が、関わる業務に無い`);
+    screenOf(s.first, `styles「${s.name}」`);
+  }
+  for (const k of ['ask', 'ai']) { known(o[k].job, k); if (o[k].screen) screenOf(o[k].screen, k, o[k].job); }
+  o.measure.forEach((m) => known(m.job, 'measure'));
+  const five = SLOTS.map((k) => o.money[k].job), key = five.map((n) => jobs.indexOf(n)).join('-');
+  SLOTS.forEach((k) => known(o.money[k].job, `money.${k}`));
+  need(new Set(five).size === 5, `${at}.money`, '同じ業務が 2 回ある');
+  need(key in TRIPS, `${at}.money`, `球の渡り方（trips.json）に ${key} が無い。node design-proposals/_tools/dxmap-trips.mjs を流す`);
+  if (o.also) need(o.also.to in industries && o.also.to !== at.split('/')[1], `${at}.also`, `業種「${o.also.to}」が無い`);
+}
+
+const readAll = (dir) => Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(join(dir, f), 'utf8'))]));
+const all = readAll(DIR), abouts = readAll(ABOUT);
 const { common, ...industries } = all;
 shape({ id: one(['common']), screens: many(SCREEN) })(common, 'common');
-for (const [id, d] of Object.entries(industries)) { shape({ ...INDUSTRY, id: one([id]) })(d, id); need(d.flow?.length === 5, id, '流れの業務が 5 つでない'); }
+for (const [id, d] of Object.entries(industries)) { shape({ ...INDUSTRY, id: one([id]) })(d, id); need(d.flow?.length === 5, id, '流れの業務が 5 つでない'); shape({ ...OVERVIEW, id: one([id]) })(abouts[id], `overview/${id}`); }
+for (const id of Object.keys(abouts)) need(id in industries, `overview/${id}`, '画面の例の無い業種');
 if (!problems.length) {
   const ids = new Set();
   for (const d of Object.values(all)) for (const s of [...d.screens, ...(d.crafted ?? [])]) { need(!ids.has(s.id), `${d.id}/${s.id}`, '同じ id の画面が、ほかにもある'); ids.add(s.id); screen(s, `${d.id}/${s.id}`); }
@@ -124,8 +154,9 @@ if (!problems.length) {
     for (const s of own) need(jobs.includes(s.job), `${d.id}/${s.id}`, `業務「${s.job}」が無い`);
     for (const name of jobs) need(list.some((s) => s.job === name), d.id, `業務「${name}」の画面が無い`);
     for (const s of list) need(s.next.job !== s.job && list.some((x) => x.job === s.next.job), `${d.id}/${s.id}`, `この後の業務「${s.next.job}」の画面が無い`);
+    overview(abouts[d.id], `overview/${d.id}`, jobs, list);
   }
 }
 if (problems.length) { console.error(`画面の例のデータに、直す所が ${problems.length} 件あります\n  ${problems.join('\n  ')}`); process.exit(1); }
 const count = Object.values(all).reduce((n, d) => n + d.screens.length + (d.crafted?.length ?? 0), 0);
-console.log(`画面の例のデータ: ${Object.keys(industries).length} 業種・${count} 画面。欠けた欄は無し`);
+console.log(`画面の例のデータ: ${Object.keys(industries).length} 業種・${count} 画面と、業態 ${Object.values(abouts).reduce((n, o) => n + o.styles.length, 0)}。欠けた欄は無し`);

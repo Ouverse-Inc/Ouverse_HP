@@ -4,8 +4,9 @@ import { CONTACT_PAGE_PATH } from '../../components/layout/nav';
 import { Logo } from '../../components/ui/Logo';
 import { useMotion } from '../../motion/MotionProvider';
 import type { Engine } from '../../three/dxmap/engine';
+import { SLOTS } from '../../three/dxmap/placement';
 import { ConsultLink } from './ConsultLink';
-import { JOB_KINDS, findScreen, industryOf, nextJob, type Job, type Progress } from './content';
+import { JOB_KINDS, findScreen, industryOf, jobAt, lookOf, nextJob, type IndustryContent, type Job, type Look, type Progress } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from './data';
 import { Field } from './find/Field';
 import { useFind } from './find/useFind';
@@ -18,12 +19,13 @@ import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
 import { prefetchIndustry, useMapState, type ScreenView, type View } from './useMapState';
 import type { Opening } from './paper/Duo';
-import { flow } from './result/text';
 
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
-/** 業務の名前を出す側（src/three/dxmap/placement.ts の jobPlace と同じ）。札の向きを決める。under は、名前は球の上、札は球の下 */
-const JOB_SIDE = ['left', 'below', 'below', 'below', 'right', 'left', 'below', 'right', 'right', 'under', 'under', 'under', 'under', 'above', 'above', 'above', 'under'];
+/** 業務の名前を出す側（src/three/dxmap/placement.ts の jobPlace と同じ）。under は、名前は球の上、札は球の下 */
+const JOB_SIDE = ['below', 'below', 'below', 'below', 'below', 'left', 'left', 'left', 'right', 'under', 'under', 'under', 'under', 'above', 'above', 'above', 'under'];
+/** 触れた札を出す所（industry/industry.css）。自分の名前と、ほかの業務の名前を隠さない所を、業務ごとに決めてある */
+const TIP_AT = ['below-end', 'side-up', 'over', 'side', 'below', 'over-end', 'left-end', 'over-end', 'right', 'under-start', 'under', 'under', 'under', 'above', 'above-start', 'above-start', 'under'];
 /** 3D の読み込みがこの時間進まなければ、一覧の版に切り替える */
 const GIVE_UP_MS = 15000;
 
@@ -45,19 +47,6 @@ function Title() {
   );
 }
 
-/** 業務の名前。触れると、その業務の範囲と、押すと起きることの札が出る */
-function JobLabel({ job, step }: { job: Job; /** 流れの何番目か。流れでなければ 0 */ step: number }) {
-  const titles = job.screens.map((s) => s.title);
-  return (
-    <>
-      {step > 0 && <i>{step}</i>}
-      <span>{job.name}</span>
-      {job.pain && !!titles.length && (job.kind === 'step' || job.kind === 'cost') && <small className="dxm-pain">{flow(job.pain)}</small>}
-      <span className="dxm-tip">{(job.sub || job.pain) && <small>{job.sub || job.pain}</small>}<b>{!titles.length ? 'この業務を相談する' : titles.length > 2 ? `${titles[0]}など${titles.length}つの画面を見る` : `${titles.join('と')}を見る`}</b></span>
-    </>
-  );
-}
-
 /** 業務の球に入れる模型。画面の無い業務は null */
 const modelsOf = (jobs: readonly Job[]) => jobs.map((j) => (j.screens.length ? jobModel(j.screens[0].model) : null));
 
@@ -71,7 +60,7 @@ function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICO
 
 export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const { prefersStill } = useMotion();
-  const { view, list, scene, notice, pickIndustry, pickJob, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = useMapState(covered);
+  const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = useMapState(covered);
   /** 開いている画面の例 */
   const open = view.at === 'screen' ? view : null;
   /** 3D の台。左に一覧を出している間は、開いている画面と別のことがある */
@@ -95,6 +84,8 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const fieldRef = useRef<HTMLInputElement>(null);
   const industryLabels = useRef<(HTMLButtonElement | null)[]>([]);
   const jobLabels = useRef<(HTMLButtonElement | null)[]>([]);
+  const captions = useRef<(HTMLButtonElement | null)[]>([]);
+  const aboutRef = useRef<HTMLElement>(null), aboutButton = useRef<HTMLButtonElement>(null), moneyButton = useRef<HTMLButtonElement>(null);
   const railButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const backRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -109,15 +100,41 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   if (content && content !== last) setLast(content);
   const job = scene?.job ?? -1;
 
-  const chooseJob = useCallback((i: number) => {
+  const chooseJob = useCallback((i: number, screen?: string) => {
     if (!jobs?.[i].screens.length) engine.current?.knockJob(i);
-    pickJob(i);
+    pickJob(i, screen);
   }, [jobs, pickJob]);
   const place = useRef(base);
   useLayoutEffect(() => { place.current = base; }, [base]);
   const setActive = useCallback((i: number) => { const at = place.current; setTouch((was) => ((was.at === at ? was.i : -1) === i ? was : { at, i })); }, []);
   const point = useCallback((i: number, keyboard = false) => { setActive(i); engine.current?.highlight(i, keyboard); }, [setActive]);
   const press = useCallback((i: number, down: boolean) => { setPressed(down ? i : -1); engine.current?.press(i, down); }, []);
+  /** 選んだ業態での見え方 */
+  const styleNo = content ? styles[content.index] ?? 0 : 0, look = useMemo(() => content && lookOf(content, styleNo), [content, styleNo]);
+  /** 3D に渡した見え方。at と delays: 渡した時刻と、それぞれの業務に光が着くまでの ms */
+  const [given, setGiven] = useState<{ content: IndustryContent; look: Look; at: number; delays: readonly number[] }>();
+  /* 名前と左の欄は、出てくるのが 200ms 後なので、押したコマでは組まない */
+  const worn = useDeferredValue(given), named = worn?.content.jobs, stage = worn?.content.stage, five = useMemo(() => jobs && content?.overview && SLOTS.map((s) => jobAt(jobs, content.overview!.money[s].job)), [content, jobs]);
+  /** 問いから走る光が着くのを待つ時計。0 は走っていない */
+  const asking = useRef(0);
+  const stopAsk = useCallback(() => {
+    if (!asking.current) return false;
+    clearTimeout(asking.current);
+    asking.current = 0;
+    engine.current?.hush();
+    point(-1);
+    return true;
+  }, [point]);
+  /** 問いを押す。光が答えの業務へ走り、着いたらその画面が開く */
+  const onAsk = (from: DOMRect) => {
+    const ask = content?.overview?.ask, o = stageRef.current!.getBoundingClientRect();
+    if (!ask || !jobs || asking.current) return;
+    const answer = jobAt(jobs, ask.job), ms = engine.current?.ask(from.right - o.left, from.top + from.height / 2 - o.top, answer) ?? 0;
+    point(answer);
+    asking.current = window.setTimeout(() => { asking.current = 0; chooseJob(answer, ask.screen); }, ms);
+  };
+  // 光が走っている間に別の操作をしたら、問いの方をやめる
+  useEffect(() => () => { stopAsk(); }, [view, list, styleNo, money, about, stopAsk]);
   /** 一覧: 上下で前後の業種、左右で隣の列 */
   const onRailKey = (e: KeyboardEventOf<HTMLElement>, i: number) => {
     const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 2 * PER_GROUP, ArrowLeft: -2 * PER_GROUP }[e.key];
@@ -157,6 +174,10 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     tip.style.translate = '';
     const { left, right } = tip.getBoundingClientRect(), edge = innerWidth - 16;
     tip.style.translate = `${Math.max(16 - left, Math.min(0, edge - right))}px`;
+    // 札の下に来る名前は、触れている間だけ消す（文字の上に文字を重ねない）
+    const t = tip.getBoundingClientRect(), under = jobLabels.current.filter((el, i) => { const b = el!.getBoundingClientRect(); return i !== active && b.left < t.right + 4 && b.right > t.left - 4 && b.top < t.bottom + 2 && b.bottom > t.top - 2; });
+    for (const el of under) el!.dataset.under = '';
+    return () => { for (const el of under) delete el!.dataset.under; };
   }, [base, active]);
 
   /* ---- 探す・うちもこれ・同じ仕組み ---- */
@@ -190,6 +211,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
         stage: stageRef.current!, list: railRef.current!, head: headRef.current!, column: columnRef.current!, ring: ringRef.current!, panel: panelRef.current!, side: sideRef.current!, calm: prefersStill,
         industries: INDUSTRIES.map((d, i) => ({ id: d.id, ...industryModels(d.id), label: industryLabels.current[i]! })),
         jobs: JOB_KINDS.map((kind, i) => ({ kind, label: jobLabels.current[i]! })),
+        captions: captions.current as HTMLElement[],
         onPick: (i) => handlers.current.pickIndustry(i),
         onPickJob: (i) => handlers.current.chooseJob(i),
         onHover: setActive,
@@ -222,23 +244,29 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const models = useMemo(() => jobs && modelsOf(jobs), [jobs]);
   const industry = content?.index ?? -1;
   // 見出しの出し入れ（CSS）と同じコマで始める
+  useLayoutEffect(() => { engine.current?.setBeside(about); }, [loaded, about]);
   useLayoutEffect(() => {
     if (!loaded) return;
     engine.current?.setView(!models ? { at: 'sky', page: visit } : job >= 0 ? { at: 'screen', industry, jobs: models, job, page: visit } : { at: 'industry', industry, jobs: models });
   }, [loaded, industry, models, job, visit, list?.at]);
   useLayoutEffect(() => { if (fading) engine.current?.turn(); }, [fading, open]);
-  /* 業務の名前は、出てくるのが 200ms 後なので、押したコマでは組まない */
-  const named = useDeferredValue(jobs);
-  useLayoutEffect(() => { engine.current?.relabel(); }, [loaded, named]);
+  useLayoutEffect(() => { if (content && look) setGiven({ content, look, at: performance.now(), delays: engine.current?.setLens(look.lit) ?? [] }); }, [loaded, content, look]);
+  useLayoutEffect(() => { engine.current?.setMoney(money && five ? five : null); }, [loaded, money, five]);
+  useLayoutEffect(() => { engine.current?.relabel(); }, [loaded, worn]);
+  /** 業態もお金の流れも見ていない人への、下の案内。画面を一度開いた人には出さない */
+  const hint = !visits && !styleNo && !money && !about;
+  useLayoutEffect(() => { engine.current?.setWalls(); }, [loaded, worn, hint]);
   useEffect(() => { engine.current?.setPaused(paused || !!show); }, [loaded, paused, show]);
 
   // フォーカスは、開いた所へ移し、戻ったら元の所へ返す。相手が見えて受け取れるようになるまで待つ
-  const now = { at: view.at, list: list?.at, job, industry, address }, before = useRef(now), latest = useRef(now);
+  const now = { at: view.at, list: list?.at, job, industry, address, about, money }, before = useRef(now), latest = useRef(now);
   useEffect(() => { latest.current = now; });
   useEffect(() => {
-    const prev = before.current, { at, list, address } = before.current = latest.current;
+    const prev = before.current, { at, list, address, about, money } = before.current = latest.current;
     // 一覧の行から画面を開いたときは、続けて ↑↓ で選べるように、行に置いたままにする（盤が一覧を隠す幅では、盤へ移す）
-    if (prev.at === at && prev.list === list) return;
+    if (prev.at === at && prev.list === list && prev.about === about) return;
+    // 住所から業種へ直に着いたときは、動かさない（枠を出さない）
+    if (linked && at === 'industry' && prev.at === 'sky' && document.activeElement === document.body) return;
     const alone = at === 'screen' && (!list || covered());
     if (at === 'screen' && !alone && prev.list === list) return;
     const hit = (q: string) => columnRef.current?.querySelector<HTMLElement>(q), panel = (q: string) => panelRef.current?.querySelector<HTMLElement>(q);
@@ -247,7 +275,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       if (list === 'find') return (prev.at === 'screen' && prev.address && hit(`[data-hit='${prev.address}']`)) || fieldRef.current;
       if (list) return hit(`[data-hit='${address ?? prev.address}']`) ?? hit('[data-hit]') ?? backRef.current;
       if (at === 'sky') return prev.list ? fieldRef.current : railButtons.current[prev.industry];
-      return prev.at === 'screen' ? jobLabels.current[prev.job] : backRef.current;
+      if (about) return aboutRef.current;
+      if (prev.at === 'industry') return aboutButton.current;
+      return prev.at !== 'screen' ? backRef.current : money ? captions.current[five?.indexOf(prev.job) ?? -1] ?? moneyButton.current : jobLabels.current[prev.job];
     };
     const from = document.activeElement;
     let frame = 0;
@@ -259,7 +289,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
     // 押したコマでは動かさない（フォーカスを移すと、画面の組み直しが割り込む）
     frame = requestAnimationFrame(wait);
     return () => cancelAnimationFrame(frame);
-  }, [view.at, list?.at, job, industry]);
+  }, [view.at, list?.at, job, industry, about, linked, five]);
 
   // 窓を縮めて盤が一覧を隠したら、一覧に置いてあったフォーカスを盤へ移す
   useEffect(() => {
@@ -275,14 +305,14 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return;
-      if (e.key === 'Escape') back();
+      if (e.key === 'Escape' && !stopAsk()) back();
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
       if (e.key === 'k') { e.preventDefault(); if (!finding || (open && covered())) search(''); fieldRef.current!.focus({ preventScroll: true }); fieldRef.current!.select(); }
       if (e.key === 'z' && !(e.target as Element).closest('input, textarea') && trip.canUndo()) { e.preventDefault(); undo(); }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [back, search, undo, finding, open]);
+  }, [back, stopAsk, search, undo, finding, open]);
 
   useEffect(() => {
     if (!notice) return;
@@ -291,7 +321,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   }, [notice, hush]);
 
   return (
-    <main className="dxm dxm-stage" data-view={list?.at ?? view.at} data-open={open ? '' : undefined} data-ready={ready || undefined} ref={stageRef}>
+    <main className="dxm dxm-stage" data-view={list?.at ?? view.at} data-open={open ? '' : undefined} data-money={money ? '' : undefined} data-about={about ? '' : undefined} data-ready={ready || undefined} ref={stageRef}>
       <header className="dxm-head" ref={headRef}>
         {/* 入口と業種の見出しを両方置き、場面に合わせて出し入れする（DxMap.css の .dxm-io） */}
         <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /><span className="dxm-io" data-in="sky">株式会社オウバース</span></Link>
@@ -300,7 +330,6 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
         <button ref={backRef} type="button" className="dxm-back dxm-io" data-in="industry screen find mine same" onClick={toSky}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
         {/* 画面を開いている間は、幅が狭いので短い名前にする */}
         <h1 className="dxm-name dxm-io" data-in="industry screen">{last && (open ? INDUSTRIES[last.index].name : last.name)}</h1>
-        <p className="dxm-io" data-in="industry">業務を選ぶと、画面の例が見られます</p>
       </header>
       <div className="dxm-tools">
         {chosen.length > 0 && list?.at !== 'mine' && <button type="button" className="dxm-trip" aria-label={`うちもこれに入れた画面 ${chosen.length}つ`} onClick={() => showList({ at: 'mine' })}><svg viewBox="0 0 16 16" aria-hidden="true"><path d={FLAG} /></svg><span>うちもこれ</span><b key={chosen.length}>{chosen.length}</b></button>}
@@ -334,6 +363,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
         ))}
       </nav>
 
+      {worn && stage && <stage.Side {...worn} money={money} about={about} no={styleNo} onPoint={point} onOpen={chooseJob} onStyle={pickStyle} onMoney={turnMoney} onAbout={() => showAbout(true)} onAsk={onAsk} asking={asking} aboutButton={aboutButton} moneyButton={moneyButton} />}
       <span className="dxm-ring" ref={ringRef} hidden />
       {/* 球の名前。位置はエンジンが決める。業種は左の一覧からキーボードで選べるので、Tab では回さない */}
       <div className="dxm-labels">
@@ -343,22 +373,29 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
             onPointerDown={() => press(i, true)} onPointerUp={() => press(i, false)}><i>{numberOf(i)}</i><span>{d.name}</span></button>
         ))}
         {JOB_KINDS.map((kind, i) => {
-          const d = named?.[i];
+          const d = named?.[i], lit = worn?.look.lit;
           return (
-            <button key={i} ref={(el) => { jobLabels.current[i] = el; }} type="button" className="dxm-label dxm-job" data-kind={kind} data-at={JOB_SIDE[i]} data-lit={d?.screens.length ? '' : undefined} data-hot={(base === 'industry' && active === i) || undefined}
+            <button key={i} ref={(el) => { jobLabels.current[i] = el; }} type="button" className="dxm-label dxm-job" data-kind={kind} data-at={JOB_SIDE[i]} data-tip={TIP_AT[i]} data-lit={d?.screens.length ? '' : undefined} data-off={(lit && !lit.includes(i)) || undefined} data-hot={(base === 'industry' && active === i) || undefined}
               onClick={() => chooseJob(i)} onPointerEnter={() => point(i)} onPointerLeave={() => point(-1)}
               onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(i); }} onBlur={() => point(-1)}>
-              {d && <JobLabel job={d} step={kind === 'step' ? i + 1 : 0} />}
+              {d && stage && <stage.JobLabel key={worn.content.index} job={d} name={worn.look.names[i]} step={kind === 'step' ? i + 1 : 0} at={worn.at} delay={worn.delays[lit?.indexOf(i) ?? -1] ?? 0} />}
             </button>
           );
         })}
+        {SLOTS.map((slot, n) => (
+          <button key={slot} ref={(el) => { captions.current[n] = el; }} type="button" className="dxm-label dxm-slot" data-slot={slot} data-hot={(base === 'industry' && money && active >= 0 && five?.[n] === active) || undefined}
+            onClick={() => chooseJob(five![n])} onPointerEnter={() => point(five![n])} onPointerLeave={() => point(-1)} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(five![n]); }} onBlur={() => point(-1)}>
+            {worn && stage && <stage.Caption {...worn} n={n} />}
+          </button>
+        ))}
       </div>
+      {worn && stage && <stage.Path {...worn} money={money} about={about} hint={hint} onPoint={point} onOpen={chooseJob} />}
 
-      <section className="dxm-panel" ref={panelRef} tabIndex={-1} aria-label={shownView ? `${shownView.content.jobs[shownView.job].name}の画面の例` : undefined}>
+      <section className="dxm-panel" ref={panelRef} tabIndex={-1} aria-label={shownView ? `${lookOf(shownView.content, styles[shownView.content.index] ?? 0).names[shownView.job]}の画面の例` : undefined}>
         {shownView && <shownView.content.Panel job={shownView.content.jobs[shownView.job]} screen={shownView.screen} visit={shownView.visit} from={shownView.from} start={shownView.start} opening={opening} onScreen={pickScreen} onProgress={onProgress} onNext={goNext} onClose={back}
           taken={chosen.includes(infoOf(shownView).address)} onTake={() => take(infoOf(shownView))} kin={list?.at === 'same' ? 0 : kin?.count} onKin={() => { if (kin) showList({ at: 'same', kind: kin.kind }); }} />}
       </section>
-      <JobRail handle={rail} nav={sideRef} jobs={named} current={job >= 0 ? job : page.view?.job ?? 0} open={!!open && !list} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
+      <JobRail handle={rail} nav={sideRef} jobs={named} names={worn?.look.names} lit={worn?.look.lit} current={job >= 0 ? job : page.view?.job ?? 0} open={!!open && !list} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
 
       {/* 24 業種の目盛り。入口の一覧を 1 行に畳んだもので、ほかの業種へ直接移れる */}
       <nav className="dxm-scale dxm-io" data-in="industry" aria-label="ほかの業種">
@@ -374,6 +411,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
           ))}
         </div>
       </nav>
+
+      {worn && stage && <stage.Also {...worn} money={money} about={about} onPoint={point} onOpen={chooseJob} onIndustry={pickIndustry} />}
+      {worn && stage && <stage.About {...worn} about={about} box={aboutRef} onPoint={point} onClose={() => showAbout(false)} />}
 
       {kit && <kit.Note said={said} onUndo={undo} />}
       {show && <show.default list={chosen} onEnd={endShow} />}

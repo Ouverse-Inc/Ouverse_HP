@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { SPACE } from './palette';
+import { GLEAM } from './score';
 
 /** 描き分けの層。模型は盤への写り込みに描かない。盤の下描きは、盤だけを描く */
 export const LAYER = { models: 1, plate: 2 };
@@ -23,6 +24,8 @@ export interface Studio {
   fill: THREE.DirectionalLight;
   /** 盤の中央の暖かい光 */
   lamp: THREE.PointLight;
+  /** 盤を走る光の頭に付けて、まわりを照らす [金, 銀] */
+  sparks: readonly THREE.PointLight[];
   /** 写り込みの絵を作る。描画面が失われた後にもう一度呼ぶ */
   light(): void;
   dispose(): void;
@@ -47,8 +50,9 @@ export function setUpStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene): 
   const rim = new THREE.DirectionalLight(0x5f8dff, 1.6), fill = new THREE.DirectionalLight(0xe8f0ff, 0), lamp = new THREE.PointLight(0xffc27a, 4.6, 9, 1.9);
   rim.position.set(8, 4, -9);
   fill.position.set(-6, 13, 9);
-  for (const l of [key, rim, lamp]) l.layers.enable(LAYER.plate);
-  scene.add(key, key.target, rim, fill, lamp);
+  const sparks = [0xffc27a, 0x9fc4ff].map((color) => new THREE.PointLight(color, 0, GLEAM.lamp[1], GLEAM.lamp[2]));
+  for (const l of [key, rim, lamp, ...sparks]) l.layers.enable(LAYER.plate);
+  scene.add(key, key.target, rim, fill, lamp, ...sparks);
 
   let baked: THREE.WebGLRenderTarget | null = null;
   const light = () => {
@@ -68,5 +72,5 @@ export function setUpStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene): 
     for (const p of panels) { p.geometry.dispose(); p.material.dispose(); }
   };
   light();
-  return { key, rim, fill, lamp, light, dispose() { baked?.dispose(); key.dispose(); } };
+  return { key, rim, fill, lamp, sparks, light, dispose() { baked?.dispose(); key.dispose(); } };
 }

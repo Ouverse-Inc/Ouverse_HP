@@ -67,6 +67,24 @@ export const HOME = {
   gather: 520, camera: [30, 60, 15.5] as Bounce, drive: [20, 78, 17.2] as Bounce, sun: [230, 120, 20.5] as Bounce, base: [60, 170] as Wait, arm: [0, 120] as Wait, planet: [190, 20] as Pair, job: 150,
   names: [0, 70] as Wait, entryNames: [570, 150] as Wait, seat: [200, 240, 24] as Bounce, hills: [0, 500] as Wait,
 };
+/** 業態を選ぶ。光が関わる業務を順に回り、関わらない業務は沈んで色が抜ける。
+    enter: 業種に入ってから、前に選んでいた業態の光を出すまで / leg: 1 区間 [足す時間, 1 秒に進む長さ] / tail: 尾の長さ / trace: 残る跡の明るさ */
+export const LENS = {
+  dim: [90, 19] as Pair, lit: [260, 20] as Pair, sink: 0.2, rise: 0.05, shrink: 0.1, grow: 0.045, ring: 0.8, kick: 1.5,
+  enter: 1500, delay: 160, leg: [130, 21] as Pair, tail: 1.5, trace: 0.42, clear: 300,
+};
+/** 問いから、答えになる業務へ走る光。span: 長さから出した時間の下限と上限 */
+export const ASK = { speed: 21, span: [420, 780] as Pair, tail: 2.2, trace: 0 };
+/** お金の流れ。go: 5 つの球が渡って並ぶ / back: 元に戻る / fold: 腕と奥の弧をたたむ / stagger: 右の光の遅れ / stream: 流れ続ける粒が 1 秒に進む長さ */
+export const MONEY = {
+  go: [180, 1300] as Wait, back: 1050, away: [0, 170] as Wait, fold: [0, 60, 15.5] as Bounce, caption: [120, 20] as Pair, speed: 7.2, stagger: 120, tail: 1.3, trace: 0.55, stream: 0.62,
+  /** 採算の球が受け止める勢い / 計器が見え始めるまで */
+  land: 0.9, gauge: [700, 500] as Wait,
+};
+/** 光の色 [金, 銀] と、頭が盤と球に落とす灯り [強さ, 届く範囲, 減り方, 道からの高さ] */
+export const GLEAM = { gold: [1, 0.66, 0.2] as const, silver: [0.62, 0.77, 1] as const, lamp: [5.6, 3.4, 1.5, 0.34] as const };
+/** 「目的と測り方」を開け閉めする間に、盤を右へ寄せる */
+export const BESIDE: Wait = [0, 550];
 /** 波の強さ: 画面の例が無い業務 / 何も無い盤 / 開いたとき。again: 同じ所の連打をまとめる間隔 */
 export const TAP = { closed: 0.5, plate: 0.4, again: 250, life: 2600 };
 /** 何もしていない時。模型は正面から左右 12 度を往復する。dials: 4 つの輪が 1 秒に回る角度（度）。pulse: [間隔, 強さ] */

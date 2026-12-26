@@ -55,18 +55,21 @@ const on = (angle: number, distance: number, radius: number, label: JobLabelAt):
   const a = (angle / 180) * Math.PI;
   return { x: Math.cos(a) * distance * JOB_STRETCH, z: Math.sin(a) * distance, angle, distance, radius, label };
 };
-const STEP_ANGLES = [158, 124, 93, 62, 31], COMMON_ANGLES = [207, 221.5, 237.5, 250, 290, 302.5, 318.5, 333];
+const STEP_ANGLES = [158, 124, 93, 62, 31], COMMON_ANGLES = [220, 231.5, 243, 253.5, 288, 300, 314, 327];
 /** 業務。流れの 5 つは手前のレールに左から順に、芯の業務と会計は中央の台から出る腕の先に、
     請求・入金と支払は会計から出る腕の先に、ほかの業種共通の業務は奥の弧に置く。
     角度は、24 業種の一番長い名前でも、名前・球・機構が重ならない組を計算で探した */
 export const jobPlace = {
-  step: (n: number): JobPlace => on(STEP_ANGLES[n], ORBITS[1], 0.6, n === 0 ? 'left' : n === 4 ? 'right' : 'below'),
+  step: (n: number): JobPlace => on(STEP_ANGLES[n], ORBITS[1], 0.6, 'below'),
   cost: (): JobPlace => on(194, ORBITS[0], 0.6, 'left'),
-  core: (): JobPlace => on(-8, ORBITS[0], 0.46, 'below'),
-  common: (n: number): JobPlace => (n === 0 ? on(-33.5, 4.7, 0.52, 'right') : n === 1 ? on(0, 4.7, 0.52, 'right') : on(COMMON_ANGLES[n - 2], ORBITS[3], 0.44, 'above')),
+  core: (): JobPlace => on(-8, ORBITS[0], 0.46, 'left'),
+  common: (n: number): JobPlace => (n === 0 ? on(-33.5, 4.7, 0.52, 'left') : n === 1 ? on(0, 4.7, 0.52, 'right') : on(COMMON_ANGLES[n - 2], ORBITS[3], 0.44, 'above')),
 };
 /** 流れのレールと、奥の弧の帯の範囲（度） */
 export const RAIL = [STEP_ANGLES[4] - 4, STEP_ANGLES[0] + 4] as const;
 export const BANDS = [[COMMON_ANGLES[0] - 4, COMMON_ANGLES[3] + 4], [COMMON_ANGLES[4] - 4, COMMON_ANGLES[7] + 4]] as const;
 /** 画面の無い業務の、暗い球の半径 */
 export const DARK_RADIUS = 0.15;
+
+/** お金の流れに並び替えたときの、手前のレールの順。左から。球の置き場所は money.ts */
+export const SLOTS = ['in', 'bill', 'unit', 'pay', 'cost'] as const;

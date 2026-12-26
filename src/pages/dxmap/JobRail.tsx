@@ -15,6 +15,8 @@ interface Props {
   handle: Ref<RailHandle>;
   /** 業種に入る前は無い */
   jobs?: readonly Job[];
+  /** 選んだ業態での呼び方と、関わる業務（null はすべて） */
+  names?: readonly string[]; lit?: readonly number[] | null;
   /** いま開いている業務。閉じた後も、名前が消えるまで最後の業務のまま */
   current: number;
   open: boolean;
@@ -35,7 +37,7 @@ interface Props {
 const NAME = RAIL_BALL.r * RAIL_BALL.chosen + RAIL_BALL.gap, NAME_DARK = RAIL_BALL.dark + RAIL_BALL.gap;
 
 /** 左の業務の並びの名前。球・弧・目盛りは 3D（engine.ts と arc.ts）が、同じ式（rail.ts）で置く。残りの共通業務は最後の 1 行にまとめる */
-export function JobRail({ handle, jobs, current, open, active, nav, onPick, onMap, onPoint, onPress }: Props) {
+export function JobRail({ handle, jobs, names, lit, current, open, active, nav, onPick, onMap, onPoint, onPress }: Props) {
   const rows = useMemo(() => railJobs(JOB_KINDS, current), [current]);
   const hidden = JOB_KINDS.length - rows.length, all = rows.length + (hidden > 0 ? 1 : 0), on = rows.indexOf(current);
   const at = (row: number, lit: boolean) => { const y = railY(row, all); return { '--x': (railX(y) + (lit ? NAME : NAME_DARK)).toFixed(1), '--y': y.toFixed(1), '--d': Math.abs(row - on) } as CSSProperties; };
@@ -59,9 +61,9 @@ export function JobRail({ handle, jobs, current, open, active, nav, onPick, onMa
       <ul ref={list}>
         {jobs && rows.map((i, row) => (
           <li key={i} style={at(row, jobs[i].screens.length > 0)}>
-            <button type="button" data-lit={jobs[i].screens.length ? '' : undefined} data-hot={(open && active === i) || undefined} aria-current={i === current || undefined}
+            <button type="button" data-lit={jobs[i].screens.length ? '' : undefined} data-off={(lit && !lit.includes(i)) || undefined} data-hot={(open && active === i) || undefined} aria-current={i === current || undefined}
               onClick={() => onPick(i)} onPointerEnter={() => onPoint(i)} onPointerLeave={() => onPoint(-1)} onPointerDown={() => onPress(i, true)} onPointerUp={() => onPress(i, false)}
-              onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onPoint(i); }} onBlur={() => onPoint(-1)}><span>{jobs[i].name}</span></button>
+              onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onPoint(i); }} onBlur={() => onPoint(-1)}><span>{names?.[i] ?? jobs[i].name}</span></button>
           </li>
         ))}
         {jobs && hidden > 0 && <li style={at(rows.length, false)}><button type="button" title="業務の図に戻る" onClick={onMap}><span>ほか{hidden}業務</span></button></li>}

@@ -17,15 +17,15 @@ const traits = PALETTE.map((p) => new THREE.Vector4(p.rough, p.metal, p.opacity,
 const ORDER: Record<Kind, number> = { solid: 2, veil: 4, clear: 8 };
 
 /** 頂点の番号から、色と質感を引く材質。kind: 不透明 / 半透明 / ガラスと網 */
-function material(kind: Kind, { lift, gain, floor }: Record<'lift' | 'gain' | 'floor', { value: number }>) {
+function material(kind: Kind, { lift, gain, floor, grey }: Record<'lift' | 'gain' | 'floor' | 'grey', { value: number }>) {
   const see = kind !== 'solid', m = new THREE.MeshPhysicalMaterial({ clearcoat: 0.35, envMapIntensity: 0.8, transparent: see, depthWrite: kind !== 'clear' });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uTone: { value: colors }, uTrait: { value: traits }, uLift: lift, uGain: gain, uFloor: floor });
+    Object.assign(s.uniforms, { uTone: { value: colors }, uTrait: { value: traits }, uLift: lift, uGain: gain, uFloor: floor, uGrey: grey });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 color; uniform vec3 uTone[${PALETTE.length}]; uniform vec4 uTrait[${PALETTE.length}]; flat varying vec3 vTone; flat varying vec4 vTrait; varying float vWy;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nint tone = int(color.r * 255. + .5); vTone = uTone[tone]; vTrait = uTrait[tone];')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWy = (modelMatrix * vec4(transformed, 1.)).y;');
-    s.fragmentShader = `uniform float uLift, uGain, uFloor; flat varying vec3 vTone; flat varying vec4 vTrait; varying float vWy;\n${s.fragmentShader}`
+    s.fragmentShader = `uniform float uLift, uGain, uFloor, uGrey; flat varying vec3 vTone; flat varying vec4 vTrait; varying float vWy;\n${s.fragmentShader}`
       // 床だけを暗くして、模型の色を引き立てる
       .replace('#include <color_fragment>', 'diffuseColor.rgb = vTone * mix(vec3(1.), vec3(.17, .23, .35), smoothstep(.012, .004, vWy - uFloor));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vTrait.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vTrait.y;')
@@ -36,6 +36,7 @@ function material(kind: Kind, { lift, gain, floor }: Record<'lift' | 'gain' | 'f
         float lum = dot(outgoingLight, vec3(.2126, .7152, .0722)), top = .32 + max(uLift - .3, 0.) * .5;
         if (lum > .66) outgoingLight *= (.66 + top * (1. - exp((.66 - lum) / top))) / lum;
         outgoingLight = mix(outgoingLight, vTone, vTrait.w) * uGain;
+        outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(.3, .55, .15)) * vec3(.62, .78, 1.1), uGrey * .72) * (1. - .62 * uGrey);
         #include <opaque_fragment>
         ${see ? 'float fr = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.); gl_FragColor.a = mix(vTrait.z, 1., fr * .8);' : ''}`);
   };
@@ -47,8 +48,8 @@ function material(kind: Kind, { lift, gain, floor }: Record<'lift' | 'gain' | 'f
 export class Holder {
   readonly group = new THREE.Group();
   private readonly turn = new THREE.Group();
-  /** lift: 足す明るさ / gain: 明るさの倍率 / floor: 床の高さ */
-  private readonly look = { lift: { value: TOUCH.lift[0] }, gain: { value: 1 }, floor: { value: 0 } };
+  /** lift: 足す明るさ / gain: 明るさの倍率 / floor: 床の高さ / grey: 色を抜いて暗くする割合 */
+  private readonly look = { lift: { value: TOUCH.lift[0] }, gain: { value: 1 }, floor: { value: 0 }, grey: { value: 0 } };
   private readonly materials: Record<Kind, THREE.Material>;
   private readonly solids: THREE.Object3D[] = [];
   private crane: THREE.Object3D | null = null;
@@ -93,7 +94,7 @@ export class Holder {
     this.turn.add(root);
     this.casting = true;
   }
-  put(x: number, y: number, z: number, radius: number, turn: number, craneTurn: number, light: number, cast: boolean, gain = 1) {
+  put(x: number, y: number, z: number, radius: number, turn: number, craneTurn: number, light: number, cast: boolean, gain = 1, grey = 0) {
     this.group.visible = true;
     this.group.position.set(x, y, z);
     this.group.scale.setScalar(radius);
@@ -101,6 +102,7 @@ export class Holder {
     if (this.crane) this.crane.rotation.y = craneTurn;
     this.look.lift.value = light;
     this.look.gain.value = gain;
+    this.look.grey.value = grey;
     this.look.floor.value = y - this.sink * radius;
     if (cast !== this.casting) { this.casting = cast; for (const o of this.solids) o.castShadow = cast; }
   }

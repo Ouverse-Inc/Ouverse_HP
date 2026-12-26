@@ -1,7 +1,7 @@
 // 調べた事例のデータ（1 業種 1 ファイルの JSON）を、画面が読む形（src/pages/dxmap/cases/<業種 id>.json）に直す。
 // 使い方: node design-proposals/_tools/dxmap-cases.mjs <事例の JSON のフォルダ> <validate.mjs> [業種 id…]
 // 取り組んだ会社の名前・規模・効果の数字と、社内の対応表（covers）は、ここで落とす。残すのは、画面に要る欄と、出典の題・公開元・リンクだけ。
-// 業種の全体の話（業態・打合せの問い・お金の流れなど）は、別の置き場（overview/<業種 id>.json）に分けて書く。文の使い方の確認が済むまで、この置き場はコミットしない。
+// 業種の全体の話（業態・打合せの問い・お金の流れなど）は、別の置き場（overview/<業種 id>.json）に分けて書く。問いの折り返しと入口の文（ask.text・ask.go）は手で決めたものなので、文が変わらない間は、いまの JSON から引き継ぐ。
 // 先に validate.mjs を流し、エラーのある業種は書き出さない。
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,6 +14,12 @@ import { withMarks, withStock } from './dxmap-marks.mjs';
 const [from, validate, ...only] = process.argv.slice(2);
 const place = (name) => { const dir = fileURLToPath(new URL(`../../src/pages/dxmap/${name}/`, import.meta.url)); mkdirSync(dir, { recursive: true }); return (id, data) => writeFileSync(join(dir, `${id}.json`), `${JSON.stringify(data, null, 1)}\n`); };
 const writeCases = place('cases'), writeOverview = place('overview');
+/** 問いを、いまの JSON の折り返しで分ける。文が変わったら 1 続きのまま書き、知らせる */
+const askOf = (id, ask) => {
+  const file = fileURLToPath(new URL(`../../src/pages/dxmap/overview/${id}.json`, import.meta.url)), old = existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).ask, same = old && old.text.join('') === ask.text;
+  if (!same) console.log(`… ${id}: 問いの折り返す所（ask.text）を決める`);
+  return { text: same ? old.text : [ask.text], job: ask.job, screen: ask.screen, ...(same && old.go && { go: old.go }) };
+};
 /** いまの JSON の画面（id → 画面） */
 const keptScreens = (id) => { const file = fileURLToPath(new URL(`../../src/pages/dxmap/cases/${id}.json`, import.meta.url)); return new Map((existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).screens : []).map((s) => [s.id, s])); };
 /** 書き出す欄。ここに無い欄は落とす */
@@ -54,7 +60,7 @@ for (const id of ids) {
   else {
     if (d.short && NAMES.get(id) !== d.short) console.log(`… ${id}: 短い名前が data.ts と違う: ${d.short}`);
     writeCases(id, { id, ...(d.short && { name: d.name }), page: d.page, flow: d.flow.map(text), core: text(d.core), screens, crafted: d.crafted?.map((s) => withStock(pick(s, SCREEN))) });
-    if (d.purpose) writeOverview(id, { id, ...pick(d, OVERVIEW) });
+    if (d.purpose) writeOverview(id, { id, ...pick(d, OVERVIEW), ask: askOf(id, d.ask), ai: pick(d.ai, ['text', 'job', d.ai.screen ? 'screen' : '']) });
   }
   console.log(`✓ ${id}: 画面 ${screens.length}・出典 ${new Set(screens.flatMap((s) => s.sources.map((x) => x.url))).size}`);
 }
