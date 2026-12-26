@@ -90,7 +90,8 @@
        "value": "事務用品費（前回と同じ）"
       }
      ],
-     "review": "科目"
+     "review": "科目",
+     "checked": "ok"
     }
    },
    "next": {
@@ -213,7 +214,15 @@
       "期日前"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ng",
+     "wait",
+     "ok",
+     "ok",
+     "plan",
+     "plan"
+    ]
    },
    "result": "paper",
    "after": {
@@ -270,18 +279,28 @@
        "期日前"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "wait",
+      "wait",
+      "ok",
+      "ok",
+      "plan",
+      "plan"
+     ]
     },
     "doc": {
      "title": "お支払いのお願い",
      "lines": [
       {
        "label": "宛先",
-       "value": "C設計事務所 御中"
+       "value": "C設計事務所 御中",
+       "as": "to"
       },
       {
        "label": "ご請求額",
-       "value": "88,000円"
+       "value": "88,000円",
+       "as": "sum"
       },
       {
        "label": "お支払期日",
@@ -295,7 +314,8 @@
        "label": "ひとこと",
        "value": "行き違いでしたらご容赦ください"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {
@@ -418,7 +438,8 @@
       {
        "item": "1047 作業手袋",
        "left": "12,600円",
-       "right": "15,120円（確認中）"
+       "right": "15,120円（確認中）",
+       "state": "wait"
       },
       {
        "item": "1051 梱包テープ",
@@ -428,7 +449,8 @@
       {
        "item": "1058 清掃用品",
        "left": "発注なし",
-       "right": "6,600円（確認中）"
+       "right": "6,600円（確認中）",
+       "state": "wait"
       }
      ]
     },
@@ -437,6 +459,38 @@
      "text": "作業手袋の発注は12,600円、清掃用品は発注なしです。ご確認を",
      "button": "直します",
      "back": "直した請求書が届きました"
+    },
+    "replied": {
+     "left": "発注",
+     "right": "請求書",
+     "rows": [
+      {
+       "item": "1042 コピー用紙",
+       "left": "29,800円",
+       "right": "29,800円"
+      },
+      {
+       "item": "1043 段ボール箱",
+       "left": "24,000円",
+       "right": "24,000円"
+      },
+      {
+       "item": "1047 作業手袋",
+       "left": "12,600円",
+       "right": "12,600円"
+      },
+      {
+       "item": "1051 梱包テープ",
+       "left": "9,000円",
+       "right": "9,000円"
+      },
+      {
+       "item": "1058 清掃用品",
+       "left": "発注なし",
+       "right": "請求なし",
+       "state": "ok"
+      }
+     ]
     }
    },
    "next": {
@@ -710,7 +764,8 @@
          "from": 1,
          "span": 1,
          "label": "本人に確認中",
-         "state": "now"
+         "state": "now",
+         "was": "打刻もれ"
         },
         {
          "from": 2,
@@ -1197,7 +1252,14 @@
       "承認済み"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ng",
+     "wait",
+     "wait",
+     "wait",
+     "ok"
+    ]
    },
    "result": "notify",
    "after": {
@@ -1247,7 +1309,14 @@
        "承認済み"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "wait",
+      "wait",
+      "wait",
+      "wait",
+      "ok"
+     ]
     },
     "notice": {
      "to": "社長",
@@ -1635,7 +1704,8 @@
        "label": "紙の原本",
        "value": "総務の棚3番"
       }
-     ]
+     ],
+     "form": "report"
     }
    },
    "next": {

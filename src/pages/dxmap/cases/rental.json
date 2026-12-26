@@ -635,7 +635,8 @@
      "lines": [
       {
        "label": "お客様",
-       "value": "B工務店 様"
+       "value": "B工務店 様",
+       "as": "to"
       },
       {
        "label": "機械",
@@ -651,13 +652,15 @@
       },
       {
        "label": "合計",
-       "value": "18,500円（税抜）"
+       "value": "18,500円（税抜）",
+       "as": "sum"
       },
       {
        "label": "付けた写真",
        "value": "出庫 6/3 と 返却 6/27"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {
@@ -946,7 +949,8 @@
       "state": "plan",
       "note": "月曜から ショベル1号"
      }
-    ]
+    ],
+    "ground": "town"
    },
    "result": "notify",
    "after": {
@@ -996,7 +1000,8 @@
        "state": "plan",
        "note": "月曜のまま 点検は土曜"
       }
-     ]
+     ],
+     "ground": "town"
     },
     "notice": {
      "to": "3号車 佐藤",

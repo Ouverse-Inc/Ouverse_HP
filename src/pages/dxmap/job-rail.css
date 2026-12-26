@@ -18,13 +18,19 @@
 .dxm-jobs button:focus-visible { box-shadow: none; }
 .dxm-jobs button:focus-visible span { border-radius: 4px; box-shadow: var(--focus); }
 
+/* 台の上の輪。3D を描き直さないで済むように、DOM で球の足元に重ねる */
+.dxm-jobs__ring { position: absolute; left: calc(var(--x) * var(--u)); top: calc(50% + var(--y) * var(--u)); width: calc(var(--r) * var(--u) * 2.1); height: calc(var(--r) * var(--u) * .84); margin: calc(var(--r) * var(--u) * -.42) 0 0 calc(var(--r) * var(--u) * -1.05); border: 2px solid #d99a1c; border-radius: 50%; opacity: 0; pointer-events: none; }
+.dxm-jobs__ring[data-next] { border-color: #fff; opacity: 1; animation: dxm-ring .26s cubic-bezier(.16, .8, .24, 1) backwards; }
+@keyframes dxm-ring { from { opacity: 0; transform: scale(.4); } }
+.prefers-still .dxm-jobs__ring[data-next] { animation: none; }
+
 .dxm-jobs__rod { position: absolute; left: 0; top: 0; width: var(--rod-w, 0); height: max(3px, var(--u) * 4); margin-top: calc(var(--u) * -2); background: #dda53b; transform: translate(var(--rod-x, 0), var(--rod-y, 0)) scaleX(var(--rod, 0)); transform-origin: 0 50%; }
 .dxm-jobs__clamp { position: absolute; left: 0; top: calc(var(--u) * -28); width: calc(var(--u) * 44); height: calc(var(--u) * 56); overflow: visible; opacity: var(--clamp, 0); transform: translate(var(--clamp-x, 0), var(--rod-y, 0)); }
 
 /* 幅 1200px 未満: 左の並びをやめ、選べる業務だけを上の 1 行にする */
 @media (max-width: 1199px) {
   .dxm-stage > nav.dxm-jobs { inset: 0 0 auto; width: auto; height: calc(var(--u) * 84); }
-  .dxm-jobs :is(.dxm-jobs__rod, .dxm-jobs__clamp, li:not(:has([data-lit]))), .dxm-jobs button::before { display: none; }
+  .dxm-jobs :is(.dxm-jobs__ring, .dxm-jobs__rod, .dxm-jobs__clamp, li:not(:has([data-lit]))), .dxm-jobs button::before { display: none; }
   .dxm-jobs > ul { inset: auto; right: calc(var(--u) * 16); top: calc(var(--u) * 19); display: flex; max-width: calc(100% - var(--u) * 372); padding: 0 calc(var(--u) * 20); overflow-x: auto; scrollbar-width: none; pointer-events: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 calc(var(--u) * 28), #000 calc(100% - var(--u) * 28), transparent); mask: linear-gradient(90deg, transparent, #000 calc(var(--u) * 28), #000 calc(100% - var(--u) * 28), transparent); }
   .dxm-jobs li { position: static; flex: none; height: max(46px, var(--u) * 46); transform: none; }
   .dxm-jobs button[data-lit] { padding: 0 calc(var(--u) * 15); border-radius: 0; border-bottom: 1px solid rgba(180, 200, 235, .35); font: var(--t-btn); font-feature-settings: "palt"; }

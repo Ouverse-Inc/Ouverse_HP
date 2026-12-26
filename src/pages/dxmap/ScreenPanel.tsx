@@ -1,34 +1,23 @@
-import type { ComponentType } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Phrases } from '../../components/legal/JpText';
-import type { BuiltId } from './built';
 import type { Source } from './cases/types';
 import { ConsultLink } from './ConsultLink';
 import type { Job, ScreenInfo } from './content';
-import { MockScreen } from './mocks/MockScreen';
-import { BidsScreen } from './screens/BidsScreen';
-import { BillingScreen } from './screens/BillingScreen';
-import { CostScreen } from './screens/CostScreen';
-import { DailyScreen } from './screens/DailyScreen';
-import { PayablesScreen } from './screens/PayablesScreen';
-import { ScheduleScreen } from './screens/ScheduleScreen';
-import './panel.css';
+import { Result, type ResultProps } from './result/Result';
 
-const BUILT_VIEWS: Record<BuiltId, ComponentType> = {
-  bids: BidsScreen, schedule: ScheduleScreen, daily: DailyScreen, cost: CostScreen, payables: PayablesScreen, billing: BillingScreen,
-};
-
-interface Props {
+interface Props extends Omit<ResultProps, 'info'> {
   job: Job;
   /** 業務の中の何番目の画面か */
   screen: number;
+  /** 開いた回。替わったら、画面の例を最初から始める */
+  visit: number;
   onScreen(index: number): void;
   /** 無いときは閉じるボタンを出さない（一覧の版は、上の「← 業務の一覧」で戻る） */
   onClose?(): void;
 }
 
 /** 画面の例をはさむガラスの盤。上に題と切り替え、中に明るい紙、下に添える文。3D の版と一覧の版で共通 */
-export function ScreenPanel({ job, screen, onScreen, onClose }: Props) {
+export function ScreenPanel({ job, screen, visit, onScreen, onClose, ...result }: Props) {
   const info = job.screens[screen];
   return (
     <div className="dxm-screen">
@@ -43,7 +32,7 @@ export function ScreenPanel({ job, screen, onScreen, onClose }: Props) {
         )}
         {onClose && <button type="button" className="dxm-close" onClick={onClose}>閉じる<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button>}
       </header>
-      <Body key={info.id} info={info} />
+      <Result key={`${info.id}.${visit}`} info={info} {...result} />
       <footer className="dxm-facts" data-cases={!info.offer || undefined}>
         <section><h3>今の困りごと</h3><p><Phrases parts={info.trouble} /></p></section>
         <section><h3>こう変わる</h3><p><Phrases parts={info.change} /></p></section>
@@ -67,12 +56,6 @@ const Slab = () => (
     <i className="dxm-slab__side" /><i className="dxm-slab__face" />
   </div>
 );
-
-function Body({ info: { body } }: { info: ScreenInfo }) {
-  if ('mock' in body) return <MockScreen {...body.mock} />;
-  const Built = BUILT_VIEWS[body.built];
-  return <Built />;
-}
 
 /** 「210〜300万円」「1枠2年で50万円」の、単位の前の数だけを大きく出す */
 function Amount({ children: text }: { children: string }) {

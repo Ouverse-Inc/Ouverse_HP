@@ -276,7 +276,8 @@
          "from": 6,
          "span": 1,
          "label": "H様 カット",
-         "state": "plan"
+         "state": "plan",
+         "was": "昨夜 H様"
         }
        ]
       },
@@ -305,7 +306,8 @@
          "from": 7,
          "span": 2,
          "label": "K様 カラー",
-         "state": "plan"
+         "state": "plan",
+         "was": "昨夜 K様"
         }
        ]
       },
@@ -683,7 +685,8 @@
      "lines": [
       {
        "label": "番号",
-       "value": "214-1（2枚のうち1枚）"
+       "value": "214-1（2枚のうち1枚）",
+       "as": "no"
       },
       {
        "label": "品物",
@@ -705,7 +708,8 @@
        "label": "お渡し",
        "value": "水曜"
       }
-     ]
+     ],
+     "form": "tag"
     },
     "mock": {
      "source": "音声",
@@ -736,7 +740,8 @@
        "value": "水曜"
       }
      ],
-     "review": "傷み"
+     "review": "傷み",
+     "checked": "ok"
     }
    },
    "next": {
@@ -842,6 +847,13 @@
       "10万8千円",
       "まだ早い"
      ]
+    ],
+    "marks": [
+     "ng",
+     "wait",
+     "plan",
+     "ok",
+     "plan"
     ]
    },
    "result": "notify",
@@ -892,6 +904,13 @@
        "10万8千円",
        "まだ早い"
       ]
+     ],
+     "marks": [
+      "ok",
+      "wait",
+      "plan",
+      "ok",
+      "plan"
      ]
     },
     "notice": {

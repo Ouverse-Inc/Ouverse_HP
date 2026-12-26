@@ -9,10 +9,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
+import { withMarks } from './dxmap-marks.mjs';
 
 const [from, validate, ...only] = process.argv.slice(2);
 const place = (name) => { const dir = fileURLToPath(new URL(`../../src/pages/dxmap/${name}/`, import.meta.url)); mkdirSync(dir, { recursive: true }); return (id, data) => writeFileSync(join(dir, `${id}.json`), `${JSON.stringify(data, null, 1)}\n`); };
 const writeCases = place('cases'), writeOverview = place('overview');
+/** いまの JSON の画面（id → 画面） */
+const keptScreens = (id) => { const file = fileURLToPath(new URL(`../../src/pages/dxmap/cases/${id}.json`, import.meta.url)); return new Map((existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).screens : []).map((s) => [s.id, s])); };
 /** 書き出す欄。ここに無い欄は落とす */
 const SCREEN = ['id', 'job', 'title', 'kind', 'trouble', 'change', 'users', 'touch', 'pain', 'pains', 'paper', 'idle', 'mock', 'result', 'after', 'next', 'rule'];
 const OVERVIEW = ['purpose', 'styles', 'ask', 'measure', 'money', 'links', 'ai', 'also', 'terms'];
@@ -44,7 +47,9 @@ for (const id of ids) {
   // ひな形をまだ作っていない型の画面は、入れずに知らせる
   const later = d.screens.filter((s) => !KINDS.includes(s.kind));
   if (later.length) console.log(`… ${id}: ひな形がまだ無いので外した: ${later.map((s) => `${s.job}（${s.kind}）`).join('・')}`);
-  const screens = d.screens.filter((s) => KINDS.includes(s.kind)).map((s) => ({ ...pick(s, SCREEN), sources: sources(s.cases) }));
+  // 見せ方の欄（印・地図の地・書類の様式）を足す。文が変わっていなければ、いまの JSON の欄を引き継ぐ
+  const kept = keptScreens(id);
+  const screens = d.screens.filter((s) => KINDS.includes(s.kind)).map((s) => ({ ...withMarks(pick(s, SCREEN), kept.get(s.id)), sources: sources(s.cases) }));
   if (id === 'common') writeCases(id, { id, screens });
   else {
     if (d.short && NAMES.get(id) !== d.short) console.log(`… ${id}: 短い名前が data.ts と違う: ${d.short}`);

@@ -5,11 +5,10 @@ import { Logo } from '../../components/ui/Logo';
 import { useMotion } from '../../motion/MotionProvider';
 import type { Engine } from '../../three/dxmap/engine';
 import { ConsultLink } from './ConsultLink';
-import { JOB_KINDS, type Job } from './content';
+import { JOB_KINDS, nextJob, type Job, type Progress } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from './data';
-import { JobRail } from './JobRail';
+import { JobRail, type RailHandle } from './JobRail';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
-import { ScreenPanel } from './ScreenPanel';
 import { createSound, type Sound } from './sound';
 import { prefetchIndustry, useMapState, type View } from './useMapState';
 
@@ -61,7 +60,7 @@ function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICO
 
 export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const { prefersStill } = useMotion();
-  const { view, notice, pickIndustry, pickJob, pickScreen, back, hush } = useMapState();
+  const { view, notice, pickIndustry, pickJob, pickScreen, mark, goNext, back, hush } = useMapState();
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
   /** 触れている業種か業務（球・名前・一覧のどれでも）。場所が変われば、触れていないことにする */
@@ -81,6 +80,7 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const railButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const backRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const rail = useRef<RailHandle>(null);
   const engine = useRef<Engine | null>(null);
   const sound = useRef<Sound | null>(null);
 
@@ -116,6 +116,13 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
   const turnPage = () => { if (view.at === 'screen') setPage({ view, open: true }); };
   /* 盤の中身は細切れに描く（見え始めるのは開いて 160ms 後）。業務を替えるときは、前の中身が消えている間にすぐ入れ替える */
   const late = useDeferredValue(page), shown = late.open && page.open ? page : late;
+  /* 押した手ごたえと「この後」の印は、左の並びの球に付ける */
+  const shownView = shown.view, coming = shownView ? nextJob(shownView.content.jobs, shownView.content.jobs[shownView.job].screens[shownView.screen]) : -1;
+  const onProgress = useCallback((now: Progress, delay: number, pressed: boolean) => {
+    mark(now);
+    if (pressed) rail.current?.press();
+    rail.current?.next(now.step === 'before' ? -1 : coming, delay);
+  }, [mark, coming]);
   /** 触れた業種の業務の一覧と模型を、押す前に用意しておく */
   const prepare = useCallback((i: number) => { prefetchIndustry(i)?.then(({ jobs }) => engine.current?.prepare(i, modelsOf(jobs)), () => { /* 押したときにもう一度読む */ }); }, []);
   useEffect(() => { if (at === 'sky' && active >= 0) prepare(active); }, [at, active, prepare]);
@@ -273,9 +280,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
       </div>
 
       <section className="dxm-panel" ref={panelRef} tabIndex={-1} aria-label={jobs && job >= 0 ? `${jobs[job].name}の画面の例` : undefined}>
-        {shown.view && <ScreenPanel job={shown.view.content.jobs[shown.view.job]} screen={shown.view.screen} onScreen={pickScreen} onClose={back} />}
+        {shownView && <shownView.content.Panel job={shownView.content.jobs[shownView.job]} screen={shownView.screen} visit={shownView.visit} from={shownView.from} start={shownView.start} onScreen={pickScreen} onProgress={onProgress} onNext={goNext} onClose={back} />}
       </section>
-      <JobRail nav={sideRef} jobs={named} current={at === 'screen' ? view.job : page.view?.job ?? 0} open={at === 'screen'} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
+      <JobRail handle={rail} nav={sideRef} jobs={named} current={at === 'screen' ? view.job : page.view?.job ?? 0} open={at === 'screen'} active={active} onPick={chooseJob} onMap={back} onPoint={point} onPress={press} />
 
       {/* 24 業種の目盛り。入口の一覧を 1 行に畳んだもので、ほかの業種へ直接移れる */}
       <nav className="dxm-scale dxm-io" data-in="industry" aria-label="ほかの業種">

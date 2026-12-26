@@ -118,7 +118,8 @@
       "state": "plan",
       "note": "土砂の詰まり"
      }
-    ]
+    ],
+    "ground": "pit"
    },
    "result": "notify",
    "after": {
@@ -175,7 +176,8 @@
        "state": "plan",
        "note": "土砂の詰まり"
       }
-     ]
+     ],
+     "ground": "pit"
     },
     "notice": {
      "to": "重機の全員",
@@ -585,7 +587,8 @@
       },
       {
        "label": "納入先",
-       "value": "A建設・第2工区"
+       "value": "A建設・第2工区",
+       "as": "main"
       },
       {
        "label": "品名",
@@ -603,7 +606,8 @@
        "label": "車番",
        "value": "27-41（10t車）"
       }
-     ]
+     ],
+     "form": "slip"
     }
    },
    "next": {
@@ -1099,7 +1103,8 @@
          "from": 3,
          "span": 4,
          "label": "表土の積込",
-         "state": "plan"
+         "state": "plan",
+         "was": "表土はぎ"
         },
         {
          "from": 7,
@@ -1186,7 +1191,8 @@
          "from": 3,
          "span": 4,
          "label": "表土→土捨場",
-         "state": "plan"
+         "state": "plan",
+         "was": "原石→投入口"
         },
         {
          "from": 7,

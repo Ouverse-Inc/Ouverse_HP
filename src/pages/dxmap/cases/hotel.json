@@ -620,7 +620,8 @@
          "from": 3,
          "span": 2,
          "label": "305 済み",
-         "state": "done"
+         "state": "done",
+         "was": "305 清掃中"
         },
         {
          "from": 5,
@@ -942,7 +943,15 @@
       "旅券を確かめる"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ok",
+     "ng",
+     "plan",
+     "ng",
+     "plan",
+     "plan"
+    ]
    },
    "result": "notify",
    "after": {
@@ -999,7 +1008,15 @@
        "旅券を確かめる"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "wait",
+      "plan",
+      "wait",
+      "plan",
+      "plan"
+     ]
     },
     "notice": {
      "to": "302のお客様",

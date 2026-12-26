@@ -118,7 +118,15 @@
       "これから案内"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ok",
+     "ng",
+     "wait",
+     "ok",
+     "ok",
+     "plan"
+    ]
    },
    "result": "notify",
    "after": {
@@ -175,7 +183,15 @@
        "これから案内"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "ok",
+      "wait",
+      "ok",
+      "ok",
+      "plan"
+     ]
     },
     "notice": {
      "to": "B工務店",
@@ -302,7 +318,8 @@
        "value": "2社のうち保険料が低い"
       }
      ],
-     "review": "年齢条件"
+     "review": "年齢条件",
+     "checked": "ok"
     },
     "doc": {
      "title": "ご意向と理由の記録",
@@ -331,7 +348,8 @@
        "label": "勧めた理由",
        "value": "2社のうち保険料が低い"
       }
-     ]
+     ],
+     "form": "report"
     }
    },
    "next": {
@@ -697,7 +715,8 @@
       {
        "item": "B社 火災 山本様",
        "left": "14,200円",
-       "right": "B社に確認中"
+       "right": "B社に確認中",
+       "state": "wait"
       },
       {
        "item": "A社 自動車 C運送",
@@ -712,7 +731,8 @@
       {
        "item": "A社 自動車 小林様",
        "left": "10,560円",
-       "right": "8,800円 確認中"
+       "right": "8,800円 確認中",
+       "state": "wait"
       }
      ]
     },

@@ -122,7 +122,8 @@
        "value": "3月1日から働ける"
       }
      ],
-     "review": "開始日"
+     "review": "開始日",
+     "checked": "ok"
     }
    },
    "next": {
@@ -216,7 +217,8 @@
       "state": "warn",
       "note": "3月末まで就業中"
      }
-    ]
+    ],
+    "ground": "town"
    },
    "result": "notify",
    "after": {
@@ -266,7 +268,8 @@
        "state": "warn",
        "note": "3月末まで就業中"
       }
-     ]
+     ],
+     "ground": "town"
     },
     "notice": {
      "to": "佐藤さん",
@@ -528,7 +531,8 @@
          "from": 6,
          "span": 3,
          "label": "本人の合意待ち",
-         "state": "plan"
+         "state": "plan",
+         "was": "契約書がまだ"
         }
        ]
       },
@@ -826,7 +830,8 @@
      "lines": [
       {
        "label": "案件",
-       "value": "E倉庫 夜勤 6名"
+       "value": "E倉庫 夜勤 6名",
+       "as": "to"
       },
       {
        "label": "今の料金",
@@ -838,7 +843,8 @@
       },
       {
        "label": "改定の案",
-       "value": "1時間 2,480円"
+       "value": "1時間 2,480円",
+       "as": "sum"
       },
       {
        "label": "上げる分",
@@ -848,7 +854,8 @@
        "label": "始める日",
        "value": "4月1日の契約から"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {
@@ -955,7 +962,14 @@
       "3/1 開始予定"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "plan",
+     "plan",
+     "wait",
+     "plan",
+     "ng"
+    ]
    },
    "result": "notify",
    "after": {
@@ -1005,7 +1019,14 @@
        "返事待ち"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "plan",
+      "plan",
+      "wait",
+      "plan",
+      "wait"
+     ]
     },
     "notice": {
      "to": "G通販",

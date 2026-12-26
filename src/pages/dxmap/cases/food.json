@@ -234,7 +234,8 @@
          "from": 3,
          "span": 2,
          "label": "渡辺様 4名",
-         "state": "plan"
+         "state": "plan",
+         "was": "渡辺様 個室希望"
         }
        ]
       },

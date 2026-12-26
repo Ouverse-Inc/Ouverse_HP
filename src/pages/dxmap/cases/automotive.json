@@ -240,7 +240,8 @@
       },
       {
        "label": "部品と工賃",
-       "value": "14,300円"
+       "value": "14,300円",
+       "as": "sum"
       },
       {
        "label": "次でよい",
@@ -250,7 +251,8 @@
        "label": "ご返事",
        "value": "今回する・次回にする"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {
@@ -1016,7 +1018,14 @@
       "在庫を使う"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ok",
+     "ng",
+     "wait",
+     "ok",
+     "plan"
+    ]
    },
    "result": "notify",
    "after": {
@@ -1066,7 +1075,14 @@
        "在庫を使う"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "ok",
+      "wait",
+      "ok",
+      "plan"
+     ]
     },
     "notice": {
      "to": "部品商",

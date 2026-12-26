@@ -538,7 +538,8 @@
      "lines": [
       {
        "label": "見出し",
-       "value": "秋祭り、出店は32店に"
+       "value": "秋祭り、出店は32店に",
+       "as": "head"
       },
       {
        "label": "書き出し",
@@ -554,9 +555,11 @@
       },
       {
        "label": "確かめる",
-       "value": "出店数を佐藤さんに聞く"
+       "value": "出店数を佐藤さんに聞く",
+       "as": "check"
       }
-     ]
+     ],
+     "form": "draft"
     }
    },
    "next": {
@@ -868,9 +871,11 @@
       },
       {
        "label": "合計",
-       "value": "75,000円（税抜）"
+       "value": "75,000円（税抜）",
+       "as": "sum"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {
@@ -970,7 +975,14 @@
       "これから納品"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ok",
+     "plan",
+     "ok",
+     "ng",
+     "plan"
+    ]
    },
    "result": "notify",
    "after": {
@@ -1020,7 +1032,14 @@
        "これから納品"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "plan",
+      "ok",
+      "wait",
+      "plan"
+     ]
     },
     "notice": {
      "to": "発注主",

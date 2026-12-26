@@ -809,7 +809,8 @@
      "lines": [
       {
        "label": "お届け先",
-       "value": "B青果店 東店"
+       "value": "B青果店 東店",
+       "as": "main"
       },
       {
        "label": "着日",
@@ -831,7 +832,8 @@
        "label": "送り主",
        "value": "A農園"
       }
-     ]
+     ],
+     "form": "slip"
     }
    },
    "next": {
@@ -1169,7 +1171,8 @@
        "label": "記録",
        "value": "佐藤・パート4名"
       }
-     ]
+     ],
+     "form": "report"
     }
    },
    "next": {
