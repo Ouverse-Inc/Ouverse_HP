@@ -27,8 +27,10 @@
 .dxm-pocket :where(button, a) { touch-action: manipulation; text-align: inherit; }
 .dxm-pocket :where(h1, h2, h3, ol) { margin: 0; padding: 0; font-weight: 400; list-style: none; }
 .dxm-pocket [hidden] { display: none !important; }
+/* 上に留まる帯の下で止める */
+html:has(> body .dxm-pocket) { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
 .dxm-pocket :focus-visible { outline: none; box-shadow: var(--focus) !important; border-radius: 4px; }
-.dxm-pocket :is(h1, section):focus-visible { box-shadow: none !important; }
+.dxm-pocket :is(h1, section, .dxm-seek input):focus-visible { box-shadow: none !important; }
 .dxm-pocket h1:focus-visible { box-shadow: var(--focus) !important; }
 .dxm-pocket h1:focus { outline: none; }
 .dxm-pocket :is(.pk-dial, .pk-who, .pk-head, .pk-bar, .pk-orb, .pk-row, .pk-job) b { font-family: var(--en); font-weight: 500; font-stretch: 112%; font-variant-numeric: tabular-nums; }
@@ -112,7 +114,7 @@ button:active > .pk-ball { transform: scale(.95); }
 .pk-dial span { position: absolute; left: 0; top: 2px; font-size: 13px; line-height: 20px; color: var(--dim); white-space: nowrap; }
 
 /* ---- 24 行の一覧 ---- */
-.pk-all { position: relative; padding: 28px var(--gap) 40px; background: var(--ground); scroll-margin-top: var(--roof); }
+.pk-all { position: relative; padding: 28px var(--gap) 40px; background: var(--ground); }
 .pk-all:focus { outline: none; }
 .pk-all > h2 { font-size: 24px; font-weight: 500; line-height: 1.3; }
 .pk-seek { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; margin-top: 14px; padding: 0 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(200, 216, 240, .5); background: rgba(8, 20, 40, .72); color: var(--sub); font-size: 16px; white-space: nowrap; }
@@ -146,7 +148,7 @@ button:active > .pk-ball { transform: scale(.95); }
 /* 業態の札。レールの右から始め、右の端まで横に送る */
 .pk-types { margin: 0 calc(var(--gap) * -1) 0 64px; }
 .pk-types h2 { padding-left: 20px; }
-.pk-types > div { display: flex; gap: 8px; margin-top: 6px; padding: 4px var(--gap) 4px 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding: 0 20px; -webkit-mask: linear-gradient(90deg, transparent, #000 16px calc(100% - 28px), transparent); mask: linear-gradient(90deg, transparent, #000 16px calc(100% - 28px), transparent); }
+.pk-types > div { position: relative; display: flex; gap: 8px; margin-top: 6px; padding: 4px var(--gap) 4px 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding: 0 20px; -webkit-mask: linear-gradient(90deg, transparent, #000 16px calc(100% - 28px), transparent); mask: linear-gradient(90deg, transparent, #000 16px calc(100% - 28px), transparent); }
 .pk-types > div::-webkit-scrollbar { display: none; }
 .pk-types button { flex: none; height: 44px; padding: 0 14px; border-radius: 4px; background: rgba(6, 16, 33, .82); box-shadow: inset 0 0 0 1px rgba(174, 191, 217, .5); color: var(--white); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color .12s; }
 .pk-types button[aria-checked='true'] { background: #e9eff8; box-shadow: none; color: var(--pill-ink); }
@@ -196,7 +198,7 @@ button:active > .pk-ball { transform: scale(.95); }
 .pk-about > a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin-top: 8px; font-size: 15px; line-height: 1.5; text-decoration: underline; text-decoration-color: rgba(180, 196, 220, .5); text-underline-offset: .3em; }
 .pk-about > :last-child { margin-bottom: 14px; }
 .pk-also { display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 64px; margin-top: 16px; padding: 8px 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(174, 191, 217, .4); }
-.pk-also span { font-size: 14px; line-height: 1.5; color: var(--sub); }
+.pk-also > span { font-size: 14px; line-height: 1.5; color: var(--sub); }
 .pk-also b { display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 500; line-height: 1.5; }
 .pk-also b .pk-ico { stroke: var(--gold); }
 :is(.pk-end nav, .pk-beside) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
@@ -317,8 +319,8 @@ button:active > .pk-ball { transform: scale(.95); }
   .pk-side .dxm-lists { display: flex; } .pk-side .dxm-rows { overflow: hidden auto; } .pk-side .dxm-pains button { height: clamp(60px, 13svh, 104px); }
   .pk-side .dxm-rows > li[data-on] { background: linear-gradient(90deg, rgba(174, 191, 217, 0), rgba(174, 191, 217, .16)); }
   /* 画面の例: 左の並びを残して、右に開く */
-  .pk-pane { position: fixed; inset: var(--roof) 0 0 var(--lw); z-index: 6; contain: layout; background: #0a1a34; box-shadow: -1px 0 0 rgba(174, 191, 217, .25); --gap: 24px; --hole: calc(100svh - var(--roof)); --roof: 0px; }
-  .pk-pane .pk-scroll { height: 100%; padding: 12px 0 24px; overflow: hidden auto; overscroll-behavior: contain; }
+  .pk-pane { position: fixed; inset: var(--roof) 0 0 var(--lw); z-index: 6; contain: layout; background: #0a1a34; box-shadow: -1px 0 0 rgba(174, 191, 217, .25); }
+  .pk-pane .pk-scroll { --gap: 24px; --hole: calc(100svh - var(--bar) - env(safe-area-inset-top)); --roof: 0px; height: 100%; padding: 12px 0 24px; overflow: hidden auto; overscroll-behavior: contain; }
   .pk-job .pk-ball { --d: 46px; }
   .pk-row[aria-current] { background: linear-gradient(90deg, rgba(174, 191, 217, 0) 40px, rgba(174, 191, 217, .16)); } .pk-row[aria-current] .pk-ball { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--gold); }
   &[data-open] :is(.pk-com, .pk-end, .pk-path) { visibility: hidden; }
@@ -354,7 +356,7 @@ button:active > .pk-ball { transform: scale(.95); }
   /* 業種: 球は右に留め、左の並びだけが送られる */
   &[data-at='industry'] > .pk-stage { position: fixed; } &[data-at='industry'] > .pk-stage::before { background: linear-gradient(90deg, rgba(6, 16, 33, .95) 47%, rgba(6, 16, 33, 0) 59%); }
   .pk-in > :not(.pk-gap, .pk-tee) { width: var(--half); } .pk-gap { display: none; } .pk-head { max-width: calc(var(--half) - 20px); }
-  .pk-ask > span { font-size: 15px; } .pk-jobs { margin-top: 10px; } .pk-jobs h2 { padding-left: 74px; } .pk-types { margin: 0 14px 0 54px; }
+  .pk-ask > span { font-size: 15px; } .pk-jobs { margin-top: 10px; } .pk-jobs h2 { padding-left: 74px; } .pk-types { margin: 0 14px 0 54px; } .pk-types h2 { padding-left: 20px; }
   .pk-path { margin-left: 74px; margin-right: 20px; } :is(.pk-com, .pk-money, .pk-end) { padding-right: 20px; }
   .pk-row { min-height: 70px; grid-template-columns: 60px 1fr 18px; gap: 14px; padding-right: 22px; } .pk-flow .pk-ball { --d: 56px; } .pk-rail { left: 24px; bottom: 35px; } .pk-row__text b { font-size: 18px !important; }
   .pk-common .pk-row { min-height: 58px; gap: 8px; padding: 0; } .pk-common .pk-ball { --d: 42px; } .pk-common .pk-row__text b { font-size: 15px !important; }

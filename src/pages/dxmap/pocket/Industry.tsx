@@ -100,7 +100,7 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
           </details>
         )}
         <ConsultLink what="industry" />
-        {also >= 0 && <button type="button" className="pk-also" {...go(also)}><span>{overview!.also!.when}</span><b><Name>{INDUSTRIES[also].name}</Name><Icon is="next" /></b></button>}
+        {also >= 0 && <button type="button" className="pk-also" {...go(also)}><span>{overview!.also!.when}</span><b><span><Name>{INDUSTRIES[also].name}</Name></span><Icon is="next" /></b></button>}
         <nav aria-label="前後の業種">
           {([-1, 1] as const).map((by) => { const to = (index + by + last) % last; return <button key={by} type="button" {...go(to)}>{by < 0 && <Icon is="back" />}<span><small>{by < 0 ? '前の業種' : '次の業種'}</small><Name>{INDUSTRIES[to].name}</Name></span>{by > 0 && <Icon is="next" />}</button>; })}
         </nav>
