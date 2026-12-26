@@ -1,24 +1,122 @@
-/* 画面の例: 盤（枠）・左の業務の並び・添える文。3D の版と一覧の版で共通 */
-/* 画面（パネル）。開き具合の --panel（0〜1）は、エンジンがカメラと同じ進みで書く */
-.dxm-panel { position: absolute; inset: 0 0 0 30%; background: var(--bg); color: var(--ink); clip-path: circle(calc(var(--panel, 0) * 150%) at var(--from-x, 20%) var(--from-y, 50%)); visibility: hidden; transition: visibility 0s 1s; }
-[data-view='screen'] > .dxm-panel { visibility: visible; transition: none; }
-.dxm-stage .dxm-screen { height: 100%; padding: calc(var(--dx-u) * 1.4) calc(var(--dx-u) * 2); grid-template-rows: auto minmax(0, 1fr) auto; }
+/* 画面の例をはさむガラスの盤（ScreenPanel.tsx）。3D の版（.dxm-panel の中）と一覧の版（.dxm-solo）で共通。
+   大きさは calc(var(--u) * 1440×810 での px)。紙の中身は screens/screens.css と mocks/mocks.css */
+.dxm {
+  /* 盤の後ろのぼかし。動く 3D の上で重いときは、どちらも none にする（盤の色だけが残る） */
+  --pane-glass: blur(calc(var(--u) * 6)) saturate(1.4) brightness(.95); --pane-side: blur(1.5px) brightness(1.5) saturate(1.3);
+}
+/* 幅 1200px 未満は、盤を幅いっぱいに置く（1016×842 を 1 画面に収める単位） */
+@media (min-width: 901px) and (max-width: 1199px) { .dxm-stage[data-view='screen'] { --u: min(100vw / 1016, 100vh / 842); } }
 
-/* ---- 画面の例と添える文（両方の版で共通） ---- */
-.dxm-screen { display: grid; gap: calc(var(--dx-u) * 1.1); color: var(--ink); }
-.dxm-screen__head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
-.dxm-screen__head h2 { font-size: var(--dx-fs-title); line-height: 1.3; }
-.dxm-tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: var(--dx-tabs, #dfe5ed); }
-.dxm-tabs button { min-height: 44px; padding: 0 1.3em; border-radius: var(--r-pill); font-size: var(--dx-fs-label); font-weight: 600; white-space: nowrap; }
-.dxm-tabs button[aria-pressed='true'] { background: var(--surface); box-shadow: var(--sh-card); }
-.dxm-badge { padding: .35em 1em; border-radius: var(--r-pill); background: var(--cobalt-100); color: var(--cobalt-700); font-size: var(--dx-fs-min); font-weight: 600; white-space: nowrap; }
-.dxm-close { display: grid; place-items: center; width: 48px; height: 48px; margin-left: auto; border-radius: 50%; background: #dfe5ed; font-size: 18px; }
-.dxm-facts { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px 24px; }
-.dxm-facts dl > div { display: grid; grid-template-columns: 9.4em 1fr; }
-.dxm-facts dt { color: var(--ink-3); }
-.dxm-facts dd { font-weight: 500; text-wrap: pretty; }
-.dxm-facts small { margin-left: 1em; color: var(--ink-3); font-size: var(--dx-fs-min); font-weight: 400; }
-.dxm-sources a { display: block; width: fit-content; color: var(--ink-3); font-size: var(--dx-fs-min); font-weight: 400; text-decoration: underline; text-underline-offset: .2em; }
-.dxm-facts__go { display: grid; gap: 8px; }
-.dxm-line { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.4em; border: 1.5px solid var(--ink); border-radius: var(--r-pill); font-weight: 600; white-space: nowrap; }
-.dxm-line:hover { background: var(--surface); }
+/* 盤の置き場所と開き具合。--panel（0〜1）は、エンジンがカメラと同じ進みで書く */
+.dxm-panel { position: absolute; left: calc(var(--u) * 432); right: calc(var(--u) * 22); top: calc(var(--u) * 20); bottom: calc(var(--u) * 20); clip-path: circle(calc(var(--panel, 0) * 150%) at var(--from-x, 20%) var(--from-y, 50%)); visibility: hidden; transition: visibility 0s 1s; }
+[data-view='screen'] > .dxm-panel { visibility: visible; transition: none; }
+.dxm-panel > .dxm-screen { height: 100%; }
+
+.dxm-screen { position: relative; display: flex; flex-direction: column; padding: 0 calc(var(--u) * 24) 0 calc(var(--u) * 28); color: var(--white); text-autospace: normal; }
+.dxm-screen > .scr { flex: 1; }
+/* 盤の中の数字と英字は、広い書体で出す（文字の段は和文の書体が先なので、ここで順を替える）。引用は、手書きや FAX の書体を使う */
+.dxm-screen :not(blockquote, blockquote *) { font-family: var(--en) !important; }
+:where(.dxm-screen) h3 { margin: 0; }
+.dxm-screen > :is(header, footer) :focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* ---- 盤の厚み ---- */
+.dxm-slab, .dxm-slab i { position: absolute; inset: 0; pointer-events: none; }
+.dxm-slab .dxm-slab__face { border-radius: 4px; -webkit-backdrop-filter: var(--pane-glass); backdrop-filter: var(--pane-glass); background: linear-gradient(113deg, rgba(214, 230, 255, .15), rgba(214, 230, 255, .05) 21.8%, rgba(214, 230, 255, 0) 22%, rgba(214, 230, 255, 0) 24%, rgba(214, 230, 255, .05) 24.2%, rgba(214, 230, 255, .035) 30%, rgba(214, 230, 255, 0) 30.2%), linear-gradient(100deg, rgba(12, 29, 58, .5), rgba(8, 20, 42, .62) 34%, rgba(8, 20, 42, .74)); box-shadow: 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -20) rgba(0, 4, 14, .8); }
+/* 側面。左の球の光が、中央より下に落ちる */
+.dxm-slab .dxm-slab__side { left: calc(var(--u) * -14); right: auto; width: calc(var(--u) * 14.5); clip-path: polygon(0 calc(var(--u) * 14), 100% 0, 100% 100%, 0 calc(100% - var(--u) * 17)); -webkit-backdrop-filter: var(--pane-side); backdrop-filter: var(--pane-side); background: linear-gradient(90deg, rgba(223, 234, 255, .4) 1px, transparent 1px), radial-gradient(ellipse calc(var(--u) * 15) calc(var(--u) * 104) at 70% calc(50% + var(--u) * 204), rgba(255, 226, 160, .95), rgba(245, 180, 51, .7) 45%, rgba(245, 180, 51, 0)), linear-gradient(180deg, rgba(214, 230, 255, .5), rgba(130, 168, 230, .24) 26%, rgba(90, 130, 200, .2) 60%, rgba(120, 160, 230, .34)); }
+/* ガラス越しに見える奥の面の稜線と、手前の面へつながる角 */
+.dxm-slab .dxm-slab__back { inset: calc(var(--u) * 14) calc(var(--u) * 13) calc(var(--u) * 14) calc(var(--u) * -14); border: solid rgba(169, 196, 245, .2); border-width: 1px 1px 1px 0; }
+.dxm-slab__back::before, .dxm-slab__back::after { content: ""; position: absolute; right: calc(var(--u) * -13 - 1px); width: calc(var(--u) * 13); height: calc(var(--u) * 14); }
+.dxm-slab__back::before { bottom: 100%; background: linear-gradient(to bottom right, transparent calc(50% - .7px), rgba(169, 196, 245, .3) 50%, transparent calc(50% + .7px)); }
+.dxm-slab__back::after { top: 100%; background: linear-gradient(to top right, transparent calc(50% - .7px), rgba(169, 196, 245, .3) 50%, transparent calc(50% + .7px)); }
+/* 手前の面の縁の光。上・左・右・下 */
+.dxm-slab .dxm-slab__rim { background:
+  linear-gradient(90deg, rgba(223, 234, 255, .5), rgba(143, 178, 255, .14) 30%, rgba(143, 178, 255, .3)) 50% 0 / calc(100% - 6px) 1px no-repeat,
+  linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(207, 223, 251, .45) 30%, rgba(255, 220, 154, .55) 60%, #fff0c4 76%, rgba(255, 208, 122, .6) 90%, rgba(207, 223, 251, .35)) 0 50% / 1.5px calc(100% - 4px) no-repeat,
+  linear-gradient(180deg, rgba(143, 178, 255, .4), rgba(111, 151, 255, .14)) 100% 50% / 1px calc(100% - 6px) no-repeat,
+  linear-gradient(rgba(169, 196, 245, .3), rgba(169, 196, 245, .3)) 0 100% / 100% 1.2px no-repeat; }
+.dxm-slab__scale { position: absolute; left: 2px; top: calc(var(--u) * 8); bottom: calc(var(--u) * 8); width: calc(var(--u) * 12); overflow: hidden; }
+.dxm-slab__scale svg { position: absolute; left: 0; top: calc(50% - var(--u) * 700); width: 100%; height: calc(var(--u) * 1400); stroke: rgba(196, 214, 245, .34); }
+.dxm-slab__scale path { vector-effect: non-scaling-stroke; }
+.dxm-slab__scale path + path { stroke: rgba(220, 232, 251, .62); }
+
+/* ---- 題の帯 ---- */
+.dxm-screen__head { position: relative; flex: none; display: flex; align-items: center; gap: calc(var(--u) * 18); height: calc(var(--u) * 68); }
+.dxm-screen__head h2 { font: 500 calc(4px + 26 * var(--u))/1 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; }
+/* 鉄の銘板。押せないので金にしない */
+.dxm-badge { position: relative; flex: none; padding: 0 calc(var(--u) * 17); border-radius: 2px; background: linear-gradient(178deg, #ccd7e6, #b3c1d5 50%, #a2b2c9); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 1px 3px rgba(0, 5, 16, .6); color: #10243f; font: var(--t-tag); line-height: calc(var(--u) * 26); text-shadow: 0 1px 0 rgba(255, 255, 255, .45); white-space: nowrap; }
+.dxm-badge::before, .dxm-badge::after { content: ""; position: absolute; top: calc(50% - var(--u) * 2); left: calc(var(--u) * 6); width: calc(var(--u) * 4); height: calc(var(--u) * 4); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #5c6f8d 75%); }
+.dxm-badge::after { left: auto; right: calc(var(--u) * 6); }
+.dxm-tabs { display: flex; height: max(46px, var(--u) * 46); border-bottom: 1px solid rgba(180, 200, 235, .35); }
+.dxm-tabs, .dxm-close:not(.dxm-tabs + *) { margin-left: auto; }
+.dxm-tabs button { position: relative; padding: 0 calc(var(--u) * 20); color: var(--sub); font: var(--t-btn); white-space: nowrap; transition: color .12s; }
+.dxm-tabs button:is(:hover, [aria-pressed='true']) { color: #fff; }
+.dxm-tabs button[aria-pressed='true']::after { content: ""; position: absolute; inset: auto 0 -2px; height: 3px; background: linear-gradient(#ffdf94, #f5b433 45%, #a56f14); box-shadow: 0 1px 3px rgba(0, 4, 14, .7); }
+.dxm-close { flex: none; display: grid; place-items: center; width: max(44px, var(--u) * 44); height: max(44px, var(--u) * 44); border: 1px solid var(--edge); border-radius: 50%; transition: background-color .12s; }
+.dxm-close:hover { background: rgba(238, 243, 250, .12); }
+.dxm-close svg { width: calc(var(--u) * 16); stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+/* ---- 添える文の帯 ---- */
+.dxm-facts { position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1.14fr) minmax(0, .7fr) minmax(0, 1.17fr) auto; column-gap: calc(var(--u) * 24); height: calc(var(--u) * 138); padding-top: calc(var(--u) * 13); font: var(--t-row); line-height: 1.5; }
+/* 事例の画面は文が長いので、文の列を広くとり、使う人と出典を 1 列に重ねる */
+.dxm-facts[data-cases] { grid-template: auto 1fr / minmax(0, 1.18fr) minmax(0, 1.18fr) minmax(0, 1fr) auto; row-gap: calc(var(--u) * 6); }
+.dxm-facts[data-cases] > :not(:nth-child(3), .dxm-sources) { grid-row: 1 / span 2; }
+.dxm-facts[data-cases] > :nth-child(3) { white-space: nowrap; }
+.dxm-facts[data-cases] .dxm-sources { grid-area: 2 / 3; }
+.dxm-facts h3 { margin-bottom: calc(var(--u) * 5); color: var(--sub); font: var(--t-note); line-height: 1.4; white-space: nowrap; }
+.dxm-facts section:first-child p { color: #d3deee; }
+.dxm-facts small { display: block; color: var(--sub); font: var(--t-note); line-height: 1.45; }
+.dxm-facts dl { display: grid; grid-template-columns: auto 1fr; column-gap: calc(var(--u) * 12); white-space: nowrap; }
+.dxm-facts dt { color: var(--sub); }
+.dxm-facts dd { font-feature-settings: "palt"; }
+.dxm-facts dd small { display: inline; font-feature-settings: "palt"; }
+.dxm-facts__go { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 9); padding-bottom: calc(var(--u) * 17); }
+.dxm-facts__go > a { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); min-width: calc(var(--u) * 176); height: max(44px, var(--u) * 46); min-height: 0; padding: 0 calc(var(--u) * 18); border-radius: var(--r-pill); font: var(--t-group); white-space: nowrap; transition: background-color .12s; }
+/* 盤の中の金は「触れると画面が動く所」だけに使うので、相談は白にする */
+.dxm-facts__go > .dxm-gold { background: #fff; color: var(--pill-ink); }
+.dxm-facts__go > .dxm-gold:hover { background: #dfe8f6; }
+.dxm-facts__go > .dxm-line { border: 1px solid rgba(214, 226, 246, .6); background: rgba(6, 16, 33, .35); }
+.dxm-facts__go > .dxm-line:hover { background: rgba(238, 243, 250, .14); }
+.dxm-facts a svg { flex: none; width: calc(var(--u) * 13); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-sources { --t-line: calc((4px + 9 * var(--u)) * 1.4); position: relative; }
+.dxm-sources a { display: flex; align-items: flex-start; gap: calc(var(--u) * 8); min-height: max(44px, var(--u) * 42); padding-top: calc(var(--u) * 2); font: var(--t-note); line-height: 1.4; }
+.dxm-sources a > span:first-child { flex: 1; min-width: 0; }
+.dxm-sources a :is(b, b + span) { display: block; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.dxm-sources a b { color: var(--sub); }
+.dxm-sources svg { align-self: flex-start; margin-top: calc(var(--u) * 20); }
+.dxm-sources a b + span { text-decoration: underline; text-decoration-color: rgba(180, 196, 220, .5); text-underline-offset: .25em; }
+.dxm-sources a:hover b + span { text-decoration-color: currentColor; }
+.dxm-sources h3 { margin: 0; }
+/* 見出しと同じ行の右端。押せる高さは、上の「使う人」の側へ広げる */
+.dxm-sources button { position: absolute; right: 0; bottom: calc(100% - var(--t-line)); display: flex; align-items: flex-end; height: 44px; font: var(--t-note); line-height: 1.4; text-decoration: underline; text-underline-offset: .3em; white-space: nowrap; }
+.dxm-sources button:hover { color: #fff; }
+/* 開いている間は、板の下の余白の中に「閉じる」として置く */
+.dxm-sources button[aria-expanded="true"] { z-index: 4; align-items: center; }
+.dxm-sources > div { position: absolute; z-index: 3; right: calc(var(--u) * -14); bottom: calc(100% - var(--t-line)); width: calc(var(--u) * 420); padding: calc(var(--u) * 6) calc(var(--u) * 16) 44px; border: 1px solid var(--edge); border-radius: 4px; background: var(--card); box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 30) rgba(0, 4, 14, .6); }
+.dxm-sources > div a + a { border-top: 1px solid var(--hair); }
+
+@media (max-width: 1199px) {
+  .dxm-panel { left: calc(var(--u) * 14); right: calc(var(--u) * 14); top: calc(var(--u) * 84); bottom: calc(var(--u) * 14); }
+  .dxm-slab :is(.dxm-slab__side, .dxm-slab__scale) { display: none; }
+}
+
+/* ---- 一覧の版（WebGL の無い端末とスマホ） ---- */
+.dxm-solo { min-height: 100vh; padding: calc(var(--u) * 16) max(var(--u) * 20, 50vw - var(--u) * 493) calc(var(--u) * 30); }
+.dxm-solo > .dxm-btn { margin-bottom: calc(var(--u) * 14); }
+.dxm-solo > .dxm-screen { height: calc(var(--u) * 770); }
+@media (max-width: 900px) {
+  .dxm-solo { padding: 14px 12px 40px; }
+  .dxm-solo > .dxm-screen { display: block; height: auto; padding: 0; }
+  .dxm-slab { display: none; }
+  .dxm-screen__head { flex-wrap: wrap; gap: 6px 12px; height: auto; padding: 4px 4px 14px; }
+  .dxm-screen__head h2 { font-size: 26px; line-height: 1.35; }
+  .dxm-tabs { width: 100%; margin: 4px 0 0; }
+  .dxm-tabs button { flex: 1; padding: 0 8px; }
+  .dxm-facts { display: block; height: auto; padding: 22px 4px 0; }
+  .dxm-facts section { padding-bottom: 14px; }
+  .dxm-facts section + section { padding-top: 12px; border-top: 1px solid var(--hair); }
+  .dxm-facts__go { gap: 10px; padding: 6px 0 0; }
+  .dxm-facts__go > a { height: 50px; font-size: 16px; }
+  .dxm-sources button { position: static; align-items: center; font-size: 14px; }
+  .dxm-sources > div { position: static; width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+}

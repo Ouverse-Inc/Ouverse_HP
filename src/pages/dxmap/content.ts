@@ -2,6 +2,7 @@
 
 import { BUILT, BUILT_FLOW, type BuiltId } from './built';
 import type { CaseScreen, CommonCases, IndustryCases, JobText, Source } from './cases/types';
+import { INDUSTRIES } from './data';
 import type { MockKind } from './mocks/types';
 
 export interface ScreenInfo {
@@ -26,7 +27,7 @@ export interface Job extends JobText {
   screens: readonly ScreenInfo[];
 }
 /** 業種 1 つ分。jobs の順に、画面を開いたときの左の並びになる */
-export interface IndustryContent { index: number; jobs: readonly Job[] }
+export interface IndustryContent { index: number; /** 正式な業種名。業種の段の見出しと、ページの題に使う */ name: string; jobs: readonly Job[] }
 
 const COMMON = ['請求・入金', '支払', '勤怠', '給与', '人事・労務', '総務', '経営管理', '情報共有', '文書管理', 'セキュリティ'] as const;
 /** どの業種でも同じ並び。3D の球とボタンの数は、この数で決まる */
@@ -63,6 +64,7 @@ async function compose(id: string, index: number): Promise<IndustryContent> {
   };
   return {
     index,
+    name: own?.name ?? INDUSTRIES[index].name,
     jobs: [...flow.map((f) => job('step', f)), job('cost', core), job('core', { name: '会計', sub: '' }), ...COMMON.map((name) => job('common', { name, sub: '' }))],
   };
 }

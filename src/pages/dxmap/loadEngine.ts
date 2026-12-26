@@ -13,6 +13,6 @@ const HERO = 'construction';
 /** 業種の模型。model は入口で、fine は業種に入ったときに読む */
 export const industryModels = (id: string) => (id === HERO ? { model: fullOf(id) ?? '' } : { model: liteOf(id) ?? '', fine: fullOf(id) });
 /** 模型の名前が、ひな形の種類の名前と違うもの */
-const ALIAS: Record<string, string> = { match: 'payables' };
+const ALIAS: Record<string, string> = { match: 'payables', margin: 'cost' };
 /** 業務の球に入れる小さな模型 */
 export const jobModel = (kind: string): string => liteOf(`job-${ALIAS[kind] ?? kind}`) ?? '';

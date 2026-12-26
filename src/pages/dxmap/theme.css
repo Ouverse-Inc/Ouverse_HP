@@ -49,13 +49,3 @@
   --ease: cubic-bezier(.32, 0, .1, 1);
 }
 @media (max-width: 900px) { .dxm { --u: 1px; } }
-
-/* 画面の例（明るい面）が使っている前の値。移し替えたら消す */
-.dxm {
-  --dx-px: var(--u); --dx-u: calc(var(--u) * 13);
-  --dx-fs-min: calc(4px + 9 * var(--u)); --dx-fs-body: calc(2px + 13.5 * var(--u)); --dx-fs-label: calc(3px + 13.5 * var(--u)); --dx-fs-label-main: calc(1px + 20.25 * var(--u)); --dx-fs-title: calc(27 * var(--u));
-  --dx-font: var(--jp); --dx-font-wide: var(--en);
-  --dx-space: var(--ink-0); --dx-text: var(--white); --dx-text-2: var(--sub); --dx-text-3: #8b9dba; --dx-gold: var(--gold); --dx-gold-text: var(--gold); --dx-on-gold: var(--navy-deep);
-  --dx-edge: var(--edge); --dx-glass: rgba(10, 24, 46, .72); --dx-hover: var(--hot);
-  --dx-moved: #a66a00; --dx-moved-soft: #ecc98a; --dx-warn-soft: #fdf1d9; --dx-warn-ink: #7a4d00; --dx-cobalt-soft: #a9bdf2; --dx-spring: cubic-bezier(.3, 1.35, .5, 1);
-}

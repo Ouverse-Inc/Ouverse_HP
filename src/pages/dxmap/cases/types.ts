@@ -3,7 +3,7 @@
 
 import type { Mock } from '../mocks/types';
 
-/** 参考にした公開事例 */
+/** 参考にした公開事例。title は、取り組んだ会社の名前と効果の数字を除いた資料の名前 */
 export interface Source { title: string; publisher: string; url: string }
 
 export type CaseScreen = Mock & {
@@ -22,5 +22,5 @@ export type CaseScreen = Mock & {
 
 export interface JobText { name: string; sub: string }
 
-export interface IndustryCases { id: string; flow: JobText[]; core: JobText; screens: CaseScreen[] }
+export interface IndustryCases { id: string; /** 正式な業種名。無ければ data.ts の短い名前を使う */ name?: string; flow: JobText[]; core: JobText; screens: CaseScreen[] }
 export interface CommonCases { id: 'common'; screens: CaseScreen[] }

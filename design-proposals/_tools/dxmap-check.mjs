@@ -209,7 +209,7 @@ async function jobsOnly(size) {
   for (let i = 0; i < 24; i++) {
     const button = page.locator('.dxm-scale button').nth(i), name = await button.locator('span').textContent();
     await button.click();
-    await page.waitForFunction((n) => document.querySelector('.dxm-name')?.textContent.endsWith(n), name);
+    await page.waitForFunction((n) => document.querySelector('.dxm-scale [aria-current]')?.textContent.endsWith(n), name);
     await page.waitForTimeout(120);
     for (const t of await page.evaluate(inspectJobs)) found.set(t, [...(found.get(t) ?? []), name]);
     const lit = await page.locator('.dxm-job[data-lit]').count();

@@ -1,20 +1,20 @@
 @import "../../assets/dxmap/sky.css";
 /* 共通のヘッダー・フッターの外のページなので、base.css の .site のリセットは効かない。要る分だけここに置く */
-html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
-.dxm { background: var(--dx-space); color: var(--dx-text); font-family: var(--dx-font); font-size: var(--dx-fs-body); line-height: 1.6; line-break: strict; word-break: auto-phrase; -webkit-font-smoothing: antialiased; }
+html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
+.dxm { background: var(--ink-0); color: var(--white); font-family: var(--jp); font-size: calc(2px + 13.5 * var(--u)); line-height: 1.6; line-break: strict; word-break: auto-phrase; -webkit-font-smoothing: antialiased; }
 :where(.dxm) button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 :where(.dxm) a { color: inherit; text-decoration: none; }
 :where(.dxm) :is(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; }
 :where(.dxm) ul { list-style: none; }
-.dxm :focus-visible { outline: 3px solid var(--dx-gold-text); outline-offset: 2px; }
+.dxm :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .dxm-screen :focus-visible { outline-color: var(--cobalt); }
 .dxm:focus, .dxm-panel:focus { outline: none; }
 
-.dxm-btn { min-height: 44px; padding: 0 1.2em; border: 1px solid var(--dx-edge); border-radius: var(--r-pill); background: var(--dx-glass); font-weight: 500; white-space: nowrap; }
-.dxm-btn:hover { background: var(--dx-hover); }
-.dxm-gold { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 1.4em; border-radius: var(--r-pill); background: var(--dx-gold); color: var(--dx-on-gold); font-weight: 600; white-space: nowrap; }
+.dxm-btn { min-height: 44px; padding: 0 1.2em; border: 1px solid var(--edge); border-radius: var(--r-pill); background: rgba(10, 24, 46, .72); font-weight: 500; white-space: nowrap; }
+.dxm-btn:hover { background: var(--hot); }
+.dxm-gold { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 1.4em; border-radius: var(--r-pill); background: var(--gold); color: var(--navy-deep); font-weight: 600; white-space: nowrap; }
 .dxm-gold:hover { background: #ffc65a; }
-.dxm i { font-family: var(--dx-font-wide); font-stretch: 125%; font-style: normal; font-weight: 500; }
+.dxm i { font-family: var(--en); font-stretch: 125%; font-style: normal; font-weight: 500; }
 
 /* ---- 3D の版 ---- */
 .dxm-stage { position: fixed; inset: 0; overflow: clip; user-select: none; -webkit-user-select: none; }
@@ -139,29 +139,22 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 .dxm-scale section:last-of-type button:nth-last-of-type(-n+3) span { left: auto; right: 0; transform: none; }
 .dxm-scale button:is(:hover, :focus-visible) span { opacity: 1; }
 
-.dxm-notice { position: absolute; left: 50%; bottom: 28px; display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 22px; border: 1px solid var(--dx-edge); border-radius: 14px; background: var(--dx-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); white-space: nowrap; visibility: hidden; opacity: 0; transform: translate(-50%, 20px); transition: opacity .3s, transform .35s var(--ease-out), visibility 0s .3s; }
+.dxm-notice { position: absolute; left: 50%; bottom: 28px; display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 22px; border: 1px solid var(--edge); border-radius: 14px; background: rgba(10, 24, 46, .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); white-space: nowrap; visibility: hidden; opacity: 0; transform: translate(-50%, 20px); transition: opacity .3s, transform .35s var(--ease-out), visibility 0s .3s; }
 .dxm-notice[data-on] { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity .3s, transform .35s var(--ease-out); }
 [data-view='screen'] > .dxm-notice { left: 15%; flex-direction: column; gap: 8px; padding: 12px 14px; }
 
 /* ---- 一覧の版 ---- */
 .dxm-list { min-height: 100vh; padding: 20px max(20px, 50vw - 360px) 48px; }
 .dxm-list h1 { font-weight: 500; font-feature-settings: "palt"; font-size: 1.75rem; line-height: 1.4; }
-.dxm-list > p { color: var(--dx-text-2); text-wrap: pretty; }
+.dxm-list > p { color: var(--sub); text-wrap: pretty; }
 .dxm-list > .dxm-btn { margin-bottom: 16px; }
 .dxm-list section { margin-top: 28px; }
-.dxm-list section > h2 { margin-bottom: 4px; color: var(--dx-gold-text); font-size: 1rem; font-weight: 500; }
+.dxm-list section > h2 { margin-bottom: 4px; color: var(--gold); font-size: 1rem; font-weight: 500; }
 .dxm-list > ul { margin-top: 16px; }
 .dxm-list li { border-top: 1px solid rgba(185, 203, 226, .18); }
 .dxm-list li > .dxm-gold { margin: 0 0 14px 12px; }
-.dxm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; color: var(--dx-text-2); font-size: 1rem; text-align: left; }
-.dxm-row[data-lit] { color: var(--dx-text); font-weight: 600; }
-.dxm-row small { display: block; color: var(--dx-text-2); font-size: .875rem; font-weight: 400; }
-.dxm-row i { color: var(--dx-gold-text); font-style: normal; }
-.dxm-list .dxm-screen { margin-inline: -8px; padding: 16px 12px; border-radius: 18px; background: var(--bg); }
-
-@media (max-width: 900px) {
-  .dxm-facts { grid-template-columns: 1fr; }
-  .dxm-facts dl > div { grid-template-columns: 1fr; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .dxm-facts small { display: block; margin: 0; }
-}
+.dxm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; color: var(--sub); font-size: 1rem; text-align: left; }
+.dxm-row[data-lit] { color: var(--white); font-weight: 600; }
+.dxm-row small { display: block; color: var(--sub); font-size: .875rem; font-weight: 400; }
+.dxm-row i { color: var(--gold); font-style: normal; }
 html.prefers-still .dxm *, html.prefers-still .dxm *::after { transition: none !important; animation: none !important; }

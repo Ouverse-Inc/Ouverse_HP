@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KeyboardEventOf } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { CONTACT_PAGE_PATH } from '../../components/layout/nav';
 import { Logo } from '../../components/ui/Logo';
@@ -195,7 +196,9 @@ export function SkyMap({ onUnavailable }: { onUnavailable(): void }) {
           <>
             <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /></Link>
             <button ref={backRef} type="button" className="dxm-back" onClick={() => { back(); if (view.at === 'screen') back(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
-            <h1 className="dxm-name"><i>{numberOf(content.index)}</i>{INDUSTRIES[content.index].name}</h1>
+            <Helmet><title>{`${content.name} | 中小企業DXマップ`}</title></Helmet>
+            {/* 画面を開いている間は、幅が狭いので短い名前にする */}
+            <h1 className="dxm-name"><i>{numberOf(content.index)}</i>{view.at === 'screen' ? INDUSTRIES[content.index].name : content.name}</h1>
             <p>業務を選ぶと、画面の例が見られます</p>
           </>
         ) : (
