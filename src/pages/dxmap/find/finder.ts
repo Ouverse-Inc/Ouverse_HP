@@ -4,7 +4,7 @@
 import type { MockKind } from '../result/types';
 import { INDUSTRIES } from '../data.ts';
 import { ANY } from './keys.ts';
-import { PLAIN, SHORT_OF, short } from './plain.ts';
+import { ALONE, PLAIN, SHORT_OF, short } from './plain.ts';
 
 /** scripts/dxmap-index.mjs が作る索引 */
 export interface FindIndex {
@@ -66,8 +66,10 @@ const CUE = 0.5, WAY = 0.6, SAY = 0.45, OWN = 1.7, HINT = 1.5, TAGGED = 0.4, LAB
 const FLOOR = 1.7, SHARE = 0.4;
 const pairs = (s: string) => new Set([...s].map((_, i) => s.slice(i, i + 2)).filter((g) => g.length === 2));
 const plain = (s: string) => s.normalize('NFKC').toLowerCase();
-/** 比べる前にそろえた文。「人が足りない」は、その困りごとを言い直した文に替える（「足りない」だけで物の不足に当てない） */
-const meant = (text: string) => plain(text).replace(SHORT_OF, short);
+/** 「人が足りない」は、その困りごとを言い直した文に替える */
+const people = (text: string) => plain(text).replace(SHORT_OF, short);
+/** 比べる前にそろえた文。何が足りないかを言わない「足りない」も、人の話とみる（物の不足に当てない） */
+const meant = (text: string) => people(text.replace(ALONE, '人が足りない'));
 /** 文を、比べられる語にする。漢字の続きは 2 字ずつ、送りがなの付く語は「忘~」の形（忘れる・忘れた・忘れを同じに扱う）、助詞の前の漢字 1 字はそのまま。all: どの困りごとにも付く語も入れる */
 export function parts(text: string, all = false) {
   const out = new Map<string, number>(), put = (k: string, heft: number) => { if (all || !PLAIN.has(k)) out.set(k, Math.max(heft, out.get(k) ?? 0)); };
@@ -111,7 +113,7 @@ export function makeFinder({ pains, same, aka, screens }: FindIndex): Finder {
   /** 文に入れて探せる言葉か。かなだけの短い言葉は、別の言葉の一部になりやすい */
   const within = (t: string, k: string) => (HAN.test(k) ? k.length > 1 : k.length > 3) && t.includes(k);
   /** 札の言葉の、活用で変わらない所（「足りない」と「足りなくて」、「もうからない」と「もうかってる」） */
-  const bare = pains.map(([name, yomi, list]) => [name, ...yomi, ...list].filter((k) => meant(k) === plain(k)).map((k) => ({ need: [...parts(k).keys()], kana: /^[ぁ-ん]+$/.test(k) ? k.replace(/(らない|ない|る)$/, '') : '' })).filter((k) => k.need.length || k.kana.length > 2));
+  const bare = pains.map(([name, yomi, list]) => [name, ...yomi, ...list].filter((k) => people(k) === plain(k)).map((k) => ({ need: [...parts(k).keys()], kana: /^[ぁ-ん]+$/.test(k) ? k.replace(/(らない|ない|る)$/, '') : '' })).filter((k) => k.need.length || k.kana.length > 2));
 
   /** 1 語が当てはまるもの: 業種ごとの点・画面ごとの点・札 */
   function look(word: string) {
@@ -180,8 +182,14 @@ export function makeFinder({ pains, same, aka, screens }: FindIndex): Finder {
     const keys = [...mine.keys()], light = [...soft].map((k) => { const at = pages.map((p) => p.soft.has(k)); return { at, point: HEFT.soft * rare(at.filter(Boolean).length) }; });
     const own = (row: Row) => owners.some((o) => o.i === row.industry);
     const near = pages.map(({ row }, n) => {
-      const word = heavy.reduce((a, h) => a + h.at[n] * h.point, 0), one = Math.max(...pages[n].says.map((x) => keys.reduce((a, k, i) => a + (x.has(k) ? heavy[i].point : 0), 0))), tagged = row.tags.some((g) => on.includes(g));
+      const word = heavy.reduce((a, h) => a + h.at[n] * h.point, 0), one = Math.max(...pages[n].says.map((x, s) => (s ? WAY : 1) * keys.reduce((a, k, i) => a + (x.has(k) ? heavy[i].point : 0), 0))), tagged = row.tags.some((g) => on.includes(g));
       return { row, word, tagged, point: (word + SAY * one + light.reduce((a, l) => a + (l.at[n] ? l.point : 0), 0) + (tagged ? TAGGED : 0) + (pages[n].labels.some((w) => t === w || within(t, w) || (t.length > 2 && t.startsWith(w))) ? LABEL : 0)) * (own(row) ? OWN : hint.has(row.industry) ? HINT : 1) };
+    });
+    // 言い換えだけで当たった画面は、いちばん珍しい名詞が題・業務・困りごとに載っている画面より後ろにする。どの名詞でも後ろにすると、「確認」のようなよくある語が題にあるだけの画面が先に出る
+    const nouns = keys.map((k, i) => ({ k, heft: heavy[i].point })).filter(({ k }) => !k.endsWith('~')).sort((a, b) => b.heft - a.heft), was = near.map((h) => h.point);
+    pages.forEach((p, n) => {
+      const key = keys.some((k) => p.main.has(k) || p.cue.has(k)) ? undefined : nouns.find(({ k }) => p.way.has(k))?.k;
+      if (key) near.forEach((o, m) => { if (pages[m].main.has(key) && own(o.row) === own(p.row)) near[n].point = Math.min(near[n].point, was[m] - 1e-6); });
     });
     const sort = (l: typeof near) => l.sort((a, b) => b.point - a.point || Number(a.row.industry < 0) - Number(b.row.industry < 0) || a.row.order - b.row.order).map((h) => h.row);
     const top = Math.max(0, ...near.filter((h) => h.word >= FLOOR).map((h) => h.point)), close = near.filter((h) => h.word >= FLOOR && h.point >= top * SHARE);

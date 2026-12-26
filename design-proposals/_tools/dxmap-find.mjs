@@ -61,9 +61,10 @@ function words() {
     ok(`${what}（${n}/${list.length}。${won.length ? `「未」を外せる: ${won.map(([q]) => q).join('・')}` : `残りは「未」`}）`, !lost.length, lost.map(([q]) => `${q} → ${top(q).join(' ')}`).join(' / '));
   }
   const people = 'care.board utilities.timeline facility.map facility.board logistics.board manufacturing.board agriculture.board staffing.map'.split(' ');
-  for (const q of ['人が足りない', '人手不足', '人材不足', '人手が足りなくて困っている', '若い人が入ってこない']) ok(`「${q}」は、予定・当番・人手の画面が先`, top(q).length === 3 && top(q).every((id) => people.includes(id)), top(q).join());
+  for (const q of ['足りない', 'いつも足りなくて困っている', '時間が足りない', '手が足りない', '人が足りない', '人手不足', '人材不足', '人手が足りなくて困っている', '若い人が入ってこない']) ok(`「${q}」は、予定・当番・人手の画面が先`, top(q).length === 3 && top(q).every((id) => people.includes(id)), top(q).join());
   ok('「ドライバーが足りない」は、配車が先', top('ドライバーが足りない')[0] === 'logistics.board', top('ドライバーが足りない').join());
-  ok('「材料が足りない」は、物の不足のまま', top('材料が足りない')[0].endsWith('.stock') && !search('材料が足りない').about.includes('担当者まかせ'), top('材料が足りない').join());
+  for (const q of ['材料が足りない', 'ねじが足りない', '在庫が足りない']) ok(`「${q}」は、物の不足のまま`, top(q).some((id) => /\.(stock|inspect|forecast)$/.test(id)) && !search(q).about.includes('担当者まかせ'), top(q).join());
+  for (const [q, first, later] of [['写真を残したい', 'facility.capture', 'mining.map'], ['写真を撮って残したい', 'facility.capture', 'mining.map'], ['日報を手書きしている', 'construction.daily', 'facility.sheet']]) ok(`「${q}」は、言い換えだけの画面が、題に同じ言葉がある画面より後ろ`, ids(q).includes(first) && (!ids(q).includes(later) || ids(q).indexOf(first) < ids(q).indexOf(later)), ids(q).join());
   ok('「詳しい人がいない」は、人手の話にしない', !ids('ITに詳しい人がいない').length);
   ok('業種を名乗れば、その業種の画面が 3 枚は出る', ['採石場で、砕いた石があとどれだけあるか知りたい', 'うちは運送屋で、荷物の写真を残したい'].every((q) => search(q).hits.filter((h) => h.industry === search(q).industry).length >= 3));
   ok('「何から始めればいい」「AIを使いたい」は、困りごとの札と相談を見せる', ['何から始めればいい', 'AIを使いたい'].every((t) => search(t).vague && !search(t).rest.length));

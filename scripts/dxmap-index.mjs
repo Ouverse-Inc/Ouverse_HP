@@ -39,5 +39,8 @@ export function makeIndex(read = (path) => JSON.parse(readFileSync(path, 'utf8')
     }
   });
   for (const s of common) add(-1, s, COMMON_KEYS[s.job], s.kind, s.pain);
+  // 言い換えの欠け・余り・同じ画面の中の重なりは、索引を作る時に止める
+  const ids = screens.map(([i, key]) => `${INDUSTRIES[i]?.id ?? ANY}.${key}`), bad = [...ids.filter((id) => !ways[id]?.length), ...Object.keys(ways).filter((id) => !ids.includes(id) || new Set(ways[id]).size < ways[id].length)];
+  if (bad.length) throw new Error(`find/ways.json の言い換えが、画面と合いません: ${bad.join(' ')}`);
   return { pains: words.pains.map((p) => [p.name, p.yomi, p.words]), same: words.same, aka: INDUSTRIES.map((d) => words.aka[d.id]), screens };
 }
