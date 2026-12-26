@@ -167,7 +167,7 @@ async function flat() {
 }
 async function first() {
   const { ok, end } = sheet('最初の表示（4G 相当 1.6Mbps・往復 150ms・CPU 4 倍）');
-  for (const [size, limit] of [['390x844', 2500], ['768x1024', 2500], ['1180x820', 2500], ['844x390', 2500]]) {
+  for (const [size, limit] of [['390x844', 2500], ['768x1024', 2500], ['1180x820', 2500], ['844x390', 2500], ['360x640', 2500], ['1366x625', 2500]]) {
     const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), cdp = await page.context().newCDPSession(page); let bytes = 0;
     await cdp.send('Network.enable'); cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200000, uploadThroughput: 93750 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });

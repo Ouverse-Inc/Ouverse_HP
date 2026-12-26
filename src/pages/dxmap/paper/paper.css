@@ -159,7 +159,7 @@
 :where(.dxm-pocket) {
   .obj .clasp { top: -26px; width: 230px; height: 72px; margin-left: -115px; }
   .obj .pens { width: 230px; height: 25px; bottom: -19px; }
-  .obj .spine { width: 12px; }
+  .obj .spine { width: 11px; }
   .obj .ci[data-big] .st.ring { inset: -1px -14px; width: calc(100% + 28px); height: calc(100% + 2px); }
   .obj .say { line-height: 1.25; }
   .obj .say.slip-n { padding: 2px 14px 3px; }

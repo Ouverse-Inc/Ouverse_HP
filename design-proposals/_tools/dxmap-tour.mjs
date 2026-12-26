@@ -89,9 +89,9 @@ export const flush = (title) => { console.log(`${title}: ${bad.size ? `✗ ${bad
 export async function ratios(page, root = '.dxm', full = true) {
   await page.evaluate(([q, full]) => {
     const list = [], small = !!document.querySelector('.dxm-pocket'), w = document.createTreeWalker(document.querySelector(q), NodeFilter.SHOW_TEXT);
-    // 小さい版は、上の帯・下の書類の縁に半分だけ隠れる行がある。上下の端まで見え、書類の影（上へ 12px）と、相手のスマホの影（下へ 48px）も掛からない字だけを測る（残りは、次に送った所で測る）
+    // 小さい版は、上の帯・下の書類の縁に半分だけ隠れる行がある。上下左右の端まで見え、書類の影（上へ 12px）と、相手のスマホの影（脇と、下へ 48px）も掛からない字だけを測る（残りは、次に送った所で測る）
     const sheet = small && document.querySelector('.pslot:not([data-shut]) .paper'), top = sheet ? sheet.getBoundingClientRect().top : 1e9, phone = small && document.querySelector('.phone'), foot = phone ? phone.getBoundingClientRect().bottom : -1e9;
-    const shown = (r, e) => (r.bottom < top - 12 || r.top > top || sheet.contains(e)) && (r.top > foot + 48 || r.bottom < foot || phone.contains(e)) && (small ? [r.top + 1, r.bottom - 1] : [r.top + r.height / 2]).every((y) => { const hit = document.elementFromPoint(r.left + r.width / 2, y); return e.contains(hit) || (small && hit && !!e.closest('.dxm-paper') && !hit.closest('.pk-bar, .dxm-said')); }); // 紙は押す物ではないので、下の物が返る
+    const shown = (r, e) => (r.bottom < top - 12 || r.top > top || sheet.contains(e)) && (r.top > foot + 48 || phone.contains(e) || !!e.closest('.pk-bar')) && (small ? [[0.5, 0.05], [0.5, 0.95], [0.03, 0.5], [0.97, 0.5]] : [[0.5, 0.5]]).every(([x, y]) => { const hit = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return e.contains(hit) || (small && hit && !!e.closest('.dxm-paper') && !hit.closest('.pk-bar, .dxm-said')); }); // 紙は押す物ではないので、下の物が返る
     while (w.nextNode()) {
       const n = w.currentNode, t = n.data.trim(), e = n.parentElement;
       if (!t || e.closest('.sr, .sr-only')) continue;

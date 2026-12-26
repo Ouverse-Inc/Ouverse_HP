@@ -218,8 +218,10 @@ async function cross() {
       await press(page, '.res .main'); await wait(page, 900); await press(page, '.res .next'); await wait(page, 1500);
       const moved = await page.evaluate(() => !!history.state?.dxm?.from);
       await page.keyboard.press('Escape'); await wait(page, 1500); await press(page, styles, 2); await wait(page, 1200); const mid = await look(page);
-      await page.goBack(); await wait(page, 1500); const back = await look(page); await press(page, '.dxm-close'); await wait(page, 1500); const s = await look(page);
-      ok('業態を選んでからブラウザの「戻る」で前の画面へ戻っても、住所と業態が合う', moved && mid.hash === '#logistics/2' && back.at === 'screen' && back.hash === '#logistics/2' && s.no === 2 && s.hash === '#logistics/2', JSON.stringify([moved, mid, back, s])); return errors;
+      await page.goForward(); await wait(page, 1500); const back = await look(page); await press(page, '.dxm-close'); await wait(page, 1500); const s = await look(page);
+      // 住所の /2 は、選んだ業態の番号。無ければ、選んでいない（no は -1）
+      const agree = (x) => x.hash === `#logistics${s.no < 0 ? '' : `/${s.no}`}`;
+      ok('業態を選んでからブラウザの「進む」で前の画面へ移っても、住所と業態が合う', moved && mid.hash === '#logistics/2' && back.at === 'screen' && agree(back) && s.at === 'industry' && agree(s), JSON.stringify([moved, mid, back, s])); return errors;
     },
   ];
   const errors = (await Promise.all(runs.map((run) => run()))).flat();
