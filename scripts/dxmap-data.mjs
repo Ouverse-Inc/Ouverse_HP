@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMMON_KEYS } from '../src/pages/dxmap/find/keys.ts';
 
 const PAGE = fileURLToPath(new URL('../src/pages/dxmap/', import.meta.url)), DIR = join(PAGE, 'cases');
 const source = (file) => readFileSync(join(PAGE, file), 'utf8');
@@ -117,6 +118,9 @@ if (!problems.length) {
     // 業種に入ったときの 17 の業務（content.ts の compose と同じ組み方）。どの業務にも画面があり、「この後」の行き先にも画面がある
     const own = [...d.screens, ...(d.crafted ?? [])], made = new Set((d.crafted ?? []).map((s) => s.job)), names = [...d.flow.map((f) => f.name), d.core.name], jobs = [...names, '会計', ...COMMON];
     const list = [...own, ...common.screens.filter((s) => s.job === '会計' || !made.has(s.job))];
+    // 番地（find/keys.ts）は <業種>.<鍵>。鍵が重なると、リンクが別の画面を開く
+    const keys = list.map((s) => (common.screens.includes(s) ? COMMON_KEYS[s.job] : d.screens.includes(s) ? s.kind : s.id));
+    for (const k of new Set(keys)) need(keys.filter((x) => x === k).length === 1, d.id, `番地の鍵 ${k} が、2 つ以上の画面にある`);
     for (const s of own) need(jobs.includes(s.job), `${d.id}/${s.id}`, `業務「${s.job}」が無い`);
     for (const name of jobs) need(list.some((s) => s.job === name), d.id, `業務「${name}」の画面が無い`);
     for (const s of list) need(s.next.job !== s.job && list.some((x) => x.job === s.next.job), `${d.id}/${s.id}`, `この後の業務「${s.next.job}」の画面が無い`);

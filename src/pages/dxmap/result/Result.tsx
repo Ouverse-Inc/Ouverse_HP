@@ -200,7 +200,7 @@ export function Result({ info, from, start = START, onProgress, onNext, grip }: 
   const shown = done && !!doc && open;
   useEffect(() => {
     if (!shown) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape' || (e.target as Element).closest?.('.dxm-sources') || !root.current!.closest('[data-view="screen"]')) return; e.preventDefault(); e.stopPropagation(); toggle(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape' || (e.target as Element).closest?.('.dxm-sources') || !root.current!.closest('[data-open]')) return; e.preventDefault(); e.stopPropagation(); toggle(false); };
     addEventListener('keydown', onKey, true);
     return () => removeEventListener('keydown', onKey, true);
   }, [shown, toggle]);

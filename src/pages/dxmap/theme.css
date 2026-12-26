@@ -32,6 +32,14 @@
   --t-num: 500 max(12px, 4px + 9 * var(--u))/1 var(--en);
   --t-price: 500 calc(2px + 27 * var(--u))/1 var(--en);
 
+  /** 画面の例の盤と、左の一覧の中だけで使う大きさ（設計の --t13〜--t20） */
+  --t13: max(12px, 4px + var(--u) * 9);
+  --t14: max(12.5px, 4px + var(--u) * 10);
+  --t15: calc(4px + var(--u) * 11);
+  --t16: calc(4px + var(--u) * 12);
+  --t18: calc(4px + var(--u) * 14);
+  --t20: calc(4px + var(--u) * 16);
+
   /* 明るい面。画面の例の紙は、ぼかしも濃淡も入れない 1 色 */
   --paper: #eef2f7;
   /* 暗い面 */

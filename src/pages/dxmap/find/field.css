@@ -1,9 +1,9 @@
 /* 左の列（x 44〜414）。探す欄と、後から読む一覧（lists.css）が、場面ごとに同じ場所へ入る。値は設計（stage4-sales/VALUES.md）と同じ */
-.dxm-stage > .dxm-side { position: absolute; z-index: 2; left: calc(var(--u) * 44); top: calc(var(--u) * 190); bottom: calc(var(--u) * 22); width: calc(var(--u) * 370); display: flex; flex-direction: column; pointer-events: none; }
+.dxm-stage > div.dxm-side { position: absolute; z-index: 2; left: calc(var(--u) * 44); top: calc(var(--u) * 190); bottom: calc(var(--u) * 22); width: calc(var(--u) * 370); display: flex; flex-direction: column; pointer-events: none; }
 .dxm-side > * { pointer-events: auto; }
-.dxm-stage[data-view='find'][data-open] > .dxm-side { top: calc(var(--u) * 90); }
-.dxm-stage:is([data-view='mine'], [data-view='same']) > .dxm-side { top: calc(var(--u) * 87); }
-.dxm-side:has(> .dxm-lists:not([data-find])) > .dxm-seek { display: none; }
+.dxm-stage[data-view='find'][data-open] > div.dxm-side { top: calc(var(--u) * 90); }
+.dxm-stage:is([data-view='mine'], [data-view='same']) > div.dxm-side { top: calc(var(--u) * 87); }
+.dxm-stage:is([data-view='mine'], [data-view='same']) .dxm-seek { display: none; }
 
 .dxm-seek { position: relative; flex: none; display: flex; align-items: center; height: var(--b); border-radius: 4px; background: rgba(8, 20, 40, .72); box-shadow: inset 0 0 0 1px rgba(200, 216, 240, .5); --wait: 280ms; --time: 200ms; --gone: 90ms; }
 .dxm-seek:hover { box-shadow: inset 0 0 0 1px rgba(220, 232, 250, .85); }

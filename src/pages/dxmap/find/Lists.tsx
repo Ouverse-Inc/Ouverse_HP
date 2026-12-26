@@ -2,17 +2,17 @@
    索引（virtual:dxmap-index）と一緒に、3D の用意ができた後か、探す欄に触れたときに読む */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyboardEventOf, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import index from 'virtual:dxmap-index';
 import { CONTACT_PAGE_PATH } from '../../../components/layout/nav';
 import { INDUSTRIES, numberOf } from '../data';
 import { contactPath, linkOf, sheetPath, trip, useTrip } from '../go/trip';
 import { flow } from '../result/text';
 import type { MockKind } from '../result/types';
-import { makeFinder, norm, type Answer, type Found, type Pain } from './finder';
+import { norm, type Answer, type Found, type Pain } from './finder';
 import { KIND_NAMES } from './keys';
+import { finder, kinOf } from './ready';
 import './lists.css';
 
-export const finder = makeFinder(index);
+export { finder, kinOf };
 
 /** 左の列に出す一覧。text は探した言葉（空なら、困りごとの札） */
 export type List = { at: 'find'; text: string } | { at: 'mine' } | { at: 'same'; kind: MockKind };

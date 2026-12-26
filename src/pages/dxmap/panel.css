@@ -2,7 +2,7 @@
    大きさは calc(var(--u) * 1440×810 での px)。値は設計（stage3/panel.css）の #plate・header・footer と同じ。
    中の白い面・スマホ・書類は result/result.css */
 /* 幅 1200px 未満は、盤を幅いっぱいに置く（1016×842 を 1 画面に収める単位） */
-@media (min-width: 901px) and (max-width: 1199px) { .dxm-stage[data-view='screen'] { --u: min(100vw / 1016, 100vh / 842); } }
+@media (min-width: 901px) and (max-width: 1199px) { .dxm-stage[data-open] { --u: min(100vw / 1016, 100vh / 842); } }
 
 /* 盤の置き場所。開き具合はエンジン（engine.ts の posePanel）が、見せる窓（--window と濃さ --pane）と下の値で書く。大きさは最初から最後の大きさなので、文字はゆがまない。
    --head 題の帯の濃さ / --sheet 紙の濃さ・--cut 紙の右から隠す幅・--rise 紙の下げ / --foot-0〜3 下の帯の各節の濃さ */
@@ -22,7 +22,6 @@
 
 /* 盤の中の文字の段（設計の --t13〜--t20 と同じ大きさ）。数字と英字は広い書体で出すので、書体の並びもここで替える */
 .dxm-screen {
-  --t13: max(12px, 4px + var(--u) * 9); --t14: max(12.5px, 4px + var(--u) * 10); --t15: calc(4px + var(--u) * 11); --t16: calc(4px + var(--u) * 12); --t18: calc(4px + var(--u) * 14); --t20: calc(4px + var(--u) * 16);
   --jp: var(--en);
   --t-tag: 500 var(--t13)/1 var(--jp);
   --t-note: 400 var(--t13)/1.5 var(--jp);
@@ -57,6 +56,8 @@
 /* ---- 今の紙と、これからの画面の切り替え。右端は、閉じる calc(var(--u) * 110) と、その左の止める・音の 2 つ（.dxm-tools）の分を空ける ---- */
 .dxm-swap { display: flex; gap: calc(var(--u) * 2); height: var(--b); margin-left: auto; margin-right: calc(var(--b) * 2 + var(--u) * 152); }
 .dxm-tabs + .dxm-swap { margin-left: 0; }
+/* 旗と数の札（うちもこれ）が出ている間は、その分も空ける */
+.dxm-stage:has(.dxm-trip) .dxm-swap { margin-right: calc(var(--b) * 2 + var(--u) * 232); }
 .dxm-swap button { position: relative; display: flex; align-items: center; gap: .6em; padding: 0 calc(var(--u) * 16); box-shadow: inset 0 -1px 0 rgba(180, 200, 235, .35); color: var(--sub); font: var(--t-btn); font-feature-settings: "palt"; letter-spacing: .03em; white-space: nowrap; transition: color .12s; }
 .dxm-swap small { font-size: var(--t13); color: var(--sub); }
 .dxm-swap button:is(:hover, [aria-pressed='true']) { color: #fff; }
@@ -125,20 +126,26 @@
 .dxm-facts dd b { margin-right: .12em; font-size: var(--t20); font-weight: 500; font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; }
 .dxm-facts p.dxm-facts__note { margin-top: calc(var(--u) * 4); color: var(--sub); font: var(--t-note); line-height: 1.4; letter-spacing: 0; white-space: nowrap; }
 .dxm-facts__go { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 9); }
-.dxm-facts__go > a, .dxm-sources > button { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); height: max(44px, var(--u) * 46); min-height: 0; padding: 0 calc(var(--u) * 14); border-radius: var(--r-pill); font: var(--t-row); font-weight: 500; letter-spacing: .03em; font-feature-settings: "palt"; white-space: nowrap; transition: background-color .12s; }
+.dxm-facts__go > :is(a, button) { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); height: max(44px, var(--u) * 46); min-height: 0; padding: 0 calc(var(--u) * 14); border-radius: var(--r-pill); font: var(--t-row); font-weight: 500; letter-spacing: .03em; font-feature-settings: "palt"; white-space: nowrap; transition: background-color .12s; }
 /* 盤の中の金は「触れると画面が動く所」だけに使うので、相談は白にする */
 .dxm-facts__go > .dxm-gold { background: #fff; color: var(--pill-ink); }
 .dxm-facts__go > .dxm-gold:hover { background: #dfe9fb; }
-.dxm-facts__go > .dxm-line { border: 1px solid rgba(214, 226, 246, .6); color: #fff; }
-.dxm-facts__go > .dxm-line:hover { background: rgba(150, 182, 236, .22); }
-.dxm-facts a svg { flex: none; width: calc(var(--u) * 13); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* うちもこれ。入れると、線だけの金が塗りになる */
+.dxm-facts__go > .dxm-take { box-shadow: inset 0 0 0 2px var(--gold); color: var(--gold); font-weight: 600; }
+.dxm-facts__go > .dxm-take:hover { background: rgba(245, 180, 51, .16); }
+.dxm-facts__go > .dxm-take[aria-pressed='true'] { background: var(--gold); color: #10243f; }
+.dxm-facts__go > .dxm-take svg { flex: none; width: calc(var(--u) * 16); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 使う人の下の、下線の釦 */
+.dxm-more { position: relative; display: flex; align-items: center; gap: calc(var(--u) * 3); width: fit-content; height: calc(var(--u) * 28); border-radius: 4px; color: #fff; font: 500 var(--t15)/1 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: .36em; white-space: nowrap; }
+.dxm-facts section > .dxm-more:first-of-type { margin-top: calc(var(--u) * 5); }
+.dxm-more::after { content: ""; position: absolute; inset: 50% -4px auto; height: calc(var(--u) * 28); min-height: 28px; transform: translateY(-50%); }
+.dxm-more:hover { text-decoration-thickness: 2px; }
+.dxm-facts .dxm-more svg { flex: none; width: calc(var(--u) * 13); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: rotate .16s; }
+.dxm-more[aria-expanded='true'] svg { rotate: 180deg; }
+.dxm-sources__list a svg { flex: none; width: calc(var(--u) * 13); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- 参考にした公開事例。1 行のボタンに畳み、押すと板が開く ---- */
 .dxm-sources { position: relative; display: flex; }
-.dxm-sources > button { flex: 1; gap: calc(var(--u) * 6); padding: 0 calc(var(--u) * 8); letter-spacing: .01em; border: 1px solid rgba(214, 226, 246, .6); color: #fff; }
-.dxm-sources > button:hover { background: rgba(150, 182, 236, .22); }
-.dxm-sources > button svg { flex: none; width: calc(var(--u) * 12); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: rotate .16s; }
-.dxm-sources > button[aria-expanded='true'] svg { rotate: 180deg; }
 .dxm-sources__list { position: absolute; z-index: 5; right: 0; bottom: calc(100% + var(--u) * 8); width: calc(var(--u) * 460); padding: calc(var(--u) * 12) calc(var(--u) * 16) calc(var(--u) * 8); border: 1px solid var(--edge); border-radius: 4px; background: var(--card); box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 30) rgba(0, 4, 14, .6); text-align: left; }
 .dxm-sources__list > p { margin-bottom: calc(var(--u) * 6); color: var(--sub); font: var(--t-note); line-height: 1.4; }
 .dxm-sources__list a { display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: 44px; padding: calc(var(--u) * 5) 0; font: var(--t-note); line-height: 1.4; font-feature-settings: "palt"; }
@@ -179,7 +186,8 @@
   .dxm-facts section { padding-bottom: 14px; }
   .dxm-facts section + section { padding-top: 12px; border-top: 1px solid var(--hair); }
   .dxm-facts__go { gap: 10px; padding: 6px 0 0; }
-  .dxm-facts__go > a, .dxm-sources > button { height: 50px; font-size: 16px; }
+  .dxm-facts__go > :is(a, button) { height: 50px; font-size: 16px; }
+  .dxm-more { height: 44px; }
   .dxm-sources { display: block; }
   .dxm-sources__list { position: static; width: auto; margin-top: 10px; }
 }
