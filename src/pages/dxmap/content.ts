@@ -41,7 +41,7 @@ export interface Job extends JobText {
   screens: readonly ScreenInfo[];
 }
 /** 業種 1 つ分。jobs の順に、画面を開いたときの左の並びになる */
-export interface IndustryContent { /** 業種の番号。業種を選ばずに見つけた、業種共通の画面だけのときは -1 */ index: number; /** 正式な業種名。業種の段の見出しと、ページの題に使う */ name: string; jobs: readonly Job[]; /** 業種の全体の話。まだ無い業種もある */ overview?: Overview; /** 画面の例の盤。業種に入るまで読まない */ Panel: typeof ScreenPanel }
+export interface IndustryContent { /** 業種の番号。業種を選ばずに見つけた、業種共通の画面だけのときは -1 */ index: number; /** 正式な業種名。業種の段の見出しと、ページの題に使う */ name: string; jobs: readonly Job[]; /** 業種の全体の話。業種共通だけのときは無い */ overview?: Overview; /** 画面の例の盤と、業種の段の部品。業種に入るまで読まない */ Panel: typeof ScreenPanel; stage: typeof import('./industry') }
 
 const COMMON = ['請求・入金', '支払', '勤怠', '給与', '人事・労務', '総務', '経営管理', '情報共有', '文書管理', 'セキュリティ'] as const;
 /** どの業種でも同じ並び。3D の球とボタンの数は、この数で決まる */
@@ -71,7 +71,7 @@ function once<K, V>(read: (key: K) => Promise<V>) {
 }
 
 /** 業務と画面の例のデータ。盤の部品は読まない（A4 の 1 枚と、順番に見せるときに使う） */
-const loadJobs = once(async (index: number): Promise<Omit<IndustryContent, 'Panel'>> => {
+const loadJobs = once(async (index: number): Promise<Omit<IndustryContent, 'Panel' | 'stage'>> => {
   const id = idOf(index), [own, common, overview] = await Promise.all([index < 0 ? undefined : read<IndustryCases>(id), read<CommonCases>(ANY), overviews[`./overview/${id}.json`]?.()]);
   if (!common || (!own && index >= 0)) throw new Error(`no content: ${id}`);
   const fromCase = (s: CaseScreen): ScreenInfo => ({ id: s.id, address: `${id}.${common.screens.includes(s) ? COMMON_KEYS[s.job] : s.kind}`, title: s.title, trouble: s.trouble, change: s.change, users: s.users, sources: s.sources, model: s.kind, body: { mock: s }, act: s, paper: s.paper, stock: s.stock });
@@ -90,9 +90,19 @@ const loadJobs = once(async (index: number): Promise<Omit<IndustryContent, 'Pane
   };
 });
 export const loadContent = once(async (index: number): Promise<IndustryContent> => {
-  const [jobs, { ScreenPanel: Panel }] = await Promise.all([loadJobs(index), import('./ScreenPanel')]);
-  return { ...jobs, Panel };
+  const [jobs, { ScreenPanel: Panel }, stage] = await Promise.all([loadJobs(index), import('./ScreenPanel'), import('./industry')]);
+  return { ...jobs, Panel, stage };
 });
+
+/** 業種の全体の話が指す業務の番号 */
+export const jobAt = (jobs: readonly Job[], name: string) => jobs.findIndex((j) => j.name === name);
+export type Style = Overview['styles'][number];
+/** 選んだ業態での業務の見え方 */
+export interface Look { style?: Style; /** 業務の、その会社での呼び方 */ names: readonly string[]; /** 関わる業務。光の通る順。null はすべて */ lit: readonly number[] | null }
+export function lookOf({ jobs, overview }: IndustryContent, no: number): Look {
+  const style = overview?.styles[no - 1];
+  return { style, names: jobs.map((j) => style?.words[j.name] ?? j.name), lit: style ? style.jobs.map((n) => jobAt(jobs, n)) : null };
+}
 
 /** 番地の指す画面 */
 export interface Spot { job: number; screen: number }

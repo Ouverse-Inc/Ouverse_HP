@@ -55,7 +55,6 @@ html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
 .dxm-name { --time: 240ms; --gone: 90ms; position: absolute; left: calc(var(--u) * 44 - .04em); top: calc(var(--u) * 84); font: 600 calc(var(--u) * 44)/1.1 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; pointer-events: none; transform: translateY(calc(var(--u) * 10)); transform-origin: 0 0; }
 [data-view='industry'] .dxm-name { transition: opacity calc(var(--k) * 240ms) calc(var(--k) * 130ms) ease-out, visibility 0s calc(var(--k) * 130ms), transform calc(var(--k) * 340ms) var(--ease-out); }
 [data-view='screen'] .dxm-name { transform: translateY(calc(var(--u) * 5)) scale(.716); transition: transform calc(var(--k) * 340ms) var(--ease-out); }
-.dxm-head p[data-in='industry'] { --wait: 250ms; --time: 200ms; --gone: 90ms; top: calc(var(--u) * 144); }
 [data-open] .dxm-head { z-index: 3; }
 
 /* 入れ物は、画面の例の「閉じる」に重なる。押せるのは中のボタンだけにする */
@@ -123,41 +122,9 @@ html:has(.dxm), html:has(.dxm) body { background: var(--ink-0, #061021); }
 .dxm-label[data-flip][data-hot]::before { inset-inline: 0 calc(var(--u) * -9); border-radius: 0 4px 4px 0; }
 .dxm-label[data-flip][data-hot] > span { left: auto; right: 100%; padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 11); border-radius: 4px 0 0 4px; }
 
-/* 業務の名前。流れには番号。画面の無い業務は薄くする */
-.dxm-job[data-at='left'] { text-align: right; }
-.dxm-job[data-at='right'] { text-align: left; }
-.dxm-job { color: var(--sub); font-weight: 400; }
-.dxm-job > i { color: var(--sub); font-size: max(12px, 4px + 11 * var(--u)); }
-.dxm-job[data-lit] { color: var(--white); font-weight: 500; }
-.dxm-job[data-lit]:is([data-kind='step'], [data-kind='cost']) { font: var(--t-step); font-feature-settings: "palt"; }
-.dxm-job[data-lit] > i { color: var(--gold); }
-/* 押せる範囲を、名前より少し広げる */
-.dxm-job::before { content: ""; position: absolute; inset: calc(var(--u) * -8) calc(var(--u) * -10); }
-.dxm-label.dxm-job[data-hot] { z-index: 3; color: #fff; }
-/* 名前の下の困りごと。流れの 5 つと芯の 1 つだけに、いつも出す。左右の名前は、この行も含めて球の中心にそろう */
-.dxm-pain { display: block; margin-top: calc(var(--u) * 3); color: #c9d6ea; font: 400 var(--t13)/1.4 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; }
-[data-at='below'] > .dxm-pain { width: max-content; }
-:is([data-at='left'], [data-at='right']) > .dxm-pain { width: max-content; max-width: 9.6em; white-space: normal; word-break: keep-all; text-wrap: balance; }
-[data-at='left'] > .dxm-pain { margin-left: auto; }
-.dxm-job[data-at='right']:has(> .dxm-pain) { margin-top: calc(var(--u) * 15); }
-[data-hot] > .dxm-pain { color: #fff; }
 /* 探した言葉に当てはまらない業種 */
 .dxm-label[data-off] { color: rgba(180, 196, 220, .42); }
 .dxm-label[data-off] > i { color: rgba(245, 180, 51, .38); }
-/* 触れたときの札 */
-.dxm-tip { position: absolute; z-index: 2; padding: calc(var(--u) * 8) calc(var(--u) * 14); border-radius: 4px; background: #eef3fa; box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 20) rgba(2, 6, 14, .5); color: var(--pill-ink); font: var(--t-td); font-feature-settings: "palt"; letter-spacing: .03em; text-align: left; text-shadow: none; opacity: 0; pointer-events: none; transition: opacity .12s; }
-.dxm-tip small, .dxm-tip b { display: block; font-size: inherit; font-weight: 400; }
-.dxm-tip small { color: #3a4d6b; }
-.dxm-tip b { font-weight: 500; }
-[data-lit] > .dxm-tip b { color: #1d47bd; }
-[data-hot] > .dxm-tip { opacity: 1; }
-[data-at='below'] > .dxm-tip { left: calc(100% + var(--u) * 14); bottom: calc(var(--u) * -4); }
-[data-at='above'] > .dxm-tip { left: 50%; bottom: calc(100% + var(--u) * 8); transform: translateX(-50%); }
-/* 球の直径と、支柱の分だけ下げる */
-[data-at='under'] > .dxm-tip { left: 50%; top: calc(100% + var(--u) * 92); transform: translateX(-50%); }
-[data-at='left'] > .dxm-tip { left: 0; top: calc(100% + var(--u) * 11); }
-[data-at='right'] > .dxm-tip { left: 0; top: calc(100% + var(--u) * 11); }
-
 /* 24 業種の目盛り */
 .dxm-scale { --wait: 180ms; --time: 260ms; position: absolute; inset: auto 0 0; height: max(48px, var(--u) * 54); background: linear-gradient(0deg, rgba(4, 11, 24, .96) 55%, rgba(4, 11, 24, 0)); }
 /* 目盛りは、左から 16% の所を中心に両側へ伸びる */

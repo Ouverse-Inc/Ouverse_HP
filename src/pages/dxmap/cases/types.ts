@@ -40,20 +40,20 @@ export interface IndustryCases {
   /** 専用に作った画面（built.ts）の、押す前と後の文と結果 */
   crafted?: (Act & { id: BuiltId; job: string; title: string; paper: string; stock: Stock })[];
 }
-/** 業種の全体の話（../overview/<業種 id>.json）。文の使い方の確認が済むまでコミットしないので、無いことがある */
+/** 業種の全体の話（../overview/<業種 id>.json）。job は業務の名前、screen と first は画面の id */
 export interface Overview {
   id: string;
   purpose: string;
-  /** 業態。words は、その業態での業務の言い方。first は最初に見せる画面 */
+  /** 業態。path は流れの言葉。jobs は関わる業務（光の通る順）。words は、その業態での業務の言い方。first は最初に見せる画面 */
   styles: { name: string; path: string[]; jobs: string[]; words: Record<string, string>; first: string }[];
-  /** 打合せの問いと、答えになる画面 */
-  ask: { text: string; job: string; screen: string };
+  /** 打合せの問い（折り返してよい所で分けてある。つなげると 1 文）と、答えになる画面。go は入口の文。無ければ「{画面の題}を見る」 */
+  ask: { text: string[]; job: string; screen: string; go?: string };
   /** 効いたかを何で見るか */
   measure: { name: string; how: string; job: string }[];
   /** お金の流れ。収入（in → bill）と費用（cost → pay）が、経営で見る単位（unit）に集まる */
   money: Record<'in' | 'bill' | 'unit' | 'pay' | 'cost', { text: string; job: string }>;
   links: string[];
-  ai: { text: string; job: string; screen: string };
+  ai: { text: string; job: string; screen?: string };
   also?: { when: string; to: string };
   terms?: { label: string; url: string };
 }

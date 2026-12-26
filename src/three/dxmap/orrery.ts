@@ -73,7 +73,9 @@ function buildMountains(u: Uniforms) {
 
 /** 中心の金の球。高さは、入口で home、業種の中では台の井戸へ沈んで sunk */
 export const SUN = { r: 0.78, home: 0.98, sunk: -0.6 };
-export interface Halo { x: number; z: number; r: number; k: number; /** 画面の例が無い物は、冷たい白 */ cool: boolean }
+export interface Halo { x: number; z: number; r: number; k: number; /** 画面の例が無い物は、冷たい白 */ cool?: boolean }
+/** 一度に出す足元の輪の数 */
+const HALOS = 18;
 
 export interface Orrery {
   sky: THREE.Group;
@@ -83,7 +85,7 @@ export interface Orrery {
   setRings(turns: readonly number[], inside: number): void;
   /** sunk: 金の球が沈んだ割合。stand: 台座が下がった割合。bob: 盤の高さ */
   setSun(sunk: number, stand: number, bob: number): void;
-  setHalo(h: Halo | null): void;
+  setHalos(list: readonly Halo[]): void;
   setSky(x: number, brightness: number): void;
 }
 
@@ -122,11 +124,21 @@ export function buildOrrery(scene: THREE.Scene, world: THREE.Group, metals: Meta
   world.add(stand);
 
   /* ---- 触れた球の足元の輪 ---- */
-  const haloMaterial = cut(new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), u, { text: 'near' });
+  const haloMaterial = cut(new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), u, { text: 'near' }), haloCut = haloMaterial.onBeforeCompile;
+  haloMaterial.onBeforeCompile = (s, renderer) => {
+    haloCut.call(haloMaterial, s, renderer);
+    s.vertexShader = `attribute float aFade; varying float vFade;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade;');
+    s.fragmentShader = `varying float vFade;\n${s.fragmentShader}`.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vFade;');
+  };
+  haloMaterial.customProgramCacheKey = () => 'dxmap-halo';
   const haloParts = [new THREE.RingGeometry(0.972, 1, 96), ...Array.from({ length: 48 }, (_, i) => { const l = i % 4 ? 0.07 : 0.15; return new THREE.PlaneGeometry(l, 0.016).translate(1.04 + l / 2, 0, 0).rotateZ((i / 48) * Math.PI * 2); })];
-  const halo = add(mergeGeometries(haloParts)!.rotateX(-Math.PI / 2), haloMaterial, world, 0.02, false);
+  const haloFade = new THREE.InstancedBufferAttribute(new Float32Array(HALOS), 1), halos = new THREE.InstancedMesh(mergeGeometries(haloParts)!.rotateX(-Math.PI / 2).setAttribute('aFade', haloFade), haloMaterial, HALOS);
   haloParts.forEach((g) => g.dispose());
-  halo.receiveShadow = halo.frustumCulled = halo.visible = false;
+  halos.frustumCulled = halos.visible = false;
+  halos.renderOrder = 1;
+  world.add(halos);
+  const gold = new THREE.Color(0xf5b433), pale = new THREE.Color(0xb4c4dc), put = new THREE.Object3D();
+  halos.setColorAt(0, gold);
 
   const mountains = buildMountains(u), sunInGlass = { value: new THREE.Vector4(0, SUN.home, 0, SUN.r) };
   scene.add(mountains.group);
@@ -143,15 +155,21 @@ export function buildOrrery(scene: THREE.Scene, world: THREE.Group, metals: Meta
       stand.position.y = -0.26 * down + bob;
       stand.visible = down < 0.99;
     },
-    setHalo(h) {
-      halo.visible = !!h && h.k > 0.01;
-      if (!h || !halo.visible) return;
-      const r = Math.max(0.3, h.r) * 1.24 * (0.9 + 0.1 * h.k);
-      halo.position.set(h.x, 0.02, h.z);
-      halo.scale.set(r, 1, r);
-      halo.rotation.y = -0.5 * (1 - h.k);
-      haloMaterial.color.set(h.cool ? 0xb4c4dc : 0xf5b433);
-      haloMaterial.opacity = 0.95 * h.k;
+    setHalos(list) {
+      const seen = list.filter((h) => h.k > 0.01).slice(0, HALOS);
+      halos.visible = seen.length > 0;
+      halos.count = seen.length;
+      seen.forEach((h, i) => {
+        const r = Math.max(0.3, h.r) * 1.24 * (0.9 + 0.1 * h.k);
+        put.position.set(h.x, 0.02, h.z);
+        put.scale.set(r, 1, r);
+        put.rotation.y = -0.5 * (1 - h.k);
+        put.updateMatrix();
+        halos.setMatrixAt(i, put.matrix);
+        halos.setColorAt(i, h.cool ? pale : gold);
+        haloFade.array[i] = 0.95 * h.k;
+      });
+      halos.instanceMatrix.needsUpdate = haloFade.needsUpdate = halos.instanceColor!.needsUpdate = true;
     },
     setSky(x, brightness) { mountains.group.position.x = x; mountains.dim.value = brightness; },
   };

@@ -16,8 +16,10 @@ export const SHOT_KEYS = ['x', 'y', 'z', 'scale', 'left', 'top'] as const satisf
 /** 1440×810 の 1px（unit）で決めた、業種と画面の例の構図。入口は fitSky が測って決める */
 export const SKY_EYE = { x: -0.6, y: 11.35, z: 19.153 };
 export const shots = {
-  /** 盤を少し下げて、奥の弧と題字のための場所を空ける */
-  industry: (w: number, h: number, u: number): Shot => ({ x: 0, y: 10.9, z: 19.3, scale: 405 * u, left: w / 2, top: h / 2 + 40.5 * u }),
+  /** 盤を右へ寄せて、左の欄（問い・業態）の場所を空ける */
+  industry: (w: number, h: number, u: number): Shot => ({ x: 0, y: 10.9, z: 19.3, scale: 372 * u, left: w / 2 + 118 * u, top: h / 2 + 14 * u }),
+  /** 業種の段で、左に「目的と測り方」を開いている間 */
+  beside: (w: number, h: number, u: number): Shot => ({ x: 0, y: 10.9, z: 19.3, scale: 298 * u, left: w / 2 + 218 * u, top: h / 2 + 14 * u }),
   screen: (_: number, h: number, u: number): Shot => ({ x: 0, y: 11.35, z: 19.153, scale: 348.3 * u, left: 76.3 * u, top: h / 2 + 129.6 * u }),
 };
 /** 入口の球と名前を並べる範囲（u）。左は一覧の右から、ほかは画面の端から */

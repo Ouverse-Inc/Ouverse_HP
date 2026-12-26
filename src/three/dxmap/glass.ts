@@ -1,5 +1,5 @@
 /* ガラスの球の材質。写り込みは式で出す: 上の縁だけに出る角の丸い窓の光、青い縁の光、中央の金の球、盤の輪。
-   aHot は触れている強さ（正: 金、負: 冷たい青） */
+   aHot は [触れている強さ（正: 金、負: 冷たい青）, 静かにする割合] */
 
 import * as THREE from 'three';
 import { ORBITS, STRETCH } from './placement';
@@ -10,13 +10,13 @@ const S = (1 / STRETCH).toFixed(4);
 export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMaterial({
   uniforms: { uSun: sun }, transparent: true, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-  vertexShader: `attribute float aHot; varying vec3 vP, vN, vC; varying float vR, vHot, vMir;
+  vertexShader: `attribute vec2 aHot; varying vec3 vP, vN, vC; varying float vR, vMir; varying vec2 vHot;
     void main() {
       mat4 m = modelMatrix * instanceMatrix; vec4 w = m * vec4(position, 1.);
       vP = w.xyz; vC = m[3].xyz; vR = length(m[0].xyz); vN = normalize(mat3(m) * normal); vHot = aHot; vMir = step(modelMatrix[1][1], 0.);
       gl_Position = projectionMatrix * viewMatrix * w;
     }`,
-  fragmentShader: `varying vec3 vP, vN, vC; varying float vR, vHot, vMir; uniform vec4 uSun;
+  fragmentShader: `varying vec3 vP, vN, vC; varying float vR, vMir; varying vec2 vHot; uniform vec4 uSun;
     /** 角の丸い窓。c: 中心、X・Y: 向き、hs: 半分の大きさ、rd: 角の丸み */
     float win(vec3 p, vec3 d, vec3 c, vec3 X, vec3 Y, vec2 hs, float rd) {
       vec3 n = cross(X, Y); float t = dot(c - p, n) / dot(d, n); vec3 q = p + d * t - c; vec2 u = vec2(dot(q, X), dot(q, Y)), a = abs(u) - hs + rd;
@@ -41,11 +41,11 @@ export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMa
       float key = smoothstep(.66, .84, ro) * smoothstep(-.05, .35, n.y) * smoothstep(.62, .78, vR);
       vec3 c = room(vP, reflect(v, n), key) * (.045 + .8 * pow(e, 3.4)), p2 = vP + v * (2. * vR * ct), m = normalize(vC - p2);
       c += room(p2, reflect(v, m), 0.) * (.01 + .08 * pow(e, 3.));
-      float rim = pow(e, 3.), hot = abs(vHot);
-      c += vec3(.24, .4, .78) * rim * (.40 + .34 * hot) + (vHot < 0. ? vec3(.42, .62, 1.) : vec3(1., .74, .32)) * (pow(e, 2.2) * .55) * hot;
+      float rim = pow(e, 3.), hot = abs(vHot.x);
+      c += vec3(.24, .4, .78) * rim * (.40 + .34 * hot) + (vHot.x < 0. ? vec3(.42, .62, 1.) : vec3(1., .74, .32)) * (pow(e, 2.2) * .55) * hot;
       // 上の弧の細い光
       c += vec3(.75, .86, 1.) * smoothstep(.930, .952, ro) * smoothstep(.985, .962, ro) * smoothstep(.55, .95, n.y) * .55;
-      c = min(c, vec3(2.2));
+      c = min(c, vec3(2.2)) * (1. - .52 * vHot.y);
       gl_FragColor = vec4(c, clamp(rim * .55, 0., 1.)) * mix(1., .34 * exp(min(0., vP.y) * 1.5), vMir);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

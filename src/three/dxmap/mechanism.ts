@@ -53,8 +53,8 @@ export interface Mechanism {
   setCart(job: number, k: number, dark: boolean): void;
   /** cost・core: 台から腕が伸びた割合。fan: 請求・入金と支払の腕が開いた割合 */
   setArms(cost: number, core: number, fan: number): void;
-  /** 流れのレールと奥の帯。from: 出る波、away: 引き込む波（中心と先端の半径） */
-  setRails(from: { x: number; z: number; R: number }, away: { x: number; z: number; R: number }): void;
+  /** 流れのレールと奥の帯。from: 出る波、away: 引き込む波（中心と先端の半径）、folded: 奥の帯だけをたたんだ割合 */
+  setRails(from: { x: number; z: number; R: number }, away: { x: number; z: number; R: number }, folded: number): void;
 }
 
 export function buildMechanism(world: THREE.Group, metals: Metals, u: Uniforms, heart: number, jobs: readonly { kind: 'step' | 'cost' | 'core' | 'common'; place: JobPlace; index: number }[]): Mechanism {
@@ -105,10 +105,8 @@ export function buildMechanism(world: THREE.Group, metals: Metals, u: Uniforms, 
 
   /* ---- レールと帯、レールの両端の留め ---- */
   const railBody = cut(metals.brass, u, { rail: true, glow: GLOW.rail }), railGroove = cut(metals.ink, u, { rail: true }), railBand = cut(metals.steel, u, { rail: true, glow: GLOW.band });
-  const rails = [
-    add(band(ORBITS[1], RAIL[0], RAIL[1], 0.2, 0.035, 0.012), railBody), add(band(ORBITS[1], RAIL[0] + 1, RAIL[1] - 1, 0.06, 0.006, 0.056), railGroove),
-    ...BANDS.map(([a, b]) => add(band(ORBITS[3], a, b, 0.1, 0.02, 0.01), railBand)),
-  ];
+  const bands = BANDS.map(([a, b]) => add(band(ORBITS[3], a, b, 0.1, 0.02, 0.01), railBand));
+  const rails = [add(band(ORBITS[1], RAIL[0], RAIL[1], 0.2, 0.035, 0.012), railBody), add(band(ORBITS[1], RAIL[0] + 1, RAIL[1] - 1, 0.06, 0.006, 0.056), railGroove), ...bands];
   const stops = RAIL.map((a) => { const m = add(turned(0.09, 0.1, 0.11), brass), p = onArc(ORBITS[1], a); m.position.set(p.x, 0.01, p.z); return m; });
 
   /* ---- 腕。台の中から伸び、会計の軸で、請求・入金と支払へ開く ---- */
@@ -155,8 +153,9 @@ export function buildMechanism(world: THREE.Group, metals: Metals, u: Uniforms, 
       h.mesh.visible = b > 0.002;
       for (const f of fans) { slide(f.mesh, core, h.dir, back, 0.055); f.mesh.rotation.y = f.folded + f.open * fan; f.mesh.visible = b > 0.002; }
     },
-    setRails(from, away) {
+    setRails(from, away, folded) {
       for (const r of rails) { r.visible = from.R > 0.2 && away.R < 14; r.castShadow = from.R > 9 && away.R < 0; }
+      for (const b of bands) { b.position.y = -0.14 * folded; b.visible &&= folded < 0.99; }
       for (const s of stops) {
         const k = smooth(0, 0.9, from.R - Math.hypot(s.position.x - from.x, s.position.z - from.z)) * (1 - smooth(0, 1.2, away.R - Math.hypot(s.position.x - away.x, s.position.z - away.z)));
         s.position.y = mix(-0.13, 0.01, k);
