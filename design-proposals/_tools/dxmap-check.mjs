@@ -122,7 +122,7 @@ function inspectJobs() {
     const o = el.getBoundingClientRect(), r = range.getBoundingClientRect(), x = l[0] - o.left, y = l[1] + down - o.top;
     return [r.left + x, r.top + y, r.right + x, r.bottom + y];
   }), boxes = place((el) => el.querySelector(':scope > span')), digits = place((el) => el.querySelector(':scope > i')), name = (i) => names[i] ?? '中央の惑星';
-  const fixed = [['題', '.dxm-name'], ['説明', '.dxm-head p[data-in="industry"]'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
+  const fixed = [['題', '.dxm-name'], ['問い', '.dxm-ask'], ['業態', '.dxm-types'], ['左下のボタン', '.dxm-ways'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
   detail.balls.forEach((a, i) => {
     if (a.x - a.r < 4 || a.x + a.r > innerWidth - 4) problems.push(`球「${name(i)}」が画面の外`);
     for (const [what, b] of fixed) if (gap(b, a) < 4 * unit) problems.push(`球「${name(i)}」× ${what}`);

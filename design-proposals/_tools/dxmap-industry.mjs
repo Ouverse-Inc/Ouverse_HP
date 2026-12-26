@@ -142,6 +142,8 @@ async function keys() {
     ok('Tab の順: 戻る → 問い → 業態 → お金 → 測り方 → 17 の業務 → ほかの業種', ['全業種', '運行や', 'すべての業務', 'お金の流れ', '目的と測り方', '1受注', 'セキュリティ', '01'].every((t, i, all) => { const at = order.findIndex((o) => o.startsWith(t)); return at >= 0 && (!i || at > order.findIndex((o) => o.startsWith(all[i - 1]))); }), order.join(' > '));
     ok('どの焦点にも枠が出る', !order.some((o) => o.includes('枠なし')), order.filter((o) => o.includes('枠なし')).join());
     await page.locator(`${styles}[aria-checked=true]`).focus(); await key('ArrowDown'); await key('ArrowDown', ms(2800)); s = await look();
+    const pains = await page.evaluate(() => [...document.querySelectorAll('.dxm-pain')].map((e) => [e.parentElement.querySelector('.dxm-word').hasAttribute('data-mine'), getComputedStyle(e).visibility]));
+    ok('名前が替わった業務だけ、困りごとが引っ込む', pains.some(([mine]) => mine) && pains.some(([mine]) => !mine) && pains.every(([mine, v]) => v === (mine ? 'hidden' : 'visible')), JSON.stringify(pains));
     ok('矢印で業態を選ぶと、名前が替わり、住所に残る', s.no === 2 && s.names[1] === '乗務割当' && s.hash === '#logistics/2', JSON.stringify(s));
     await page.locator('.dxm-ask').focus(); await key('Enter', ms(2800)); s = await look();
     ok('問いから、答えの画面が開く', s.at === 'screen' && s.title === '荷役と請求の照合', JSON.stringify(s));

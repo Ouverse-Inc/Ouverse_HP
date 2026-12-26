@@ -101,6 +101,9 @@
 /* 札の下に来る名前は、触れている間だけ消す */
 .dxm-job > :is(i, .dxm-word, .dxm-pain) { transition: opacity .12s, color .25s; }
 .dxm-job[data-under] > :is(i, .dxm-word, .dxm-pain) { opacity: 0; }
+/* 業態に合わせて名前が替わった業務では、困りごとを引っ込める。元の業態の言葉なので、替わった名前とは食い違う */
+.dxm-job > .dxm-pain { transition: opacity .3s .4s, color .25s, visibility 0s .4s; }
+.dxm-word[data-mine] ~ .dxm-pain { visibility: hidden; opacity: 0; transition: opacity .16s, visibility 0s .16s; }
 [data-tip^='side'] > .dxm-tip { left: calc(100% + var(--u) * 14); bottom: calc(var(--u) * 7); }
 [data-tip='side-up'] > .dxm-tip { bottom: calc(var(--u) * 15); }
 [data-tip='over'] > .dxm-tip { left: 50%; bottom: calc(100% + var(--u) * 172); transform: translateX(-50%); }
