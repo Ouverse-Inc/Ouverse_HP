@@ -11,23 +11,31 @@ export interface Spot {
   side: number;
   gap: number;
 }
+/** 右に置くとき、球の中心より上に出す割合（番号の行の分だけ上げると、名前が球の中心にそろって見える） */
+export const ABOVE = 0.62;
 
 export function createLabels(stage: HTMLElement, wallLeft: () => number, calm: boolean) {
   const states = new Map<HTMLElement, State>();
   let taken: Box[] = [];
-  const boxOf = (el: HTMLElement, s: Spot): Box => {
+  const measure = (el: HTMLElement): State => {
     let l = states.get(el);
     if (!l) states.set(el, l = { w: 0, h: 0, mode: '', opacity: 0 });
     const mode = stage.dataset.view ?? '';
     if (!l.w || l.mode !== mode) { l.w = el.offsetWidth; l.h = el.offsetHeight; l.mode = mode; }
-    const k = s.side, left = (s.x - l.w / 2) * (1 - k) + (s.x + s.radius + s.gap) * k, top = (s.y + s.gap) * (1 - k) + (s.y - l.h / 2) * k;
+    return l;
+  };
+  const boxOf = (el: HTMLElement, s: Spot): Box => {
+    const l = measure(el), k = s.side, left = (s.x - l.w / 2) * (1 - k) + (s.x + s.radius + s.gap) * k, top = (s.y + s.gap) * (1 - k) + (s.y - l.h * ABOVE) * k;
     return [left, top, left + l.w, top + l.h];
   };
   return {
     begin() { taken = []; },
     /** 文字の大きさや中身が変わったとき */
     forget() { states.forEach((l) => { l.w = 0; }); },
+    measure,
     boxOf,
+    /** いま出ている名前の四角 */
+    shown: (): readonly Box[] => taken,
     /** keep: ほかの名前と重なっても出す */
     place(el: HTMLElement, spot: Spot, opacity: number, keep: boolean) {
       const box = boxOf(el, spot), l = states.get(el)!;
@@ -44,6 +52,7 @@ export function createLabels(stage: HTMLElement, wallLeft: () => number, calm: b
     },
   };
 }
+export type Labels = ReturnType<typeof createLabels>;
 
 /** 画面での位置（px） */
 export function toScreen(at: THREE.Vector3, camera: THREE.Camera, stage: HTMLElement, out: THREE.Vector3): { x: number; y: number } {

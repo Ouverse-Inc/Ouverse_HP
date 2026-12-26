@@ -1,4 +1,5 @@
-// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes]
+// /dx-map の検査。使い方: node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 …]
+// sky:<大きさ> は、入口の置き方だけを速く測る
 // 測るもの: 文字の重なり・切れ・最小の大きさ・押せる高さ・fps・横はみ出し・エラー・開閉の途中に何も無い画面が無いか。
 // 問題があれば終了コード 1。画面の写しを出力フォルダに残す。
 import { createRequire } from 'node:module';
@@ -59,9 +60,9 @@ function inspect(minFont) {
   return { smallest, problems };
 }
 
-/** 入口の球と名前の重なり。惑星がひとりでに行き来する両端と真ん中で測る（位置はエンジンが計算して返す） */
+/** 入口の球と名前の重なり。名前とほかの球の間は、真ん中で 6px・両端で 3px（1440×810 のとき）より空ける。惑星がひとりでに行き来する両端と真ん中で測る（位置はエンジンが計算して返す） */
 function inspectSky() {
-  const stage = document.querySelector('.dxm-stage'), problems = [], box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  const stage = document.querySelector('.dxm-stage'), problems = [], unit = Math.min(innerWidth / 1440, innerHeight / 810), box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
   const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r;
   const fixed = [['題', '.dxm-head h1'], ['説明', '.dxm-head p'], ['一覧', '.dxm-rail'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
   for (const sway of [-1, 0, 1]) {
@@ -75,9 +76,17 @@ function inspectSky() {
       if (!a.label) return;
       const l = a.label.box;
       if (l[0] < 0 || l[1] < 0 || l[2] > innerWidth || l[3] > innerHeight) say(`名前 ${name(i)} が画面の外`);
-      detail.balls.forEach((b, j) => { if (gap(l, b) < (j === i ? 0 : 6)) say(`名前 ${name(i)} × 球 ${name(j)}`); });
+      detail.balls.forEach((b, j) => { if (gap(l, b) < (j === i ? 0 : (sway ? 3 : 6) * unit)) say(`名前 ${name(i)} × 球 ${name(j)}`); });
       for (const [what, b] of [...fixed, ...detail.balls.flatMap((b, j) => (j > i && b.label ? [[`名前 ${name(j)}`, b.label.box]] : []))]) if (l[0] < b[2] && l[2] > b[0] && l[1] < b[3] && l[3] > b[1]) say(`名前 ${name(i)} × ${what}`);
     });
+  }
+  // 小さい球に触れたときに出る名前
+  for (const el of document.querySelectorAll('.dxm-label[data-small]')) {
+    const was = el.hasAttribute('data-hot');
+    el.setAttribute('data-hot', '');
+    const l = box(el.querySelector('span'));
+    if (l[0] < 0 || l[1] < 0 || l[2] > innerWidth || l[3] > innerHeight) problems.push(`触れたときの名前「${el.textContent}」が画面の外`);
+    if (!was) el.removeAttribute('data-hot');
   }
   return problems;
 }
@@ -155,6 +164,20 @@ async function desktop(size) {
   return `${size}\n${log.join('\n')}`;
 }
 
+async function skyOnly(size) {
+  const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height } });
+  await page.goto(url);
+  await page.waitForSelector('[data-ready]', { timeout: 30000 });
+  await page.waitForTimeout(900);
+  const { smallest, problems } = await page.evaluate(inspect, height >= 1080 ? 16 : 12);
+  problems.push(...await page.evaluate(inspectSky));
+  const biggest = await page.evaluate(() => { const detail = {}; document.querySelector('.dxm-stage').dispatchEvent(new CustomEvent('dxmap:measure', { detail })); return detail.balls.map((b) => b.r).sort((a, b) => b - a); });
+  await page.screenshot({ path: join(out, `${size}-sky.png`) });
+  await page.close();
+  if (problems.length) failed = true;
+  return `入口 ${size}: ${problems.length ? `✗ ${[...new Set(problems)].join(' / ')}` : 'OK'}（最小の文字 ${smallest.toFixed(1)}px・球の半径 ${biggest[0].toFixed(0)}〜${biggest.at(-1).toFixed(0)}px）`;
+}
+
 async function mobile() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), log = [], asked = [];
@@ -222,7 +245,8 @@ async function modes() {
 // fps を正しく測るため、画面サイズごとに順に流す（同時に描くと GPU を取り合う）。スマホは 3D が無いので並行でよい
 const results = [];
 const phone = sizes.includes('mobile') ? mobile().catch((e) => { failed = true; return `390px\n  ✗ ${e.message.slice(0, 400)}`; }) : null;
-for (const s of sizes.filter((x) => x.includes('x'))) results.push(await desktop(s).catch((e) => { failed = true; return `${s}\n  ✗ ${e.message.slice(0, 400)}`; }));
+for (const s of sizes.filter((x) => /^\d+x/.test(x))) results.push(await desktop(s).catch((e) => { failed = true; return `${s}\n  ✗ ${e.message.slice(0, 400)}`; }));
+results.push(...await Promise.all(sizes.filter((x) => x.startsWith('sky:')).map((x) => skyOnly(x.slice(4)).catch((e) => { failed = true; return `入口 ${x}\n  ✗ ${e.message.slice(0, 400)}`; }))));
 if (phone) results.push(await phone);
 if (sizes.includes('modes')) results.push(await modes().catch((e) => { failed = true; return `いろいろな端末\n  ✗ ${e.message.slice(0, 400)}`; }));
 console.log(results.join('\n'));

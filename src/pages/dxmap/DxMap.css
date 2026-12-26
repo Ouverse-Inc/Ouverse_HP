@@ -1,3 +1,4 @@
+@import "../../assets/dxmap/sky.css";
 /* 共通のヘッダー・フッターの外のページなので、base.css の .site のリセットは効かない。要る分だけここに置く */
 html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 .dxm { background: var(--dx-space); color: var(--dx-text); font-family: var(--dx-font); font-size: var(--dx-fs-body); line-height: 1.6; line-break: strict; word-break: auto-phrase; -webkit-font-smoothing: antialiased; }
@@ -20,47 +21,72 @@ html:has(.dxm), html:has(.dxm) body { background: var(--dx-space, #061021); }
 .dxm-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .8s; }
 .dxm-stage[data-ready] > canvas { opacity: 1; }
 .prefers-still .dxm-stage > canvas { transition: none; }
-/* 3D が描けるまでの絵。動き出す前の入口を、カメラ（choreography.ts の CAMERA）と同じ中心と大きさで敷く。作り直しは design-proposals/_tools/dxmap-poster.mjs */
-.dxm-stage { background: url(../../assets/dxmap/sky.webp) 60.8% 51.2% / min(100vw, 177.78vh) auto no-repeat, url(../../assets/dxmap/sky.tiny.webp) 60.8% 51.2% / min(100vw, 177.78vh) auto no-repeat var(--dx-space); }
 /* HTML に書き込んだ最初の絵（shell.tsx）は、3D を出す端末だけに見せる */
 .no-webgl #dxm-shell { display: none; }
 @media (max-width: 900px) { #dxm-shell { display: none; } }
 /* 左の文字の後ろを暗くする */
-.dxm-stage::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: calc(var(--dx-px) * 370); background: linear-gradient(90deg, rgba(4, 11, 24, .94), rgba(4, 11, 24, .8) 57%, rgba(4, 11, 24, 0)); pointer-events: none; transition: opacity .4s; }
+.dxm-stage::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgba(6, 16, 33, .82), rgba(6, 16, 33, .66) calc(var(--u) * 315), rgba(6, 16, 33, 0) calc(var(--u) * 490)); pointer-events: none; transition: opacity .4s; }
 .dxm-stage:not([data-view='sky'])::before { opacity: 0; }
-.dxm-stage > :is(header, nav, div, section) { z-index: 1; }
+.dxm-stage > :is(header, nav, div, section, .dxm-ring) { z-index: 1; }
+.dxm-stage :focus-visible { outline: none; box-shadow: var(--focus); }
 
-.dxm-head { position: absolute; left: calc(var(--dx-px) * 44); top: calc(var(--dx-px) * 30); pointer-events: none; }
-.dxm-head > :is(a, button) { pointer-events: auto; }
-.dxm-logo { display: block; width: fit-content; margin: -9px 0; padding: 9px 0; }
-.dxm-logo .logo { height: calc(var(--dx-px) * 30); }
-.dxm-head h1 { margin: calc(var(--dx-px) * 19) 0 0 calc(var(--dx-px) * -2); font-size: calc(var(--dx-px) * 58); font-weight: 500; line-height: 1; letter-spacing: .01em; font-feature-settings: "palt"; white-space: nowrap; }
-.dxm-head h1 i { margin: 0 .05em; font-size: .966em; letter-spacing: -.01em; }
-.dxm-head p { margin-top: calc(var(--dx-px) * 14); color: var(--dx-text-2); letter-spacing: .03em; white-space: nowrap; }
-.dxm-head .dxm-name { margin: calc(var(--dx-px) * 16) 0 0; font-size: calc(var(--dx-px) * 34); }
-.dxm-head .dxm-name i { margin: 0 .7em 0 0; color: var(--dx-gold); font-size: .56em; vertical-align: .2em; letter-spacing: .02em; }
-.dxm-tools { --side: max(44px, var(--dx-px) * 44); position: absolute; right: calc(var(--dx-px) * 44); top: calc(var(--dx-px) * 32); display: flex; align-items: center; gap: 12px; }
-.dxm-round { display: grid; place-items: center; width: var(--side); height: var(--side); border: 1px solid var(--dx-edge); border-radius: 50%; }
-.dxm-round:hover { background: var(--dx-hover); }
-.dxm-round svg { width: 41%; height: 41%; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.dxm-cta { display: flex; align-items: center; height: var(--side); padding: 0 1.55em; border-radius: var(--r-pill); background: #fff; color: #0d2440; font-size: max(14px, var(--dx-px) * 14); font-weight: 500; letter-spacing: .04em; white-space: nowrap; }
-.dxm-cta:hover { background: #dfe9f8; }
+/* ロゴと題字。ロゴの絵は左に 12.1 の余白があるので、その分だけ左へ出して字の左端とそろえる */
+.dxm-logo { position: absolute; left: calc(var(--u) * 44); top: calc(var(--u) * 42.7); display: flex; align-items: center; min-height: 44px; transform: translateY(-50%); color: #fff; border-radius: 4px; }
+.dxm-logo .logo { height: calc(var(--u) * 30.7); }
+.dxm-logo span + span { margin-left: calc(var(--u) * 14); padding-left: calc(var(--u) * 14); border-left: 1px solid rgba(238, 243, 250, .4); color: #dbe5f3; font: var(--t-group); line-height: calc(var(--u) * 18); letter-spacing: .06em; white-space: nowrap; }
+.dxm-title { position: absolute; left: calc(var(--u) * 38.73); top: calc(var(--u) * 80); font: 600 calc(var(--u) * 62)/1 var(--jp); white-space: nowrap; pointer-events: none; }
+.dxm-title span { display: inline-block; }
+.dxm-title [data-latin] { position: relative; top: .0423em; font-family: var(--en); font-stretch: 125%; font-weight: 450; font-size: 1.111em; line-height: 0; }
+[data-view='sky'] .dxm-head p { position: absolute; margin: 0; left: calc(var(--u) * 44); top: calc(var(--u) * 156); color: var(--sub); font: var(--t-sub); letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
+/* 子はそれぞれ画面の左上から置く */
+.dxm-head { position: absolute; left: 0; top: 0; }
+.dxm-stage:not([data-view='sky']) .dxm-head { left: calc(var(--u) * 44); top: calc(var(--u) * 30); }
+.dxm-head p { margin-top: calc(var(--u) * 14); color: var(--sub); letter-spacing: .03em; white-space: nowrap; }
+.dxm-head .dxm-name { margin: calc(var(--u) * 16) 0 0; font: var(--t-stage); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-head .dxm-name i { margin: 0 .7em 0 0; color: var(--gold); font: var(--t-num); font-size: .56em; font-stretch: 112%; vertical-align: .2em; }
+
+.dxm-tools { --side: max(44px, calc(var(--u) * 44)); position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 28); display: flex; align-items: center; gap: calc(var(--u) * 10); }
+.dxm-round { display: grid; place-items: center; width: var(--side); height: var(--side); border: 1px solid var(--edge); border-radius: 50%; background: rgba(8, 20, 40, .55); color: #dfe9f8; transition: background-color .12s; }
+.dxm-round:hover { background: rgba(150, 182, 236, .22); }
+.dxm-round svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-cta { display: inline-flex; align-items: center; justify-content: center; height: var(--side); padding: 0 calc(var(--u) * 24); border-radius: 99px; background: #fff; color: var(--pill-ink); font: var(--t-btn); letter-spacing: .04em; white-space: nowrap; transition: background-color .12s, transform .12s; }
+.dxm-cta:hover { background: #dfe9fb; }
+.dxm-cta:active { transform: scale(.97); }
 [data-view='screen'] > .dxm-tools, [data-view='screen'] .dxm-head p { visibility: hidden; }
 
-.dxm-rail { position: absolute; left: calc(var(--dx-px) * 34); top: calc(var(--dx-px) * 200); bottom: calc(var(--dx-px) * 12); width: calc(var(--dx-px) * 204); display: flex; flex-direction: column; transition: opacity .3s, transform .45s var(--ease-out), visibility 0s; }
-.dxm-rail section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.dxm-rail h2 { padding: .55em calc(var(--dx-px) * 12) .1em; color: #8fa5c6; font-size: var(--dx-fs-min); font-weight: 500; line-height: 1.3; letter-spacing: .06em; }
-.dxm-rail button { flex: 1; display: flex; align-items: center; gap: calc(var(--dx-px) * 10); min-height: 0; padding: 0 calc(var(--dx-px) * 12); border-radius: 4px; color: var(--dx-text-2); font-size: max(12px, var(--dx-px) * 14); line-height: 1.1; letter-spacing: .03em; font-feature-settings: "palt"; text-align: left; white-space: nowrap; transition: background-color .12s, color .12s; }
-.dxm-rail i { width: 1.8em; color: #7f93b4; font-size: var(--dx-fs-min); letter-spacing: 0; font-variant-numeric: tabular-nums; transition: color .12s; }
-.dxm-rail button:is(:hover, .is-hot, :focus-visible) { background: var(--dx-hover); color: #fff; }
-.dxm-rail button:is(:hover, .is-hot, :focus-visible) i { color: var(--dx-gold); }
+/* 業種の一覧: 2 列 × 2 段。キーボードの順（上から下、左の列から右の列）と見た目の順をそろえる */
+.dxm-rail { position: absolute; left: calc(var(--u) * 44); top: calc(var(--u) * 222); display: grid; grid: auto auto / auto-flow auto; gap: calc(var(--u) * 22) calc(var(--u) * 26); transition: opacity .3s, transform .45s var(--ease-out), visibility 0s; }
+.dxm-rail section { padding-top: calc(var(--u) * 9); border-top: 1px solid var(--hair); }
+.dxm-rail h2 { margin-bottom: calc(var(--u) * 3); color: var(--sub); font: var(--t-group); letter-spacing: .05em; white-space: nowrap; }
+.dxm-rail button { position: relative; display: flex; align-items: center; width: 100%; height: calc(var(--u) * 35); border-radius: 4px; color: var(--white); font: var(--t-row); font-weight: 500; letter-spacing: .03em; font-feature-settings: "palt"; text-align: left; white-space: nowrap; }
+.dxm-rail i { width: calc(var(--u) * 28); color: var(--gold); font: var(--t-num); font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.dxm-rail button::before { content: ""; position: absolute; inset: 0 calc(var(--u) * -8) 0 calc(var(--u) * -10); z-index: -1; border-radius: 4px; background: var(--hot); box-shadow: inset 2px 0 0 var(--gold); opacity: 0; transition: opacity .12s; }
+.dxm-rail button[data-hot] { color: #fff; }
+.dxm-rail button[data-hot]::before { opacity: 1; }
+.dxm-rail button[data-down]::before { background: var(--down); }
+.dxm-rail button:focus-visible { box-shadow: none; }
+.dxm-rail button:focus-visible::after { content: ""; position: absolute; inset: 0 calc(var(--u) * -8) 0 calc(var(--u) * -10); border-radius: 4px; box-shadow: var(--focus); }
 .dxm-stage:not([data-view='sky']) .dxm-rail { visibility: hidden; opacity: 0; transform: translateX(-24px); transition: opacity .3s, transform .45s var(--ease-out), visibility 0s .3s; }
 
+/* キーボードで選んでいる業種の球の枠。位置と大きさはエンジンが書く */
+.dxm-ring { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: var(--focus); pointer-events: none; }
+
 .dxm-labels { position: absolute; inset: 0; pointer-events: none; }
-.dxm-label { position: absolute; left: 0; top: 0; visibility: hidden; color: var(--dx-text); font-size: var(--dx-fs-label); font-weight: 500; line-height: 1.3; letter-spacing: .03em; font-feature-settings: "palt"; text-align: center; text-shadow: 0 1px 4px rgba(4, 11, 24, .9); white-space: nowrap; will-change: transform; }
-.dxm-label[data-hero] { font-size: var(--dx-fs-label-main); }
+.dxm-label { position: absolute; left: 0; top: 0; visibility: hidden; color: var(--white); font: var(--t-name); letter-spacing: .03em; font-feature-settings: "palt"; text-align: center; text-shadow: 0 1px 3px rgba(4, 11, 24, .95); white-space: nowrap; will-change: transform; }
+.dxm-label[data-hero] { font: var(--t-main); font-feature-settings: "palt"; }
 .dxm-label[data-side] { text-align: left; }
-.dxm-label > i { display: block; color: var(--dx-gold); font-size: var(--dx-fs-min); line-height: 1.3; letter-spacing: .04em; }
+.dxm-label > i { display: block; color: var(--gold); font: var(--t-num); line-height: 1.25; font-stretch: 118%; letter-spacing: .04em; }
+.dxm-label[data-hero] > i { font-size: calc(4px + 11 * var(--u)); }
+.dxm-label[data-hot]:not([data-small])::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -4); height: 2px; background: var(--gold); }
+/* 小さい球は番号だけ。触れると、番号の所に名前の札が出る */
+.dxm-label[data-small] > i { font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
+.dxm-label[data-small] > span { display: none; }
+.dxm-label[data-small][data-hot] { z-index: 3; }
+.dxm-label[data-small][data-hot]::before { content: ""; position: absolute; inset: calc(var(--u) * -8) 0 calc(var(--u) * -8) calc(var(--u) * -9); z-index: -1; border-radius: 4px 0 0 4px; background: rgba(6, 16, 33, .92); }
+.dxm-label[data-small][data-hot] > span { position: absolute; left: 100%; top: calc(var(--u) * -8); bottom: calc(var(--u) * -8); display: flex; align-items: center; padding: 0 calc(var(--u) * 11) 0 calc(var(--u) * 8); border-radius: 0 4px 4px 0; background: rgba(6, 16, 33, .92); font: var(--t-row); font-weight: 500; font-feature-settings: "palt"; }
+/* 右の端の球は、名前を番号の左に出す */
+.dxm-label[data-flip][data-hot]::before { inset-inline: 0 calc(var(--u) * -9); border-radius: 0 4px 4px 0; }
+.dxm-label[data-flip][data-hot] > span { left: auto; right: 100%; padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 11); border-radius: 4px 0 0 4px; }
 .dxm-job { color: var(--dx-text-2); font-size: max(12px, var(--dx-px) * 14); font-weight: 400; }
 .dxm-job[data-lit] { color: var(--dx-text); font-weight: 500; }
 .dxm-job[data-lit][data-kind='step'], .dxm-job[data-kind='cost'] { font-size: var(--dx-fs-label); }
