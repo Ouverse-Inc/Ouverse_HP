@@ -443,17 +443,21 @@
       },
       {
        "label": "値引き前",
-       "value": "128円"
+       "value": "128円",
+       "as": "was"
       },
       {
        "label": "値引き",
-       "value": "半額（当日の決まり）"
+       "value": "半額（当日の決まり）",
+       "as": "off"
       },
       {
        "label": "売値",
-       "value": "64円"
+       "value": "64円",
+       "as": "now"
       }
-     ]
+     ],
+     "form": "seal"
     }
    },
    "next": {
@@ -856,7 +860,14 @@
       "発送済み"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ng",
+     "ng",
+     "ng",
+     "ok",
+     "ok"
+    ]
    },
    "result": "paper",
    "after": {
@@ -906,7 +917,14 @@
        "発送済み"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "ok",
+      "ok",
+      "ok",
+      "ok"
+     ]
     },
     "doc": {
      "title": "送り状（3枚のうち1枚）",
@@ -917,7 +935,8 @@
       },
       {
        "label": "お届け先",
-       "value": "鈴木様"
+       "value": "鈴木様",
+       "as": "main"
       },
       {
        "label": "品名",
@@ -935,7 +954,8 @@
        "label": "代金",
        "value": "お支払い済み"
       }
-     ]
+     ],
+     "form": "slip"
     }
    },
    "next": {

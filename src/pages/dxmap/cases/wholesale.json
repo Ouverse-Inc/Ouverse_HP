@@ -121,7 +121,8 @@
        "value": "冷凍 1kg×10 1ケース"
       }
      ],
-     "review": "トマト缶"
+     "review": "トマト缶",
+     "checked": "wait"
     },
     "notice": {
      "to": "レストランB",
@@ -270,7 +271,8 @@
      "lines": [
       {
        "label": "注文先",
-       "value": "食品商社F"
+       "value": "食品商社F",
+       "as": "to"
       },
       {
        "label": "トマト缶",
@@ -288,7 +290,8 @@
        "label": "担当",
        "value": "仕入 田中"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {
@@ -505,7 +508,8 @@
       "state": "plan",
       "note": "預かった鍵で入る"
      }
-    ]
+    ],
+    "ground": "town"
    },
    "result": "screen",
    "after": {
@@ -555,7 +559,8 @@
        "state": "plan",
        "note": "預かった鍵で入る"
       }
-     ]
+     ],
+     "ground": "town"
     }
    },
    "next": {

@@ -454,7 +454,8 @@
        "value": "5点（6点満点）"
       }
      ],
-     "review": "問3 合同条件"
+     "review": "問3 合同条件",
+     "checked": "ok"
     }
    },
    "next": {
@@ -655,7 +656,8 @@
        "label": "面談で話す",
        "value": "冬の講習で足す科目"
       }
-     ]
+     ],
+     "form": "report"
     }
    },
    "next": {
@@ -756,7 +758,14 @@
       "順調"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ng",
+     "wait",
+     "plan",
+     "ok",
+     "ok"
+    ]
    },
    "result": "screen",
    "after": {
@@ -806,7 +815,14 @@
        "順調"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "wait",
+      "plan",
+      "ok",
+      "ok"
+     ]
     }
    },
    "next": {

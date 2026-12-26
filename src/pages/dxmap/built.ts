@@ -1,11 +1,11 @@
 /* 建設・工事業のために専用に作った 6 つの画面。
    費用と期間は、所有者が決めた目安（Issue #15）。社名・地名・お客様の声・効果の数字は書かない。 */
 
-import type { JobText } from './cases/types';
 import type { ScreenInfo } from './content';
 
 export type BuiltId = 'bids' | 'schedule' | 'daily' | 'cost' | 'payables' | 'billing';
-interface BuiltScreen extends ScreenInfo { /** 開く業務の名前 */ job: string }
+/** 押す前と後の文と結果（act）は、cases/construction.json の crafted から足す */
+interface BuiltScreen extends Omit<ScreenInfo, 'act'> { id: BuiltId; /** 開く業務の名前 */ job: string }
 
 const MONTHLY = '2.5〜3.5万円';
 
@@ -53,15 +53,3 @@ export const BUILT: readonly BuiltScreen[] = [
     offer: { built: true, price: '250〜350万円', monthly: MONTHLY, period: '2.5〜3.5か月', demo: 'https://rental-demo.ouverse.workers.dev' },
   },
 ];
-
-/** 建設の業務の名前。cases/construction.json が無い間に使う */
-export const BUILT_FLOW: { flow: readonly JobText[]; core: JobText } = {
-  flow: [
-    { name: '営業・受注', sub: '顧客・案件、入札・契約' },
-    { name: '積算・見積', sub: '数量拾い、見積作成' },
-    { name: '着工準備', sub: '実行予算、資材・外注手配' },
-    { name: '施工管理', sub: '工程・安全・品質、日報・写真' },
-    { name: '引渡し・保守', sub: '完成検査、引渡し・修繕' },
-  ],
-  core: { name: '工事原価管理', sub: '' },
-};

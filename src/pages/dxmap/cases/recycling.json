@@ -120,7 +120,8 @@
       "state": "plan",
       "note": "14:00 荷下ろし"
      }
-    ]
+    ],
+    "ground": "town"
    },
    "result": "notify",
    "after": {
@@ -177,7 +178,8 @@
        "state": "plan",
        "note": "14:00 荷下ろし"
       }
-     ]
+     ],
+     "ground": "town"
     },
     "notice": {
      "to": "運転手 山本",
@@ -443,7 +445,8 @@
       {
        "item": "品目",
        "left": "木くず",
-       "right": "木くず・廃プラ確認中"
+       "right": "木くず・廃プラ確認中",
+       "state": "wait"
       },
       {
        "item": "荷姿",
@@ -886,7 +889,14 @@
       "3/31まで"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ng",
+     "plan",
+     "plan",
+     "plan",
+     "plan"
+    ]
    },
    "result": "paper",
    "after": {
@@ -936,14 +946,22 @@
        "3/31まで"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "plan",
+      "plan",
+      "plan",
+      "plan"
+     ]
     },
     "doc": {
      "title": "処理委託契約書の案",
      "lines": [
       {
        "label": "排出元",
-       "value": "B工場"
+       "value": "B工場",
+       "as": "to"
       },
       {
        "label": "品目と量",
@@ -965,7 +983,8 @@
        "label": "化学物質",
        "value": "含むかをB工場が記入"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {

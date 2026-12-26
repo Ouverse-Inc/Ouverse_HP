@@ -6,7 +6,7 @@ import { SHELL_ID, WIDE } from './page';
 import { SkyMap } from './SkyMap';
 import './theme.css';
 import './DxMap.css';
-
+import './panel.css';
 
 /** 中小企業 DX マップ。広い画面では 3D の惑星儀、スマホと WebGL の使えない端末では一覧の版を出す */
 export default function DxMapPage() {

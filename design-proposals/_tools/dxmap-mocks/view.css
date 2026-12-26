@@ -1,4 +1,0 @@
-/* 左上の「← 全業種」と業種の名前は、本番では SkyMap が出す。ここでは同じ場所に仮のものを置く */
-.view-crumb { position: absolute; z-index: 3; left: calc(var(--u) * 28); top: calc(var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 16); font: var(--t-step); white-space: nowrap; }
-.view-crumb b { display: block; color: var(--gold); font: var(--t-num); }
-.view-list { font: 16px/2 sans-serif; }

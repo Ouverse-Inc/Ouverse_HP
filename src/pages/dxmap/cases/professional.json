@@ -207,7 +207,8 @@
        "value": "会議費 取引先2名と会食"
       }
      ],
-     "review": "科目"
+     "review": "科目",
+     "checked": "ok"
     }
    },
    "next": {
@@ -332,12 +333,14 @@
       {
        "item": "G1 梁のせい",
        "left": "400mm",
-       "right": "450mm 確認中"
+       "right": "450mm 確認中",
+       "state": "wait"
       },
       {
        "item": "階段の開口の長さ",
        "left": "5,000mm",
-       "right": "4,800mm 確認中"
+       "right": "4,800mm 確認中",
+       "state": "wait"
       },
       {
        "item": "1階の床の高さ",
@@ -769,7 +772,14 @@
       "受け取った"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "wait",
+     "ng",
+     "plan",
+     "wait",
+     "ok"
+    ]
    },
    "result": "notify",
    "after": {
@@ -819,7 +829,14 @@
        "受け取った"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "wait",
+      "wait",
+      "plan",
+      "wait",
+      "ok"
+     ]
     },
     "notice": {
      "to": "B食堂",

@@ -1,7 +1,8 @@
 /* 業種ごとの中身（./<業種 id>.json）の型。design-proposals/_tools/dxmap-cases.mjs が、調べた事例のデータから作る。
    取り組んだ会社の名前と効果の数字は、この段で落とす（公開のリポジトリにも画面にも出さない） */
 
-import type { Mock } from '../mocks/types';
+import type { BuiltId } from '../built';
+import type { Act, Mock } from '../result/types';
 
 /** 参考にした公開事例。title は、取り組んだ会社の名前と効果の数字を除いた資料の名前 */
 export interface Source { title: string; publisher: string; url: string }
@@ -15,18 +16,12 @@ export type CaseScreen = Mock & {
   trouble: string[];
   change: string[];
   users: string;
-  /** 押すボタンの文字 */
-  touch: string;
   /** 業種共通の画面だけが持つ。業種の画面は、業務の pain を使う */
   pain?: string;
   /** 困りごとの札。8 種類から 1〜3 枚 */
   pains?: string[];
   /** いま何に書いているか */
   paper?: string;
-  /** 押した結果。画面の中が変わる / 相手に届く / 書類ができる */
-  result?: 'screen' | 'notify' | 'paper';
-  /** この画面の次に届く業務と、届くもの */
-  next?: { job: string; what: string };
   /** 守る決まりと、その出典 */
   rule?: { text: string; source: string; url: string };
   sources: Source[];
@@ -34,7 +29,14 @@ export type CaseScreen = Mock & {
 
 export interface JobText { name: string; sub: string; /** いま一番多い困りごと。14 字まで */ pain?: string }
 
-export interface IndustryCases { id: string; /** 正式な業種名。無ければ data.ts の短い名前を使う */ name?: string; flow: JobText[]; core: JobText; screens: CaseScreen[] }
+export interface IndustryCases {
+  id: string;
+  /** 正式な業種名。無ければ data.ts の短い名前を使う */
+  name?: string;
+  flow: JobText[]; core: JobText; screens: CaseScreen[];
+  /** 専用に作った画面（built.ts）の、押す前と後の文と結果 */
+  crafted?: (Act & { id: BuiltId; job: string; title: string })[];
+}
 /** 業種の全体の話（../overview/<業種 id>.json）。文の使い方の確認が済むまでコミットしないので、無いことがある */
 export interface Overview {
   id: string;

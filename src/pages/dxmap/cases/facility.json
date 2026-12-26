@@ -202,7 +202,8 @@
          "from": 3,
          "span": 2,
          "label": "石井",
-         "state": "plan"
+         "state": "plan",
+         "was": "欠員 1名"
         }
        ]
       },
@@ -348,7 +349,8 @@
       "state": "warn",
       "note": "段差 人が拭く"
      }
-    ]
+    ],
+    "ground": "floor"
    },
    "result": "notify",
    "after": {
@@ -398,7 +400,8 @@
        "state": "plan",
        "note": "小林さんが拭く"
       }
-     ]
+     ],
+     "ground": "floor"
     },
     "notice": {
      "to": "小林さん",
@@ -512,7 +515,8 @@
        "value": "1,512kWh 先月並み"
       }
      ],
-     "review": "使用量"
+     "review": "使用量",
+     "checked": "ok"
     }
    },
    "next": {
@@ -833,13 +837,15 @@
       },
       {
        "label": "見積の額",
-       "value": "4月から 月95万円"
+       "value": "4月から 月95万円",
+       "as": "sum"
       },
       {
        "label": "上げる理由",
        "value": "最低賃金の改定"
       }
-     ]
+     ],
+     "form": "letter"
     }
    },
    "next": {
@@ -940,7 +946,14 @@
       "これから"
      ]
     ],
-    "stateCol": 4
+    "stateCol": 4,
+    "marks": [
+     "ok",
+     "ok",
+     "ng",
+     "ok",
+     "plan"
+    ]
    },
    "result": "notify",
    "after": {
@@ -990,7 +1003,14 @@
        "これから"
       ]
      ],
-     "stateCol": 4
+     "stateCol": 4,
+     "marks": [
+      "ok",
+      "ok",
+      "wait",
+      "ok",
+      "plan"
+     ]
     },
     "notice": {
      "to": "検査機関",

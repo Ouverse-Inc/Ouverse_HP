@@ -132,7 +132,8 @@
        "value": "58,000円で受注"
       }
      ],
-     "review": "運賃"
+     "review": "運賃",
+     "checked": "ok"
     },
     "doc": {
      "title": "運送引受書",
@@ -161,7 +162,8 @@
        "label": "運賃",
        "value": "58,000円"
       }
-     ]
+     ],
+     "form": "slip"
     }
    },
    "next": {
@@ -426,7 +428,8 @@
          "from": 4,
          "span": 2,
          "label": "高橋 工具",
-         "state": "plan"
+         "state": "plan",
+         "was": "工具 2t希望"
         }
        ]
       },
@@ -688,7 +691,8 @@
       "state": "plan",
       "note": "18:30 着予定"
      }
-    ]
+    ],
+    "ground": "town"
    },
    "result": "notify",
    "after": {
@@ -738,7 +742,8 @@
        "state": "plan",
        "note": "18:30 着予定"
       }
-     ]
+     ],
+     "ground": "town"
     },
     "notice": {
      "to": "B工場",
@@ -1033,7 +1038,8 @@
       {
        "item": "ラベル貼り",
        "left": "480枚",
-       "right": "なし 確認中"
+       "right": "なし 確認中",
+       "state": "wait"
       },
       {
        "item": "積込 1号車",
@@ -1048,7 +1054,8 @@
       {
        "item": "荷待ち 東センター",
        "left": "52分",
-       "right": "なし 確認中"
+       "right": "なし 確認中",
+       "state": "wait"
       }
      ]
     },

@@ -112,7 +112,8 @@
       "state": "plan",
       "note": "50kg×8・残り4日"
      }
-    ]
+    ],
+    "ground": "town"
    },
    "result": "screen",
    "after": {
@@ -162,7 +163,8 @@
        "state": "plan",
        "note": "50kg×8・残り4日"
       }
-     ]
+     ],
+     "ground": "town"
     }
    },
    "next": {
@@ -431,7 +433,8 @@
        "label": "点検",
        "value": "6/18 佐藤"
       }
-     ]
+     ],
+     "form": "report"
     }
    },
    "next": {
@@ -804,7 +807,8 @@
        "value": "10〜12時・佐藤"
       }
      ],
-     "review": "伺う時刻"
+     "review": "伺う時刻",
+     "checked": "ok"
     },
     "notice": {
      "to": "G様",

@@ -336,7 +336,8 @@
          "from": 7,
          "span": 1,
          "label": "他社 内見",
-         "state": "plan"
+         "state": "plan",
+         "was": "16時の希望"
         }
        ]
       },
@@ -506,6 +507,14 @@
       "65,000円",
       "未案内"
      ]
+    ],
+    "marks": [
+     "ok",
+     "wait",
+     "ng",
+     "wait",
+     "ok",
+     "wait"
     ]
    },
    "result": "notify",
@@ -563,6 +572,14 @@
        "65,000円",
        "未案内"
       ]
+     ],
+     "marks": [
+      "ok",
+      "wait",
+      "ok",
+      "wait",
+      "ok",
+      "wait"
      ]
     },
     "notice": {
@@ -691,7 +708,8 @@
        "label": "写真",
        "value": "6枚（廊下・ゴミ置き場ほか）"
       }
-     ]
+     ],
+     "form": "report"
     }
    },
    "next": {
