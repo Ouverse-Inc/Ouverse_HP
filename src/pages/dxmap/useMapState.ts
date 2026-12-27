@@ -164,13 +164,13 @@ const linked = () => { if (typeof location === 'undefined') return null; const [
 export function useMapState(covered: () => boolean) {
   const [state, dispatch] = useReducer(reduce, { ...SKY, home: null, showing: false, notice: null, visits: 0, styles: {}, money: false, about: false });
   const [link] = useState(linked), [arriving] = useState(() => !!link || (typeof location !== 'undefined' && (!!saved()?.depth || listInUrl(location.search).length > 0)));
-  /** 最後に選んだ業種か画面。読んでいる間に別のものを選んだら、後の方だけを開く */
-  const wanted = useRef<number | string>('');
-  useEffect(() => () => { wanted.current = ''; }, []);
+  /** いま読んでいるもの。読むたびに新しい物を置き、読んでいる間に同じ業種でも選び直したら、後の方だけを開く。back: 履歴の場所を読んでいる */
+  const wanted = useRef<{ back: boolean } | null>(null);
+  useEffect(() => () => { wanted.current = null; }, []);
   /** 業種を読んでから行う。読めなければ missed */
-  const load = useCallback((what: number | string, index: number, then: (content: IndustryContent) => void, missed?: () => void) => {
-    wanted.current = what;
-    loadContent(index).then((content) => { if (wanted.current === what) then(content); }, () => { if (wanted.current === what) missed?.(); });
+  const load = useCallback((index: number, then: (content: IndustryContent) => void, missed?: () => void, back = false) => {
+    const mine = wanted.current = { back };
+    loadContent(index).then((content) => { if (wanted.current === mine) then(content); }, () => { if (wanted.current === mine) missed?.(); });
   }, []);
 
   /* ---- ブラウザの履歴 ---- */
@@ -183,7 +183,7 @@ export function useMapState(covered: () => boolean) {
     if (mode.current === 'going') return;
     const s = here.current, { view, list, scene, home } = s, was = saved(), how = mode.current, depth = depthOf(s, covered());
     // 住所の業種や、履歴の場所を読んでいる間は、まだ書かない。途中で別の所を選んだら、そこから書く
-    if (how === 'arrive' && (!depth || (was?.depth && (!begun.current || wanted.current === was.industry)))) return;
+    if (how === 'arrive' && (!depth || (was?.depth && (!begun.current || wanted.current?.back)))) return;
     mode.current = '';
     const trail = was?.trail ?? [], up = !!was && how !== 'back' && depth < was.depth;
     if (up) {
@@ -204,7 +204,7 @@ export function useMapState(covered: () => boolean) {
   // 画面の例が、開いた時の進み具合を知らせる（mark）より先に、履歴を書き終える
   useLayoutEffect(() => { here.current = state; sync(); }, [state, sync]);
   /** 履歴か住所の業種を読めなかった。今の所のまま知らせを出し、履歴と住所も今の所に合わせる（場所が替わらなくても、知らせで sync が走る） */
-  const miss = useCallback((index: number) => { mode.current = ''; dispatch({ type: 'closed', name: INDUSTRIES[index].name }); }, []);
+  const miss = useCallback((index: number) => { mode.current = ''; dispatch({ type: 'closed', name: INDUSTRIES[index]?.name ?? 'どの業種でも' }); }, []);
   /** 履歴の場所へ戻る */
   const restore = useCallback((p: Saved) => {
     const kept = keeps.get(p.kept), known = p.industry;
@@ -217,9 +217,9 @@ export function useMapState(covered: () => boolean) {
     /** 控えが無いときは、「ほかの業種で見る」を開く前の場所の業種も読む。読めなければ、そこを飛ばす */
     const near = (content?: IndustryContent) => {
       const home = kept ? undefined : p.home;
-      if (home?.industry === undefined) go(content, home && placeOf(home)); else load(known ?? 'home', home.industry, (at) => go(content, placeOf(home, at)), () => go(content));
+      if (home?.industry === undefined) go(content, home && placeOf(home)); else load(home.industry, (at) => go(content, placeOf(home, at)), () => go(content), true);
     };
-    if (known === undefined) { wanted.current = ''; near(); } else load(known, known, near, () => miss(known));
+    if (known === undefined) { wanted.current = null; near(); } else load(known, near, () => miss(known), true);
   }, [load, covered, miss]);
   useEffect(() => {
     const onPop = () => {
@@ -236,7 +236,7 @@ export function useMapState(covered: () => boolean) {
     begun.current = true;
     const p = saved();
     if (p?.depth) restore(p);
-    else if (link) load(link.index, link.index, (content) => dispatch({ type: 'enter', content, style: content.overview?.styles[link.style - 1] && link.style }), () => miss(link.index));
+    else if (link) load(link.index, (content) => dispatch({ type: 'enter', content, style: content.overview?.styles[link.style - 1] && link.style }), () => miss(link.index));
   }, [link, load, restore, miss]);
 
   // 業種の中では、ページの題に業種の正式な名前を出す
@@ -256,7 +256,7 @@ export function useMapState(covered: () => boolean) {
     arriving,
     pickIndustry: useCallback((index: number) => {
       const { id, name } = INDUSTRIES[index], closed = () => dispatch({ type: 'closed', name });
-      if (hasContent(id)) load(index, index, (content) => dispatch({ type: 'enter', content }), closed); else { wanted.current = ''; closed(); }
+      if (hasContent(id)) load(index, (content) => dispatch({ type: 'enter', content }), closed); else { wanted.current = null; closed(); }
     }, [load]),
     pickJob: useCallback((index: number, screen?: string) => dispatch({ type: 'job', index, screen }), []),
     pickStyle: useCallback((no: number) => dispatch({ type: 'style', no }), []),
@@ -265,14 +265,14 @@ export function useMapState(covered: () => boolean) {
     pickScreen: useCallback((index: number) => dispatch({ type: 'screen', index }), []),
     /** 番地の指す画面を、左の一覧を残したまま開く */
     openScreen: useCallback((address: string) => {
-      load(address, industryOf(address), (content) => {
+      load(industryOf(address), (content) => {
         const spot = findScreen(content.jobs, address), { view, list } = here.current;
         // 開いている画面の押し直しでは、始めに戻さない
         if (!spot || !list || (view.at === 'screen' && view.content === content && view.job === spot.job && view.screen === spot.screen)) return;
         dispatch({ type: 'open', to: { content, ...spot }, list: list.at });
       });
     }, [load]),
-    showList: useCallback((list: List) => { wanted.current = ''; dispatch({ type: 'list', list, covered: covered() }); }, [covered]),
+    showList: useCallback((list: List) => { wanted.current = null; dispatch({ type: 'list', list, covered: covered() }); }, [covered]),
     /** 画面の例の進み具合を覚える */
     mark: useCallback((now: Progress) => {
       progress.current = now;
@@ -288,9 +288,9 @@ export function useMapState(covered: () => boolean) {
       mode.current = 'next';
       dispatch({ type: 'open', to: { content, job, screen: 0, from: { job: name, what: info.act.next.what } }, list: list?.at ?? null });
     }, []),
-    back: useCallback(() => { wanted.current = ''; dispatch({ type: 'back', covered: covered() }); }, [covered]),
+    back: useCallback(() => { wanted.current = null; dispatch({ type: 'back', covered: covered() }); }, [covered]),
     /** 入口へまっすぐ戻る */
-    toSky: useCallback(() => { wanted.current = ''; dispatch({ type: 'sky' }); }, []),
+    toSky: useCallback(() => { wanted.current = null; dispatch({ type: 'sky' }); }, []),
     /** 選んだ画面を順番に見せる。終わりは back */
     present: useCallback(() => dispatch({ type: 'present' }), []),
     hush: useCallback(() => dispatch({ type: 'hush' }), []),

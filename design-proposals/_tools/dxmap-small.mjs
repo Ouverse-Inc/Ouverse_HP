@@ -3,7 +3,7 @@
 //   contrast:<大きさ>  同じ段で、文字と地の明るさの比（4.5 未満を出す）。画面の例が開いた姿の、頭と下の説明も
 //   touch:<大きさ>     指で払う = 回る・縦に払う = ページが送られる・球を押す = 1 段だけ進む・横の球を押す = 手前へ・目盛り
 //   keys:<大きさ>      キーボードだけで、入口 → 業種 → 画面 → 戻る。動きを減らす設定でも
-//   quick:<大きさ>     画面が開く途中で「次の業務」を押してから閉じる。画面の例が消えて、業務の行を指で押せるか
+//   quick:<大きさ>     画面が開く途中で「次の業務」を押してから閉じる。画面の例が消えて、業務の行を指で押せるか。閉じる途中で開き直しても、画面の例が見えるか
 //   flat               3D の無い端末（WebGL なし・データ節約）で、絵のまま最後まで使えるか
 //   first              4G 相当・CPU 4 倍の遅さで、最初の絵と、押せるようになるまで
 //   fps                指で回す間・業種へ入る間・画面が開く間のコマ
@@ -157,6 +157,13 @@ async function quick(size) {
     ok(`${gap}ms 後に次の業務を押して閉じると、画面の例が消える`, !(await page.locator('.pk-pane, .pk-iris').count()), await page.locator('.pk-pane').getAttribute('data-over').catch(() => ''));
     const row = page.locator('.pk-row').nth(0); await row.scrollIntoViewIfNeeded(); const r = await row.boundingBox(); await (await finger(page)).tap([r.x + r.width / 2, r.y + r.height / 2]); await wait(page, 1200);
     ok(`${gap}ms の後、業務の行を指で押すと開く`, await page.locator('main[data-open]').count() === 1 && await page.locator('.pk-pane:not([data-over])').count() === 1 && await page.locator('.pk-job h1').textContent() !== name);
+    // 閉じてすぐ、同じ業務か別の業務を開き直す
+    const again = [30, 50, 90, 200][[60, 200, 350, 1500].indexOf(gap)];
+    for (const n of [1, 0]) {
+      await page.evaluate(async ([ms, n]) => { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await new Promise((r) => setTimeout(r, ms)); document.querySelectorAll('.pk-row')[n].click(); }, [again, n]); await wait(page, 1100);
+      const seen = await page.evaluate(() => { const e = document.querySelector('.pk-pane'); return e ? `${getComputedStyle(e).opacity} ${e.dataset.over ?? ''}` : '無い'; });
+      ok(`閉じて ${again}ms 後に${n ? '別' : '同じか前'}の業務を開くと、見える`, seen === '1 ', seen);
+    }
     ok(`${gap}ms エラーは 0`, !errors.length, errors.join());
     await page.close();
   }));

@@ -113,6 +113,8 @@ export function Pocket({ map }: { map: MapHandle }) {
   };
   /** 押した部品。画面の例は、ここから丸く開く */
   const pressed = useRef<DOMRect | null>(null);
+  /** 閉じる動き。終わった後も透明のまま残るので、閉じる途中で開き直したら外す */
+  const fading = useRef<Animation | null>(null);
   const before = useRef({ under: 'sky', place: 'sky', visit: 0, job: -1, address: '', first: true });
 
   useLayoutEffect(() => {
@@ -161,11 +163,13 @@ export function Pocket({ map }: { map: MapHandle }) {
       scroll.current!.scrollTop = was.current.pane;
       const to = row();
       focusOn(to);
-      const a = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE.fade, fill: 'forwards' }), end = () => settle(page, { view: null, phase: '' });
+      const a = fading.current = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE.fade, fill: 'forwards' }), end = () => settle(page, { view: null, phase: '' });
       a.finished.then(end, end);
       iris(main, area, (to?.querySelector('.pk-ball') ?? to)?.getBoundingClientRect() ?? null, CLOSE.disc, false);
       return;
     }
+    fading.current?.cancel();
+    fading.current = null;
     if (visit === p.visit) return;
     if (wide) scroll.current!.scrollTop = 0; else if (!page.phase) scrollTo(0, 0);
     focusOn(title);

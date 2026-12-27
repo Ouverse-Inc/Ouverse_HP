@@ -1,5 +1,6 @@
 // /dx-map のブラウザの「戻る」「進む」と読み直しを確かめる。使い方: node design-proposals/_tools/dxmap-back.mjs <url> [1440x810 390x844 …]
 // 前のページ（トップ）から入り、入口 → 業種 → 画面と進んで、画面 → 業種 → 入口 → 前のページの順に戻れるかを見る
+import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
 import { browser } from './dxmap-tour.mjs';
 
 const [url, ...sizes] = process.argv.slice(2), { origin } = new URL(url), chrome = browser;
@@ -74,6 +75,16 @@ async function run(size) {
   await forward(); await told('読めない業種へ「進む」と、入口のまま知らせる');
   await page.goto('about:blank'); await page.goto(`${url}#mining`); await page.waitForTimeout(1500); await told('読めない業種の住所から来ると、入口で知らせる');
   await page.unroute(/(agriculture|mining)-[^/]*\.js/, cut); await industry('農林'); await see('通信が戻れば、開ける', 'industry#agriculture');
+  // どの業種でも同じ画面（業種の番号が無い）を読めないとき
+  const ANY = /common-[^/]*\.js/, pick = async () => { await page.keyboard.press('Control+k'); await page.waitForTimeout(300); await page.locator('.dxm-seek input').fill('請求'); await see('探す', 'find'); await page.waitForTimeout(700); await page.locator("[data-hit^='common.']").first().evaluate((e) => e.click()); await see('どの業種でも同じ画面へ', 'find+'); await page.waitForTimeout(900); };
+  await page.goto('about:blank'); await page.goto(url); await page.waitForTimeout(1200); await pick(); await page.route(ANY, cut); await page.reload(); await page.waitForTimeout(1500); await told('その画面を読み直して読めないと、入口で知らせる'); await page.unroute(ANY, cut);
+  // 読み直しの続きが遅れて届いても、その間に選んだ所を上書きしない
+  await page.goto('about:blank'); await page.goto(url); await page.waitForTimeout(1200); await industry('運輸'); await see('業種へ', 'industry#logistics'); await page.waitForTimeout(700); await job('配車'); await see('画面へ', 'screen+#logistics'); await page.waitForTimeout(700); await page.locator('.dxm-kin').evaluate((e) => e.click()); await see('ほかの業種で見る', 'same'); await page.waitForTimeout(500);
+  const hit = page.locator('.dxm-hit').nth(1), to = (await hit.getAttribute('data-hit')).split('.')[0]; await hit.evaluate((e) => e.click()); await see('別の業種の画面へ', 'same+'); await page.waitForTimeout(900);
+  const LATE = /logistics-[^/]*\.js/, slow = async (r) => { await new Promise((f) => setTimeout(f, 2500)); await r.continue().catch(() => {}); }; await page.route(LATE, slow); await page.reload();
+  await page.waitForFunction(() => document.querySelector('.pk-orb:not(#dxm-shell *), [data-ready]')); await page.waitForTimeout(500);
+  await page.evaluate((i) => document.querySelectorAll('.dxm-rail button, .pk-orb:not(#dxm-shell *)')[i].click(), INDUSTRIES.findIndex((d) => d.id === to)); await page.waitForTimeout(4000);
+  const kept = await at(); ok('遅れて届いた読み直しの続きが、選んだ業種を上書きしない', kept.startsWith(`industry#${to}`), kept);
   const real = errors.filter((e) => !/Failed to load resource/.test(e)); ok('エラーは 0 件', !real.length, real.slice(0, 3));
   await page.context().close();
 }
