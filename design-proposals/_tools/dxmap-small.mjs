@@ -1,4 +1,4 @@
-// /dx-map のスマホ・タブレットの版（src/pages/dxmap/pocket）の段を確かめる。使い方: node design-proposals/_tools/dxmap-small.mjs <url> <出力フォルダ> [layout:390x844 contrast:390x844 touch:390x844 keys:390x844 flat] [--only=業種名の一部]
+// /dx-map のスマホ・タブレットの版（src/pages/dxmap/pocket）の段を確かめる。使い方: node design-proposals/_tools/dxmap-small.mjs <url> <出力フォルダ> [layout:390x844 contrast:390x844 touch:390x844 keys:390x844 flat swap] [--only=業種名の一部]
 //   marks:<大きさ>     24 業種を 1 つずつ手前へ出し、業種の印・札・読み上げがそろうか、字やボタンに重ならないか
 //   layout:<大きさ>    入口・24 業種の一覧・24 業種の段（すべての業務と、業態を 1 つずつ選んだ姿。目的と測り方は開く）で、切れ・はみ出し・重なり・語の途中の改行・44px 未満の押す所。写しも残す
 //   contrast:<大きさ>  同じ段で、文字と地の明るさの比（4.5 未満を出す）。画面の例が開いた姿の、頭と下の説明も
@@ -6,6 +6,7 @@
 //   keys:<大きさ>      キーボードだけで、入口 → 業種 → 画面 → 戻る。動きを減らす設定でも
 //   quick:<大きさ>     画面が開く途中で「次の業務」を押してから閉じる。画面の例が消えて、業務の行を指で押せるか。閉じる途中で開き直しても、画面の例が見えるか
 //   flat               3D の無い端末（WebGL なし・データ節約）で、絵のまま最後まで使えるか
+//   swap               惑星儀の途中で WebGL が落ちて手のひらの版に替わったとき、はじめから手のひらの版で開いた姿と、すべての部品が同じ所・同じ大きさか（入口と業種の段）
 //   fps                指で回す間・業種へ入る間・画面が開く間のコマ
 // 問題があれば終了コード 1。画面の例の中身は dxmap-results.mjs と dxmap-paper.mjs、探す・うちもこれは dxmap-find.mjs、開いた直後（遅い回線で題・一覧・盤が出るまで）は dxmap-gate.mjs が測る
 import { mkdirSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { join } from 'node:path';
 import { READY, asked, browser, fail, flush, isBad, measure, only, open, out, ratios, report, tapOn, url, views } from './dxmap-tour.mjs';
 
 const SIZES = ['390x844', '360x640', '320x568', '640x960', '744x1133', '768x1024', '1180x820', '1366x625', '844x390'];
-const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), ...['390x844', '360x640', '844x390', '1180x820'].map((s) => `marks:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'quick:390x844', 'quick:1180x820', 'flat', 'fps'];
+const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), ...['390x844', '360x640', '844x390', '1180x820'].map((s) => `marks:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'quick:390x844', 'quick:1180x820', 'flat', 'swap', 'fps'];
 mkdirSync(out, { recursive: true });
 const wait = (page, ms) => page.waitForTimeout(ms), at = (page) => page.locator('main.dxm').getAttribute('data-view');
 
@@ -190,6 +191,27 @@ async function flat() {
   }));
   end();
 }
+/** 惑星儀の版の CSS は、替わった後もページに残る。それが手のひらの版の部品に当たると、はじめから開いた姿とずれる */
+async function swap() {
+  const { ok, end } = sheet('途中で手のひらの版に替わる');
+  const boxes = () => [...document.querySelectorAll('main.dxm *')].map((e) => { const r = e.getBoundingClientRect(); return [`${e.tagName.toLowerCase()}.${e.getAttribute('class') ?? ''}`, ...[r.x, r.y, r.width, r.height].map(Math.round)].join(' '); });
+  await Promise.all(['1366x768', '1440x810', '1920x1080'].map(async (size) => {
+    const [width, height] = size.split('x').map(Number), looks = {};
+    for (const late of [false, true]) {
+      const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+      await page.addInitScript((late) => { window.dead = !late; window.live = []; const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { if (!/webgl/.test(kind)) return get.call(this, kind, ...a); const gl = window.dead ? null : get.call(this, kind, ...a); if (gl) window.live.push(gl); return gl; }; }, late);
+      await page.goto(url);
+      if (late) { await page.waitForSelector('main.dxm-stage[data-ready]', { timeout: 20000 }); await wait(page, 600); await page.evaluate(() => { window.dead = true; for (const gl of window.live) gl.getExtension('WEBGL_lose_context')?.loseContext(); }); }
+      await page.waitForSelector(`main.dxm-pocket ${READY(true)}`, { timeout: 20000 }); await wait(page, 1500);
+      const sky = await page.evaluate(boxes); await page.screenshot({ path: join(out, `swap-${size}-${late ? 'late' : 'first'}.png`) });
+      await tapOn(page.locator(READY(true)).first()); await page.waitForSelector('[data-at="industry"] .pk-row'); await wait(page, 900);
+      looks[late] = [sky, await page.evaluate(boxes)];
+      await page.close();
+    }
+    for (const [i, name] of ['入口', '業種'].entries()) { const [a, b] = [looks.false[i], looks.true[i]], off = a.map((x, k) => (x === b[k] ? '' : `${x} → ${b[k]}`)).filter(Boolean); ok(`${size} ${name}: 部品 ${a.length} 個が、はじめから開いた姿と同じ`, a.length > 100 && a.length === b.length && !off.length, `${off.length} 個｜${off.slice(0, 4).join(' / ')}`); }
+  }));
+  end();
+}
 async function fps() {
   const { ok, end } = sheet('コマ');
   for (const size of ['390x844', '1180x820', '844x390']) {
@@ -236,7 +258,7 @@ async function marks(size) {
   await page.close();
 }
 
-const RUN = { marks, layout, contrast, touch, keys, quick, flat, fps };
+const RUN = { marks, layout, contrast, touch, keys, quick, flat, swap, fps };
 for (const x of runs) { const [what, size] = x.split(':'), t0 = Date.now(); await RUN[what](size); console.log(`  … ${x} ${Math.round((Date.now() - t0) / 1000)} 秒`); }
 await browser.close();
 process.exit(isBad() ? 1 : 0);
