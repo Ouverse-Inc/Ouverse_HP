@@ -98,7 +98,7 @@ const LINE = { gap: 7, least: 2, most: 14 };
 /** 表が枠より広い図は、欄の間 → 字の順に詰める */
 function narrow(paper: HTMLElement) {
   for (const f of paper.querySelectorAll<HTMLElement>('.dxfig')) {
-    f.removeAttribute('data-lean'); f.style.fontSize = '';
+    f.removeAttribute('data-lean'); f.removeAttribute('data-pan'); f.style.fontSize = '';
     if (f.scrollWidth > f.clientWidth + 1) f.setAttribute('data-lean', '');
     for (const k of [0.97, 0.94, 0.92]) { if (f.scrollWidth <= f.clientWidth + 1) break; f.style.fontSize = `${7.8 * k}pt`; }
   }
@@ -107,12 +107,18 @@ function narrow(paper: HTMLElement) {
 const SMALL = 'screen and (max-width: 859px)';
 /** 狭い画面: 枠より広い図は、欄の間を詰める。それでも広ければ横に動かせる形にして、案内を付ける */
 function pan(paper: HTMLElement) {
-  for (const f of paper.querySelectorAll('.dxfig')) {
+  for (const f of paper.querySelectorAll<HTMLElement>('.dxfig')) {
     const over = () => f.scrollWidth > f.clientWidth + 1;
-    f.removeAttribute('data-lean');
+    f.removeAttribute('data-lean'); f.style.fontSize = '';
     f.toggleAttribute('data-lean', over());
     f.toggleAttribute('data-pan', over());
   }
+}
+/** 開いた後に窓の幅が替わっても、図の見せ方を合わせる */
+function watch(paper: HTMLElement) {
+  const seen = new ResizeObserver(() => { if (matchMedia(SMALL).matches) pan(paper); else narrow(paper); });
+  seen.observe(paper);
+  return () => seen.disconnect();
 }
 function Paper({ items }: { items: Item[] }) {
   const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, named, mixed, measure } = talkOf(items);
@@ -124,13 +130,12 @@ function Paper({ items }: { items: Item[] }) {
     // 狭い画面で見るときは、1 列に流すので詰めない
     if (matchMedia(SMALL).matches) {
       setLines(LINE.least);
-      const seen = new ResizeObserver(() => pan(paper));
-      seen.observe(paper);
-      return () => seen.disconnect();
+      return watch(paper);
     }
     narrow(paper);
     const fits = own.scrollHeight <= own.clientHeight + 1 && room >= LINE.gap * LINE.least && paper.scrollHeight <= paper.clientHeight + 1;
     if (!fits && step < FITS.length - 1) setStep(step + 1); else setLines(Math.max(LINE.least, Math.min(LINE.most, Math.floor(room / LINE.gap))));
+    return watch(paper);
   }, [ready, step]);
   return (
     <section className="a4" ref={box} data-n={n} data-tight={fit.tight || undefined} data-done={lines ? '' : undefined} style={{ ['--z' as string]: fit.z }}>

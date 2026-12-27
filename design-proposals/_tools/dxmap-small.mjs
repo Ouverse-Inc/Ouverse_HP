@@ -3,6 +3,7 @@
 //   contrast:<大きさ>  同じ段で、文字と地の明るさの比（4.5 未満を出す）。画面の例が開いた姿の、頭と下の説明も
 //   touch:<大きさ>     指で払う = 回る・縦に払う = ページが送られる・球を押す = 1 段だけ進む・横の球を押す = 手前へ・目盛り
 //   keys:<大きさ>      キーボードだけで、入口 → 業種 → 画面 → 戻る。動きを減らす設定でも
+//   quick:<大きさ>     画面が開く途中で「次の業務」を押してから閉じる。画面の例が消えて、業務の行を指で押せるか。閉じる途中で開き直しても、画面の例が見えるか
 //   flat               3D の無い端末（WebGL なし・データ節約）で、絵のまま最後まで使えるか
 //   first              4G 相当・CPU 4 倍の遅さで、最初の絵と、押せるようになるまで
 //   fps                指で回す間・業種へ入る間・画面が開く間のコマ
@@ -12,7 +13,7 @@ import { join } from 'node:path';
 import { READY, asked, browser, fail, flush, isBad, measure, only, open, out, ratios, report, tapOn, url, views } from './dxmap-tour.mjs';
 
 const SIZES = ['390x844', '360x640', '320x568', '640x960', '744x1133', '768x1024', '1180x820', '1366x625', '844x390'];
-const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'flat', 'first', 'fps'];
+const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'quick:390x844', 'quick:1180x820', 'flat', 'first', 'fps'];
 mkdirSync(out, { recursive: true });
 const wait = (page, ms) => page.waitForTimeout(ms), at = (page) => page.locator('main.dxm').getAttribute('data-view');
 
@@ -144,6 +145,30 @@ async function keys(size) {
   }));
   end();
 }
+async function quick(size) {
+  const { ok, end } = sheet(`開く途中で業務を替える ${size}`);
+  await Promise.all([60, 200, 350, 1500].map(async (gap) => {
+    const { page, errors } = await open(size, false);
+    await page.waitForSelector('main[data-live]', { timeout: 20000 }); await tapOn(page.locator(READY(true)).nth(2)); await page.waitForSelector('[data-at="industry"] .pk-row'); await wait(page, 1800);
+    // ページの中の時計で押す（往復の遅れを入れない）
+    await page.evaluate(async (gap) => { document.querySelectorAll('.pk-row')[1].click(); await new Promise((r) => setTimeout(r, gap)); [...document.querySelectorAll('.pk-beside button')].at(-1).click(); }, gap);
+    await wait(page, 900); const name = await page.locator('.pk-job h1').textContent();
+    await page.keyboard.press('Escape'); await wait(page, 1200);
+    ok(`${gap}ms 後に次の業務を押して閉じると、画面の例が消える`, !(await page.locator('.pk-pane, .pk-iris').count()), await page.locator('.pk-pane').getAttribute('data-over').catch(() => ''));
+    const row = page.locator('.pk-row').nth(0); await row.scrollIntoViewIfNeeded(); const r = await row.boundingBox(); await (await finger(page)).tap([r.x + r.width / 2, r.y + r.height / 2]); await wait(page, 1200);
+    ok(`${gap}ms の後、業務の行を指で押すと開く`, await page.locator('main[data-open]').count() === 1 && await page.locator('.pk-pane:not([data-over])').count() === 1 && await page.locator('.pk-job h1').textContent() !== name);
+    // 閉じてすぐ、同じ業務か別の業務を開き直す
+    const again = [30, 50, 90, 200][[60, 200, 350, 1500].indexOf(gap)];
+    for (const n of [1, 0]) {
+      await page.evaluate(async ([ms, n]) => { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await new Promise((r) => setTimeout(r, ms)); document.querySelectorAll('.pk-row')[n].click(); }, [again, n]); await wait(page, 1100);
+      const seen = await page.evaluate(() => { const e = document.querySelector('.pk-pane'); return e ? `${getComputedStyle(e).opacity} ${e.dataset.over ?? ''}` : '無い'; });
+      ok(`閉じて ${again}ms 後に${n ? '別' : '同じか前'}の業務を開くと、見える`, seen === '1 ', seen);
+    }
+    ok(`${gap}ms エラーは 0`, !errors.length, errors.join());
+    await page.close();
+  }));
+  end();
+}
 async function flat() {
   const { ok, end } = sheet('3D の無い端末');
   await Promise.all(['390x844', '844x390', '1180x820', '1440x900'].map(async (size) => {
@@ -201,7 +226,7 @@ async function fps() {
   end();
 }
 
-const RUN = { layout, contrast, touch, keys, flat, first, fps };
+const RUN = { layout, contrast, touch, keys, quick, flat, first, fps };
 for (const x of runs) { const [what, size] = x.split(':'), t0 = Date.now(); await RUN[what](size); console.log(`  … ${x} ${Math.round((Date.now() - t0) / 1000)} 秒`); }
 await browser.close();
 process.exit(isBad() ? 1 : 0);

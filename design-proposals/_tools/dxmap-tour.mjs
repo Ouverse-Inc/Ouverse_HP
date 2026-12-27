@@ -279,8 +279,8 @@ export function measure(root) {
     if (new Set(lines.map((r) => Math.round(r.top))).size > 1) {
       const starts = new Set([...cuts.segment(n.data)].map((x) => x.index));
       let y = null;
-      // 業種の名前は「・」の後ろだけ。漢字の続き（6 字まで）は、語分けでは切れても折らない（農林水産｜業）
-      const HAN = /[一-龠々]/, joined = (i) => { let a = i, b = i; while (a && HAN.test(n.data[a - 1])) a--; while (b < n.length && HAN.test(n.data[b])) b++; return a < i && b > i && b - a < 7; }, name = e.closest('.pk-orb, .pk-head h1, .pk-who h2');
+      // 業種の名前は「・」の後ろだけ。漢字の続き（6 字まで）と「…業」は、語分けでは切れても折らない（農林水産｜業・リサイクル｜業）
+      const HAN = /[一-龠々]/, joined = (i) => { let a = i, b = i; while (a && HAN.test(n.data[a - 1])) a--; while (b < n.length && HAN.test(n.data[b])) b++; return (a < i && b > i && b - a < 7) || (n.data[i] === '業' && /[ァ-ヶーA-Za-z]/.test(n.data[i - 1])); }, name = e.closest('.pk-orb, .pk-head h1, .pk-who h2, .pk-end nav, .pk-also b, .pk-job small');
       for (let i = 1; i < n.length; i++) if ((name && n.data[i - 1] !== '・') || (small && joined(i))) starts.delete(i);
       for (let i = 0; i < n.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); const r = g.getBoundingClientRect(); if (!r.width) continue; if (y !== null && r.top > y + r.height * 0.5 && (!starts.has(i) || /[、。・）」ーゃゅょっをがはにのでと]/.test(n.data[i]))) bad.push(`改行が悪い「${n.data.slice(Math.max(0, i - 5), i)}/${n.data.slice(i, i + 5)}」`); y = r.top; }
     }

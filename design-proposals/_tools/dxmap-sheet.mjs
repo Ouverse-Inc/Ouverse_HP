@@ -116,9 +116,10 @@ if (modes.includes('small')) {
       const out = [], g = document.createRange(), walk = document.createTreeWalker(document.querySelector('.a4'), 4);
       if (document.documentElement.scrollWidth > innerWidth) out.push(`横に ${document.documentElement.scrollWidth - innerWidth}px はみ出す`);
       while (walk.nextNode()) { const e = walk.currentNode.parentElement, t = walk.currentNode.data.trim(); if (!t || e.closest('.dxfig, svg') || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue; g.selectNodeContents(walk.currentNode); const px = parseFloat(getComputedStyle(e).fontSize), r = g.getBoundingClientRect(); if (px < 13.9) out.push(`小さい字 ${px.toFixed(1)}px「${t.slice(0, 10)}」`); if (r.right > innerWidth - 8) out.push(`右「${t.slice(0, 10)}」`);
-        // 改行は語の切れ目だけ。欄の見出しは <wbr> の所だけ
+        // 改行は語の切れ目だけ。漢字の続き（6 字まで）と「…業」の中、読点・助詞の前では折らない。欄の見出しは <wbr> の所だけ
         const s = walk.currentNode.data, starts = new Set([...new Intl.Segmenter('ja', { granularity: 'word' }).segment(s)].map((x) => x.index)); let y = null;
-        for (let i = 0; i < s.length; i++) { g.setStart(walk.currentNode, i); g.setEnd(walk.currentNode, i + 1); const c = g.getClientRects()[0]; if (!c?.width) continue; if (y !== null && c.top > y + 4 && (!starts.has(i) || e.closest('th'))) out.push(`改行「${s.slice(Math.max(0, i - 6), i)}/${s.slice(i, i + 4)}」`); y = c.top; } }
+        const HAN = /[一-龠々]/, joined = (i) => { let a = i, b = i; while (a && HAN.test(s[a - 1])) a--; while (b < s.length && HAN.test(s[b])) b++; return (a < i && b > i && b - a < 7) || (s[i] === '業' && /[ァ-ヶーA-Za-z]/.test(s[i - 1])); };
+        for (let i = 0; i < s.length; i++) { g.setStart(walk.currentNode, i); g.setEnd(walk.currentNode, i + 1); const c = g.getClientRects()[0]; if (!c?.width) continue; if (y !== null && c.top > y + 4 && (!starts.has(i) || joined(i) || /[、。・）」ーゃゅょっをがはにのでと]/.test(s[i]) || e.closest('th'))) out.push(`改行「${s.slice(Math.max(0, i - 6), i)}/${s.slice(i, i + 4)}」`); y = c.top; } }
       // 枠より広い図は、横に動かせて、その案内が付いていること
       for (const f of document.querySelectorAll('.dxfig')) if (f.getClientRects().length && f.scrollWidth > f.clientWidth + 1 && (!f.hasAttribute('data-pan') || getComputedStyle(f).overflowX !== 'auto')) out.push(`図が見切れる: ${f.dataset.kind}`);
       return [...new Set(out)].slice(0, 6);
@@ -127,7 +128,18 @@ if (modes.includes('small')) {
     }
     await page.close();
   }));
-  console.log(`スマホの幅: ${sets.length} 組`);
+  // 広い幅で開いてから狭めたとき・戻したときも、図の見せ方が替わる
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); let pans = 0;
+  for (const set of all.map((x) => [x])) {
+    await page.setViewportSize({ width: 1280, height: 900 }); await page.goto(`${url}?sheet&go=${set.join(',')}`); await page.waitForSelector('.a4[data-done]');
+    const look = () => page.evaluate(() => [...document.querySelectorAll('.dxfig')].map((f) => `${f.hasAttribute('data-pan')} ${f.hasAttribute('data-lean')} ${f.style.fontSize}`).join()), wide = await look();
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(60);
+    const cut = await page.evaluate(() => { const f = [...document.querySelectorAll('.dxfig')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1); return [f.length, f.filter((e) => !e.hasAttribute('data-pan')).length]; }); pans += cut[0];
+    await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(60); const again = await look();
+    if (cut[1] || again !== wide) { failed++; console.log(`  狭めた後 ${set}: 案内の無い図 ${cut[1]}・戻した後 ${again === wide ? '同じ' : `${wide} → ${again}`}`); }
+  }
+  await page.close();
+  console.log(`スマホの幅: ${sets.length} 組・開いた後に狭めた ${all.length} 組（横に動かす図 ${pans}）`);
 }
 if (modes.includes('pdf')) {
   const dir = mkdtempSync(join(tmpdir(), 'dxmap-sheet-'));
