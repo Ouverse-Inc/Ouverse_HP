@@ -77,7 +77,7 @@ html[data-enter='link'] .dxm-stage:not([data-ready]), .dxm-stage:not([data-ready
 .dxm-stage .dxm-tag { font-size: max(12px, var(--u) * 11.25); }
 .dxm-stage .dxm-tag__note { margin-left: .4em; }
 .dxm-legend { position: absolute; left: 0; top: 100%; margin-top: calc(var(--u) * 7); }
-.dxm-name > .dxm-tag { --wait: 130ms; --time: 240ms; position: absolute; left: 100%; top: calc(50% - var(--m) / 2); margin-left: calc(var(--u) * 12); text-shadow: 0 1px 3px rgba(4, 11, 24, .95); }
+.dxm-name > .dxm-tag { --wait: 130ms; --time: 240ms; position: absolute; left: 100%; top: calc(50% - var(--m) / 2); margin-left: calc(var(--u) * 12); /* 長い業種名では、山並みの線に重なる */ text-shadow: 0 1px 3px rgba(4, 11, 24, .95), 0 0 6px rgba(4, 11, 24, .95), 0 0 9px rgba(4, 11, 24, .95), 0 0 12px rgba(4, 11, 24, .9); }
 
 /* キーボードで選んでいる業種の球の枠。位置と大きさはエンジンが書く */
 .dxm-ring { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: var(--focus); pointer-events: none; }
