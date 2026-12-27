@@ -1,6 +1,7 @@
 /* 選んだ画面をまとめた A4 の 1 枚（/dx-map?sheet&go=…）。1 つ = 大きい図 / 2〜3 = 表と図の帯 / 4〜8 = 表の行。
    その下に、業種ごとの「打合せで聞くこと」と「効果の測り方」。いつも 1 枚に収め、余った高さは打合せの書き込みに回す。QR は同じ並びの画面を開く */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Helmet } from 'react-helmet-async';
 import { Link, useLocation } from 'react-router-dom';
 import { CONTACT_PAGE_PATH } from '../../../components/layout/nav';
@@ -121,14 +122,20 @@ function watch(paper: HTMLElement) {
   return () => seen.disconnect();
 }
 function Paper({ items }: { items: Item[] }) {
-  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, named, mixed, measure } = talkOf(items);
+  const box = useRef<HTMLElement>(null), [step, setStep] = useState(0), [lines, setLines] = useState(0), [ready, setReady] = useState(false), [small, setSmall] = useState(() => matchMedia(SMALL).matches), n = items.length, fit = FITS[step], link = linkOf(items.map((i) => i.info.address)), { asks, named, mixed, measure } = talkOf(items);
   // 字の幅で組み方が決まるので、書体を読み終えてから組む
   useEffect(() => { let left = false; void box.current!.offsetHeight; void document.fonts.ready.then(() => { if (!left) setReady(true); }); return () => { left = true; }; }, []);
+  // 狭い画面から印刷するときは、紙の組み方に替わった所で、1 枚に収まるように組み直す。印刷の絵が作られる前に描き終える。終われば 1 列に戻る
+  useEffect(() => {
+    const m = matchMedia(SMALL), turn = () => flushSync(() => { setSmall(m.matches); setStep(0); setLines(0); });
+    m.addEventListener('change', turn);
+    return () => m.removeEventListener('change', turn);
+  }, []);
   useLayoutEffect(() => {
     if (!ready) return;
     const paper = box.current!, own = paper.querySelector<HTMLElement>('.a4__own')!, room = paper.querySelector<HTMLElement>('.a4__lines')!.getBoundingClientRect().height / MM;
     // 狭い画面で見るときは、1 列に流すので詰めない
-    if (matchMedia(SMALL).matches) {
+    if (small) {
       setLines(LINE.least);
       return watch(paper);
     }
@@ -136,7 +143,7 @@ function Paper({ items }: { items: Item[] }) {
     const fits = own.scrollHeight <= own.clientHeight + 1 && room >= LINE.gap * LINE.least && paper.scrollHeight <= paper.clientHeight + 1;
     if (!fits && step < FITS.length - 1) setStep(step + 1); else setLines(Math.max(LINE.least, Math.min(LINE.most, Math.floor(room / LINE.gap))));
     return watch(paper);
-  }, [ready, step]);
+  }, [ready, step, small]);
   return (
     <section className="a4" ref={box} data-n={n} data-tight={fit.tight || undefined} data-done={lines ? '' : undefined} style={{ ['--z' as string]: fit.z }}>
       <header className="a4__top">

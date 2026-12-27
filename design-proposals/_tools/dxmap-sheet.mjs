@@ -1,5 +1,6 @@
 // A4 の 1 枚（/dx-map?sheet&go=…）を、たくさんの組で測る。1 枚に収まるか・はみ出し・重なり・語の途中の改行・一番小さい字・書く線の間。
-// 使い方: node design-proposals/_tools/dxmap-sheet.mjs <ページの URL> [one two few mix many shared small pdf]（既定は全部）
+// 使い方: node design-proposals/_tools/dxmap-sheet.mjs <ページの URL> [one two few mix many shared small phone pdf]（既定は全部）
+// phone: スマホの幅から印刷したとき、1 枚に収まり、欄がはみ出さず、書く線が 2 本以上あり、印刷の後は 1 列に戻るか。1280px から印刷したときと詰め方が同じ組の数も出す（紙は画面より 0.2mm 低いので、境目の組は 1 段違う）
 // 先に npm run build && npx vite preview で、ビルドしたものを出しておく
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,7 @@ import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
 import { makeIndex } from '../../scripts/dxmap-index.mjs';
 import { browser } from './dxmap-tour.mjs';
 
-const [url, ...picked] = process.argv.slice(2), modes = picked.length ? picked : ['one', 'two', 'few', 'mix', 'many', 'shared', 'small', 'pdf'];
+const [url, ...picked] = process.argv.slice(2), modes = picked.length ? picked : ['one', 'two', 'few', 'mix', 'many', 'shared', 'small', 'phone', 'pdf'];
 const all = makeIndex().screens.map(([i, key]) => `${INDUSTRIES[i]?.id ?? 'common'}.${key}`), chunk = (n) => Array.from({ length: Math.ceil(all.length / n) }, (_, i) => all.slice(i * n, i * n + n));
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (n) => all.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
@@ -140,6 +141,32 @@ if (modes.includes('small')) {
   }
   await page.close();
   console.log(`スマホの幅: ${sets.length} 組・開いた後に狭めた ${all.length} 組（横に動かす図 ${pans}）`);
+}
+if (modes.includes('phone')) {
+  const sets = [...chunk(3), ...[1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 5, 6, 8].map((n) => pick(n))];
+  let bad = 0, same = 0;
+  await Promise.all(Array.from({ length: 4 }, async (_, k) => {
+    const pages = await Promise.all([1280, k % 2 ? 360 : 390].map((width) => browser.newPage({ viewport: { width, height: 844 } })));
+    for (const set of sets.filter((_, i) => i % 4 === k)) {
+      const [wide, phone] = await Promise.all(pages.map(async (page) => {
+        await page.goto(`${url}?sheet&go=${set.join(',')}`); await page.waitForSelector('.a4[data-done]');
+        await page.evaluate(() => {
+          window.look = () => { const a = document.querySelector('.a4'), own = a.querySelector('.a4__own'); return { fit: `${a.style.cssText} ${a.dataset.tight ?? ''} ${a.dataset.done ?? '組んでいない'}`, lines: Math.min(...[...a.querySelectorAll('.a4__lines')].map((e) => e.children.length)), over: Math.max(0, a.scrollHeight - a.clientHeight - 1, own.scrollHeight - own.clientHeight - 2)}; };
+          // 印刷の絵が作られる直前の姿。ページの側の組み直しの後に見る
+          matchMedia('print').addEventListener('change', (e) => { if (e.matches) window.printed = window.look(); });
+        });
+        const before = await page.evaluate(() => window.look()), file = await page.pdf({ preferCSSPageSize: true }), count = (file.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+        await page.waitForTimeout(60);
+        return { ...await page.evaluate(() => window.printed ?? { fit: '見られない' }), count, back: (await page.evaluate(() => window.look())).fit === before.fit };
+      }));
+      const out = [phone.count !== 1 && `${phone.count} ページ`, phone.over && `はみ出し ${phone.over}px`, !(phone.lines >= 2) && `書く線 ${phone.lines}`, !phone.back && '印刷の後、元に戻らない'].filter(Boolean);
+      if (phone.fit === wide.fit) same++;
+      if (out.length) { bad++; console.log(' ', set.length, set.join(), out.join(' / ')); }
+    }
+    await Promise.all(pages.map((p) => p.close()));
+  }));
+  failed += bad;
+  console.log(`スマホの幅から印刷: ${sets.length} 組・だめ ${bad}・1280px と同じ詰め方 ${same}`);
 }
 if (modes.includes('pdf')) {
   const dir = mkdtempSync(join(tmpdir(), 'dxmap-sheet-'));
