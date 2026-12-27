@@ -101,6 +101,8 @@ export function Pocket({ map }: { map: MapHandle }) {
   useReadAhead(open?.content.jobs);
 
   /* ---- 段の移り変わり ---- */
+  /** 動きが終わった。React は page を同じ中身の別の物に作り直すことがあるので、物でなく中身で比べる */
+  const settle = (was: Page, next: Page) => setPage((now) => (now.view === was.view && now.phase === was.phase ? next : now));
   const step = `${under} ${page.phase} ${page.view?.visit ?? ''} ${form}`;
   /** 描き替える前の、題・手前の球・送った量 */
   const was = useRef<{ title?: DOMRect; near?: DOMRect; pane: number }>({ pane: 0 }), scrolls = useRef(new Map<string, number>()), entered = useRef(0);
@@ -159,7 +161,7 @@ export function Pocket({ map }: { map: MapHandle }) {
       scroll.current!.scrollTop = was.current.pane;
       const to = row();
       focusOn(to);
-      const a = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE.fade, fill: 'forwards' }), end = () => setPage((now) => (now === page ? { view: null, phase: '' } : now));
+      const a = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE.fade, fill: 'forwards' }), end = () => settle(page, { view: null, phase: '' });
       a.finished.then(end, end);
       iris(main, area, (to?.querySelector('.pk-ball') ?? to)?.getBoundingClientRect() ?? null, CLOSE.disc, false);
       return;
@@ -171,7 +173,7 @@ export function Pocket({ map }: { map: MapHandle }) {
       const from = pressed.current;
       pressed.current = null;
       const off = iris(main, area, from, OPEN.disc, true), a = sheet.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: OPEN.fade, delay: OPEN.wait, easing: SOFT, fill: 'backwards' });
-      const end = () => { off(); setPage((now) => (now === page ? { ...page, phase: '' } : now)); };
+      const end = () => { off(); settle(page, { ...page, phase: '' }); };
       a.finished.then(end, end);
     } else if (!jump && p.visit) sheet.animate([{ transform: 'translateX(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: SLIDE, easing: SOFT });
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps

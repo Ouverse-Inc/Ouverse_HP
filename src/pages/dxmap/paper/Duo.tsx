@@ -109,6 +109,7 @@ export function Duo({ opening, layer, onSide, grip, ...result }: DuoProps) {
       // 紙がまだなら、少しだけ待つ。間に合わなければ、画面から見せる
       box.dataset.wait = '';
       const late = window.setTimeout(() => { delete box.dataset.wait; }, WAIT_MS);
+      signal.addEventListener('abort', () => clearTimeout(late));
       const end = () => { clearTimeout(late); if (signal.aborted || !('wait' in box.dataset)) return; delete box.dataset.wait; start(); };
       loadPaper(info).then(end, end);
     };

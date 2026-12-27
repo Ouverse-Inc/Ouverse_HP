@@ -58,6 +58,22 @@ async function run(size) {
   await job('予約'); await see('そこから画面へ', 'screen+#hotel'); await page.waitForTimeout(900);
   await back(); await see('戻ると、同じ業種と業態', 'industry#hotel/1'); await page.waitForTimeout(500);
   await back(); await see('次の戻るで、前のページ', '/'); 
+  // 「ほかの業種で見る」の一覧で読み直しても、閉じると 1 つずつ戻る
+  const esc = async (what, want) => { await page.keyboard.press('Escape'); await see(what, want); await page.waitForTimeout(800); };
+  await page.goto('about:blank'); await page.goto(url); await page.waitForTimeout(1200); await industry('運輸'); await see('業種へ', 'industry#logistics'); await page.waitForTimeout(700); await job('配車'); await see('画面へ', first.split(' |')[0]); await page.waitForTimeout(700);
+  await page.locator('.dxm-kin').evaluate((e) => e.click()); await see('ほかの業種で見る', 'same'); await page.waitForTimeout(700);
+  await page.reload(); await see('読み直しても、同じ一覧', 'same'); await page.waitForTimeout(1200);
+  await esc('一覧を閉じると、前の画面', first); await esc('その次は、業種', 'industry#logistics'); await esc('その次は、入口', 'sky');
+  await step(3); await see('3 つ進んで、一覧', 'same'); await page.waitForTimeout(700); await page.locator('.dxm-hit').nth(1).evaluate((e) => e.click()); await see('一覧から別の業種の画面', 'same+'); await page.waitForTimeout(900);
+  await page.reload(); await see('読み直しても、その画面', 'same+'); await page.waitForTimeout(1200);
+  await esc('閉じると、一覧か前の画面', small ? 'same' : 'screen+#logistics'); if (small) await esc('一覧を閉じると、前の画面', first);
+  // 業種を読めないときは、今の所のまま、住所もそろえて知らせる
+  const told = async (what) => { await page.waitForTimeout(600); const now = [await at(), await page.locator('.dxm-notice[data-on], .pk-notice').count()]; ok(what, now[0].startsWith('sky |') && now[1] === 1, now); };
+  await page.goto('about:blank'); await page.goto(url); await page.waitForTimeout(1200); await industry('農林'); await see('業種へ', 'industry#agriculture'); await page.waitForTimeout(700); await back(); await see('戻ると、入口', 'sky'); await page.waitForTimeout(500);
+  const cut = (r) => r.abort(); await page.route(/(agriculture|mining)-[^/]*\.js/, cut); await page.reload(); await page.waitForTimeout(1500);
+  await forward(); await told('読めない業種へ「進む」と、入口のまま知らせる');
+  await page.goto('about:blank'); await page.goto(`${url}#mining`); await page.waitForTimeout(1500); await told('読めない業種の住所から来ると、入口で知らせる');
+  await page.unroute(/(agriculture|mining)-[^/]*\.js/, cut); await industry('農林'); await see('通信が戻れば、開ける', 'industry#agriculture');
   const real = errors.filter((e) => !/Failed to load resource/.test(e)); ok('エラーは 0 件', !real.length, real.slice(0, 3));
   await page.context().close();
 }
