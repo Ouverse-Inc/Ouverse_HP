@@ -22,15 +22,15 @@ await page.route(`${base}/lab`, (r) => r.fulfill({ contentType: 'text/html', bod
 await page.goto(`${base}/lab`);
 const ids = INDUSTRIES.map((x) => x.id), models = ids.map((id) => `/src/assets/dxmap/pocket/${id}.glbz`), kinds = JOB_BALLS.map((k) => `/design-proposals/_tools/dxmap-models/out/pocket/job-${k}.glbz`), balls = '/src/assets/dxmap/pocket/balls.webp';
 const call = (name, args) => page.evaluate(async ([name, args]) => (await import('/design-proposals/_tools/dxmap-pocket.lab.ts'))[name](...args), [name, args]);
-/** 2 倍で撮って、width まで縮める */
+/** 2 倍で撮って、width まで縮める（stage と heroes は、3 倍の画面でもぼけないように縮めない） */
 const save = async (file, url, width, quality) => { const { size } = await sharp(Buffer.from(url.split(',')[1], 'base64')).resize(width).webp({ quality, alphaQuality: 90, effort: 6, smartSubsample: true }).toFile(join(out, file)); return size; };
 const kb = (n) => `${(n / 1024).toFixed(0)}KB`;
-if (does('balls')) console.log('balls', kb(await save('balls.webp', await call('atlas', [models, 160, 17]), 960, 76)));
+if (does('balls')) console.log('balls', kb(await save('balls.webp', await call('atlas', [models, 320, 17]), 1920, 76)));
 if (does('jobs')) console.log('jobs', kb(await save('jobs.webp', await call('atlas', [kinds, 256, 24]), 1536, 84)));
 // 絵の大きさと、球の置き場所。pocket.css の .pk-far・.pk-near の割合（R の 6.667 倍・3.1 倍）と同じ
-if (does('stage')) { const [url] = await call('still', ['rest', [2], models, balls, 900, 760, { x: 450, foot: 600, R: 135 }]); console.log('stage', kb(await save('stage.webp', url, 900, 80))); }
+if (does('stage')) { const [url] = await call('still', ['rest', [2], models, balls, 900, 760, { x: 450, foot: 600, R: 135 }]); console.log('stage', kb(await save('stage.webp', url, 1800, 76))); }
 if (does('heroes')) {
-  const R = 560 / 3.1, shots = await call('still', ['hero', ids.map((_, i) => i), models, balls, 560, 600, { x: 280, foot: 2.68 * R, R }]), sizes = await Promise.all(shots.map((url, i) => save(`h/${ids[i]}.webp`, url, 560, 72)));
+  const R = 560 / 3.1, shots = await call('still', ['hero', ids.map((_, i) => i), models, balls, 560, 600, { x: 280, foot: 2.68 * R, R }]), sizes = await Promise.all(shots.map((url, i) => save(`h/${ids[i]}.webp`, url, 1120, 68)));
   console.log('heroes', kb(sizes.reduce((a, b) => a + b)), '最大', kb(Math.max(...sizes)));
 }
 await browser.close();

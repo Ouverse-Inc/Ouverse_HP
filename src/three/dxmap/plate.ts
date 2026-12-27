@@ -6,6 +6,8 @@ import { FIELD_GLSL, WAVES, WAVE_GLSL, onField, type Field } from './field';
 import { STRETCH } from './placement';
 import { LAYER } from './studio';
 
+/** 写り込みと下描きは、3D をこれより細かく描いても細かくしない（CSS の 1px あたり。ぼけた面なので見分けが付かず、時間だけが 1 割かかる） */
+const SOFT = 1.4;
 /** マス目の間隔 */
 const GRID = 0.725;
 const S = (1 / STRETCH).toFixed(4);
@@ -13,7 +15,8 @@ const S = (1 / STRETCH).toFixed(4);
 export interface Plate {
   /** 盤に写る物すべてを入れるグループ */
   readonly world: THREE.Group;
-  setSize(width: number, height: number): void;
+  /** width・height: 3D の面の画素 / cssWidth: 画面の幅（CSS の px） */
+  setSize(width: number, height: number, cssWidth: number): void;
   /** 写り込みと下描き。hidden: 写さない物 */
   prepare(camera: THREE.PerspectiveCamera, cssWidth: number, reflect: boolean, hidden: readonly THREE.Object3D[]): void;
   dispose(): void;
@@ -106,9 +109,10 @@ export function buildPlate(renderer: THREE.WebGLRenderer, scene: THREE.Scene, fi
   };
   return {
     world,
-    setSize(w, h) {
-      mirror.setSize(Math.ceil(w / 3), Math.ceil(h / 3));
-      under.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
+    setSize(w, h, cssWidth) {
+      const k = Math.min(1, (cssWidth * SOFT) / w);
+      mirror.setSize(Math.ceil((w * k) / 3), Math.ceil((h * k) / 3));
+      under.setSize(Math.ceil((w * k) / 2), Math.ceil((h * k) / 2));
       top.material.uniforms.uRes.value.set(w, h);
       own.uPr.value.set(under.width, under.height);
     },

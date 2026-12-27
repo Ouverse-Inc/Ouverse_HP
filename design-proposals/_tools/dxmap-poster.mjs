@@ -35,7 +35,7 @@ const out = fileURLToPath(new URL('../../src/assets/dxmap/sky.webp', import.meta
 const shot = await page.screenshot();
 // 絵が届くまでのぼかし。4KB より小さいので、Vite が CSS に埋め込む
 await sharp(shot).resize(48).blur(1.2).webp({ quality: 40 }).toFile(out.replace('sky.webp', 'sky.tiny.webp'));
-const { size } = await sharp(shot).resize(1920).webp({ quality: 62, effort: 6, smartSubsample: true }).toFile(out);
+const { size } = await sharp(shot).webp({ quality: 58, effort: 6, smartSubsample: true }).toFile(out);
 /** grow: 絵より少し大きく敷く割合 */
 const at = (grow) => {
   const w = 1440 * k * grow, h = 1000 * k * grow, x = usual.x - px - shotAt.x * k - w / 2, y = usual.y - shotAt.y * k - h / 2;

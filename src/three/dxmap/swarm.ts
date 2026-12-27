@@ -82,7 +82,7 @@ export function createBalls(world: THREE.Group, camera: THREE.Camera, metals: Me
   band.customProgramCacheKey = () => 'dxmap-band';
   const upright = (top: number, bottom: number, sides: number) => new THREE.CylinderGeometry(top, bottom, 1, sides).translate(0, 0.5, 0);
   const swarms = {
-    glass: new Swarm(new THREE.SphereGeometry(1, 72, 48), createGlass(sun), N, { order: 20, cast: false, hot: true, sort: true }),
+    glass: new Swarm(new THREE.SphereGeometry(1, 112, 72), createGlass(sun), N, { order: 20, cast: false, hot: true, sort: true }),
     // 球の裏の暗い膜。模型の後ろを落として、模型を浮かせる
     deep: new Swarm(new THREE.SphereGeometry(0.985, 48, 32), new THREE.MeshBasicMaterial({ color: 0x050d1c, side: THREE.BackSide, transparent: true, opacity: 0.42, depthWrite: false }), N, { order: 2, cast: false, models: true }),
     band: new Swarm(new THREE.TorusGeometry(0.62, 0.022, 10, 84).rotateX(Math.PI / 2).translate(0, -0.8, 0), band, N, { hot: true }),
