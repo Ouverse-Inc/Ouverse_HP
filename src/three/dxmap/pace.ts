@@ -17,8 +17,8 @@ const TIERS: readonly Tier[] = [
 /** 高の細かさで 1 枚を描く時間（ms）がこれより短ければ、高・中。1 コマは 16.7ms で、中は高の 6 割の時間で描ける */
 const FAST = [14, 22];
 /** 続けて何枚描いて測るか・何回測るか。1 枚ずつ待つと、GPU が合間に休んで遅く出る。混んだ時に引きずられないよう、一番速かった回で決める */
-const RUN = 4, TRIES = 6;
-/** 段を下げた後、待機がこのコマ数だけ遅れなく続いたら、測り直す。重い端末で何度も止めないよう、RETRIES 回まで */
+const RUN = 4, TRIES = 3;
+/** 段を下げた後、待機がこのコマ数だけ遅れなく続いたら、短く測り直す。RETRIES 回まで。はっきり遅かった端末（境目の 3 倍）では、測るだけで止まって見えるので測り直さない */
 const CALM = 180, RETRIES = 2;
 
 export interface Canvas {
@@ -32,6 +32,8 @@ export interface Canvas {
 export class Pace {
   private tier = 0; private retries = 0; private n = 0; private seen = 0; private late = 0;
   private mode: 'move' | 'idle' | 'still' = 'move';
+  /** 前に測った、1 枚の時間 */
+  private took = 0;
   /** いま効いている細かさ。0 なら次のコマで決め直す */
   private ratio = 0; private asleep = false; private odd = false;
   constructor(private readonly canvas: Canvas) {}
@@ -42,19 +44,20 @@ export class Pace {
   private enter(mode: 'move' | 'idle' | 'still') { if (this.mode !== mode) { this.mode = mode; this.seen = this.late = 0; } this.apply(); }
   private shift(tier: number) { this.tier = tier; this.ratio = 0; this.apply(); }
   /** 高の細かさで描いて測り、段を決める。素材とシェーダーがそろってから呼ぶ。最後に、決めた段の絵を画面に残す */
-  pick() {
+  pick(tries = TRIES, run = RUN) {
     const { canvas } = this;
     this.shift(0);
     canvas.render(true, true); // 1 枚目は、面を用意する時間が入る
     canvas.finish();
     let ms = Infinity;
-    // はっきり重い端末は、それ以上待たせない
-    for (let i = 0; i < TRIES && ms > FAST[0] && (i < 2 || ms < FAST[1] * 2); i++) {
+    for (let i = 0; i < tries && ms > FAST[0]; i++) {
       const from = performance.now();
-      for (let k = 0; k < RUN; k++) canvas.render(true, true);
+      for (let k = 0; k < run; k++) canvas.render(true, true);
       canvas.finish();
-      ms = Math.min(ms, (performance.now() - from) / RUN);
+      ms = Math.min(ms, (performance.now() - from) / run);
+      if (ms > FAST[1] * 2) break; // はっきり重い端末を、それ以上待たせない
     }
+    this.took = ms;
     const tier = ms <= FAST[0] ? 0 : ms <= FAST[1] ? 1 : 2;
     if (tier) { this.shift(tier); canvas.render(true, true); }
   }
@@ -85,12 +88,12 @@ export class Pace {
   }
   /** 待機に余裕が続いたら、測り直す（ほかの仕事で混んでいた時に下げたまま、粗い絵を見せ続けない） */
   private retry(ms: number) {
-    if (this.tier === 0 || this.retries >= RETRIES) return;
+    if (this.tier === 0 || this.retries >= RETRIES || this.took > FAST[1] * 3) return;
     this.seen = ms > 21 ? 0 : this.seen + 1;
     if (this.seen < CALM / 2) return;
     this.seen = 0;
     this.retries++;
-    this.pick();
+    this.pick(1, 2);
   }
   /** 動いている間に遅れが続いたら、1 段落とす */
   private watch(ms: number) {
