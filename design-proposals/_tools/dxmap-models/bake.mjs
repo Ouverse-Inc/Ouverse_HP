@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { KINDS, PALETTE } from '../../../src/three/dxmap/palette.ts';
+import { LEAST, orient } from './orient.mjs';
 
 const run = promisify(execFile);
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -27,6 +28,8 @@ const PIVOT = { construction: [0.48, 0, -0.5] };
 const PRECISION = { full: [], lite: ['-vp', '11'] };
 /** 軽い版の間引き。材質ごとに分かれている段階で、今までと同じ設定で行う */
 const THIN = ['-si', '0.5', '-sa'];
+/** 裏が見える所を直すときに、増やしてよい大きさ */
+const MORE = 1.05;
 /** 入口で最初から細かい版を読む業種。build.mjs の HERO と合わせる */
 const HERO = 'construction';
 
@@ -203,7 +206,7 @@ async function inscribeFit(glb) {
 }
 
 // ======== 1 体を焼く
-/** out/<id>.<kind>.raw.glb → out/<id>.<kind>.glbz。戻り値の size は gzip した後の大きさ */
+/** out/<id>.<kind>.raw.glb → out/<id>.<kind>.glbz。戻り値の size は gzip した後の大きさ、faces は直した面の数 */
 export async function bake(id, kind) {
   const raw = join(OUT, `${id}.${kind}.raw.glb`);
   // 軽い版は、材質ごとに分かれているうちに間引く。-noq で量子化はせず、精度は最後の 1 回だけに任せる
@@ -212,17 +215,31 @@ export async function bake(id, kind) {
     source = join(OUT, `${id}.lite.thin.glb`);
     await gltfpack(['-i', raw, '-o', source, '-noq', '-km', '-kn', '-kv', ...THIN]);
   }
-  const merged = join(OUT, `${id}.${kind}.merged.glb`);
-  await writeFile(merged, build(id, collect(id, readGlb(await readFile(source)))));
-  // -km: solid・veil・clear の名前を残す / -kn: body・crane を外から動かせるように残す / -kv: COLOR_0 を落とさせない
-  const packed = join(OUT, `${id}.${kind}.packed.glb`);
-  await gltfpack(['-i', merged, '-o', packed, '-cc', '-km', '-kn', '-kv', ...PRECISION[kind]]);
-  const { glb, tris } = await inscribeFit(await readFile(packed));
+  const parts = collect(id, readGlb(await readFile(source))), mend = orient(parts, (key) => (key.startsWith('crane/') ? PIVOT[id] : [0, 0, 0]));
+  /** 圧縮までして、大きさを見る */
+  const pack = async (now) => {
+    const merged = join(OUT, `${id}.${kind}.merged.glb`), packed = join(OUT, `${id}.${kind}.packed.glb`);
+    await writeFile(merged, build(id, now));
+    // -km: solid・veil・clear の名前を残す / -kn: body・crane を外から動かせるように残す / -kv: COLOR_0 を落とさせない
+    await gltfpack(['-i', merged, '-o', packed, '-cc', '-km', '-kn', '-kv', ...PRECISION[kind]]);
+    const { glb, tris } = await inscribeFit(await readFile(packed));
+    return { glb, tris, gz: gzipSync(glb, { level: 9 }) };
+  };
+  // 裏が見える所を直す。直す前より MORE を超えて重くなるなら、狭くしか見えない所からあきらめる
+  const plain = await pack(parts);
+  let done = plain, faces = { turned: 0, doubled: 0, least: 0 };
+  for (const least of LEAST) {
+    const now = mend(least);
+    if (!now.faces.turned && !now.faces.doubled) break;
+    done = await pack(now.parts);
+    faces = now.faces;
+    if (done.gz.length <= plain.gz.length * MORE) break;
+  }
+  const { glb, tris, gz } = done;
   await writeFile(join(OUT, `${id}.${kind}.baked.glb`), glb);
   const file = join(OUT, `${id}.${kind}.glbz`);
-  const gz = gzipSync(glb, { level: 9 });
   await writeFile(file, gz);
-  return { file, size: gz.length, tris };
+  return { file, size: gz.length, tris, faces };
 }
 
 // ======== 使い方
@@ -240,7 +257,7 @@ if (import.meta.filename === process.argv[1]) {
       try {
         const out = await bake(id, kind);
         done.push({ id, kind, ...out });
-        console.log(`✓ ${`${id}.${kind}`.padEnd(22)} ${(out.size / 1024).toFixed(0)}KB tris=${out.tris}`);
+        console.log(`✓ ${`${id}.${kind}`.padEnd(22)} ${(out.size / 1024).toFixed(0)}KB tris=${out.tris} 裏返した面 ${out.faces.turned}・裏に足した面 ${out.faces.doubled}${out.faces.least ? `（見える広さ ${out.faces.least} 以上）` : ''}`);
         if (install && !(id.startsWith('job-') && kind === 'full')) await copyFile(out.file, join(SITE, `${id}.${kind}.glbz`));
       } catch (e) { failed = true; console.error(`✗ ${id}.${kind}: ${e.message ?? e}`); }
     }

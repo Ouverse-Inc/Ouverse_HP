@@ -9,6 +9,9 @@
 | `jobs/job-<名前>.py` | 業務の球に入れる小さな模型。40px に縮めても見分けがつく形にする。軽い版だけを使う |
 | `build.mjs` | Blender での書き出しと、下の `bake.mjs`。`node build.mjs <id …>`。`--install` を付けると `src/assets/dxmap/` へ写す |
 | `bake.mjs` | `out/` の `*.raw.glb` を、1 体 3 枚にまとめて圧縮した `<id>.<kind>.glbz` にする。Blender を流さずに作り直すなら `node bake.mjs [--install] <id …>` |
+| `orient.mjs`・`rays.mjs` | `bake.mjs` の中で、見る人から裏が見える面を直す（下の「面の向き」） |
+| `pocket.mjs` | 軽い版から、影を焼き込んだスマホ用の模型を作る |
+| `faces.mjs`（`faces.html`・`faces.ts`） | 裏向きの面が見えていないかを、サイトが読む全部の模型で調べる。`node faces.mjs <出力フォルダ> [id …]`（約 20 秒）。模型を作り直したら、必ず流す |
 | `view.html`・`view.ts` | サイトと同じ材質・同じガラスの惑星に入れて描く |
 | `shots.mjs` | 画面の写しを撮る。`node shots.mjs <vite dev の URL> <出力フォルダ> <id …>` |
 
@@ -23,6 +26,15 @@
 - `body` の `extras.fit` に `{ scale, sink }`（`GLTFLoader` では `body.userData.fit`）。球の内側いっぱいに入る倍率と、床を沈める深さ。圧縮した後の頂点で解く
 - `EXT_meshopt_compression` のまま。`GLTFLoader` に `MeshoptDecoder` を渡す
 - **パレットの並びを変えたら、模型を焼き直す**（`node bake.mjs --install`）。色・粗さ・金属・透け具合だけの変更なら、焼き直しは要らない
+
+## 面の向き
+
+サイトの材質は表の面しか描かない（片面）。裏向きの面が手前に来ると、そこに穴が開いて見える。
+
+- 起きる所: 1 枚の布・紙・切り離した三角形（`finish()` の向きの計算が当てずっぽうになる）、輪郭が重なった `lathe`、軽い版の間引きで面が抜けた所
+- 直し方: `orient.mjs` が、見る向き 21 通りから光線を当てる。裏だけが見える面は裏返し、両側が見える面には裏の 1 枚を足す。もとから正しい面には触らない
+- 重さ: 直す前より 5% を超えて重くなる模型は、狭くしか見えない所からあきらめる
+- 絵も撮り直す: 模型を替えたら `pocket.mjs` → `../dxmap-pocket.mjs`（`balls` を先に）→ `../dxmap-poster.mjs` の順に流す
 
 ## 決まり
 
