@@ -54,8 +54,8 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
   const WAIT = 400, HOLD = 1800, CUT = 6000, FULL = 260, TYPE = 2500;
   /** 大きさ: 読んでみるまで分からない物の見当・JS の合計 */
   const SIZE = 100e3, CODE = js * 1e3;
-  /** 一度に頼む数 [細い回線, ふつう, 返事の遅い配信元]。JS の届く速さが THIN（1 ms に何バイトか）より遅ければ細い回線で、待つのをやめる時までに細かい模型はそろわない。MODEL: 模型 1 つのおよその大きさ */
-  const LANES = [2, 6, 24], THIN = 250, MODEL = 50e3;
+  /** 一度に頼む数 [細い回線, ふつう, 返事の遅い配信元]。届く速さが THIN（1 ms に何バイトか）より遅ければ細い回線で、待つのをやめる時までに細かい模型はそろわない。MODEL: 模型 1 つのおよその大きさ。RECORD: https がまとめて開く大きさ */
+  const LANES = [2, 6, 24], THIN = 225, MODEL = 50e3, RECORD = 16384;
   const root = document.documentElement, store = 'dxm-seen', after = (ms: number) => new Promise<void>((done) => { setTimeout(done, Math.max(0, ms)); });
   let seen = false;
   try { seen = !!sessionStorage.getItem(store); } catch { /* 覚えられない端末では、毎回はじめて来たことにする */ }
@@ -96,13 +96,16 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
   /** 先に読む物を、順番の列に並べる。JS を読み終えた時か、3D が最初の物を頼んだ時の、早い方に 1 回だけ */
   let list = () => {};
   const relax = () => { if (left && !busy && !line.length) { const rest = gate.rest; gate.rest = undefined; rest?.(); } };
-  /** 届いた JS から、回線の速さと、返事を待つ時間を見る。待つ時間は回線の細さに数えない（配信元に写しが無いと、太い回線でも長い）。大きい JS は本体も途切れて届くことがあるので、小さい JS まで見て一番速い物で決める。本当に細い回線では、小さい JS も遅い */
+  /**
+   * 届いた物から、回線の速さ（1 ms に何バイトか。分からなければ 0）を見て、一度に頼む数を決める。
+   * 返事を待つ時間は細さに数えない（配信元に写しが無いと、太い回線でも長い）。
+   * 返事が見えた時には、最初の RECORD まで届いている。その後に届いた分だけで割れば、本当の速さを超えない。途切れて届いた物は遅く見えるので、一番速い物で決める
+   */
   function gauge() {
-    const js = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => /\.js$/.test(e.name) && e.transferSize > e.encodedBodySize), rate = Math.max(0, ...js.filter((e) => e.encodedBodySize > 8e3).map((e) => e.encodedBodySize / Math.max(1, e.responseEnd - e.responseStart)));
-    if (!rate) return;
-    slow = rate < THIN;
+    const all = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => e.transferSize > e.encodedBodySize), rate = Math.max(0, ...all.filter((e) => e.encodedBodySize > RECORD + 8e3).map((e) => (e.encodedBodySize - RECORD) / Math.max(1, e.responseEnd - e.responseStart)));
     // 返事を待つ間も回線が空かないだけ頼む。多すぎると、途中で押された業種が後回しになる
-    lanes = slow ? LANES[0] : Math.min(LANES[2], LANES[1] + Math.floor((rate * js.reduce((sum, e) => sum + e.responseStart - e.requestStart, 0)) / js.length / MODEL));
+    if (rate) lanes = rate < THIN ? LANES[0] : Math.min(LANES[2], LANES[1] + Math.floor((rate * all.reduce((sum, e) => sum + e.responseStart - e.requestStart, 0)) / all.length / MODEL));
+    return rate;
   }
   function next() { while (busy < lanes && line.length) { busy++; line.shift()!.run(); } }
   /** 列に並べる。読み終えた物は、受け取られるまで持っておく */
@@ -113,7 +116,7 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
     files.set(url, got);
     return got;
   }
-  const watch = typeof PerformanceObserver === 'function' ? new PerformanceObserver((list) => { for (const e of list.getEntries() as PerformanceResourceTiming[]) if (/\.js$/.test(e.name)) { const p = parts.get(new URL(e.name).pathname); if (p) p.got = p.size; else code = Math.min(CODE, code + e.encodedBodySize); } count(); }) : null;
+  const watch = typeof PerformanceObserver === 'function' ? new PerformanceObserver((list) => { for (const e of list.getEntries() as PerformanceResourceTiming[]) if (/\.js$/.test(e.name)) { const p = parts.get(new URL(e.name).pathname); if (p) p.got = p.size; else code = Math.min(CODE, code + e.encodedBodySize); } count(); if (slow) { /* 途切れていただけなら、後から届いた物で分かる。読む物はそのままで、頼む数を増やす */ gauge(); next(); } }) : null;
   watch?.observe({ type: 'resource', buffered: true });
 
   /* ---- 盤 ---- */
@@ -142,7 +145,8 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
       pick(files);
       list = () => {
         list = () => {};
-        gauge();
+        const rate = gauge();
+        slow = rate > 0 && rate < THIN;
         // 細い回線なら、読む量を、代わりに読む物で数え直す
         if (slow) pick(light);
         for (const [url] of slow ? light : files) ask(url);

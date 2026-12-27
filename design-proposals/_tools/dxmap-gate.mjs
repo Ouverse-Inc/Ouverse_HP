@@ -1,7 +1,7 @@
 // /dx-map を開いた直後（読み込みの盤・波・開き方ごとの始まり方）を確かめる。使い方: node design-proposals/_tools/dxmap-gate.mjs build <出力フォルダ> [frames far align ways direct broken]（既定は全部。約 4 分。分けて同時に流すと、時間の数字が悪くなる）
 //   先に npx vite build && node scripts/prerender-meta.mjs。build/ を、本番と同じに圧縮して配りながら開く
 //   frames: 15Mbps・4G 相当（1.6Mbps）・手元の速さの 3 つで、PC とスマホの 0〜8 秒のコマを撮って 1 枚に並べる。字と盤が出るまでの時間・字の欠け・位置のずれ・盤が戻らないこと
-//   far:    1 件ごとの返事が 0.7 秒かかる配信元と、大きい JS の本体が途切れて届く配信元（どちらも写しの無い時）、4G 相当。配信元が遅いだけの太い回線を、細い回線と取り違えないこと
+//   far:    写しの無い配信元（1 件ごとの返事が 0.7 秒かかる・大きい物が途切れて届く）と、細い回線（4G 相当・https で 1.6Mbps）。配信元が遅いだけの太い回線と、本当に細い回線を取り違えないこと
 //   align:  読み込みの盤（dial.ts）と 3D の盤の、軌道の線と十字のずれ（dial.ts の boxOf と、three/dxmap/view.ts の fitSky・pocket/sky.ts の frameTo が合っているか）。12 の大きさ
 //   ways:   読み直し・戻る・トップから来る・業種のリンク・画面の例の読み直し・動きを減らす設定・3D の無い端末・JS が来る前と、3D が盤を待っている間に一覧を押す
 //   direct: 24 業種・業態・画面の一覧のリンクと、画面の例の読み直し。見出しと「戻る」が 1 秒以内に最終の位置へ出る・入口の物と違う業種の球を 1 コマも出さない
@@ -17,18 +17,18 @@ import { JOB, asked, browser, fail, isBad, isSmall, out, url as build } from './
 
 mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' }, small = new Map();
-/** 1 件ごとの返事を、どれだけ遅らせるか（ms）。drip: 50KB を超える JS の本体を、どれだけかけて少しずつ送るか（ms） */
-let lag = 0, drip = 0;
+/** 1 件ごとの返事を、どれだけ遅らせるか（ms）。drip: [当てはまる物を, 何 ms かけて少しずつ送るか]。pipe: https の細い回線のまね（1 ms に何バイトか。全部で 1 本を分け合い、最初の 16KB は見出しとまとめて届く。Chrome の絞り方は https をほどいた後なので、こうならない） */
+let lag = 0, drip = null, pipe = 0, free = 0;
+const nap = (ms) => new Promise((done) => setTimeout(done, ms)), carry = (bytes, width) => { free = Math.max(free, performance.now()) + bytes / width; return nap(free - performance.now()); };
 const server = createServer(async (q, r) => {
   const path = new URL(q.url, 'http://x').pathname, file = path === '/' ? '/index.html' : extname(path) ? path : `${path}.html`;
   try {
     let body = await readFile(join(build, file));
     const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'public,max-age=31536000,immutable' : 'public,max-age=0,must-revalidate' };
     if (/\.(html|js|css|svg|json)$/.test(file)) { if (!small.has(file)) small.set(file, brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })); body = small.get(file); head['content-encoding'] = 'br'; }
-    if (lag) await new Promise((done) => setTimeout(done, lag));
-    r.writeHead(200, { ...head, 'content-length': body.length });
-    if (drip && extname(file) === '.js' && body.length > 50e3) for (let i = 0; i < 20; i++) { r.write(body.subarray((body.length * i) / 20, (body.length * (i + 1)) / 20)); await new Promise((done) => setTimeout(done, drip / 20)); }
-    else r.write(body);
+    if (lag) await nap(lag);
+    const shared = pipe, step = !pipe && drip?.[0].test(file) ? drip[1] / 20 : 0, cut = shared ? 16384 : step ? body.length / 20 : body.length;
+    for (let at = 0; at < body.length && !r.destroyed; at += cut) { const piece = body.subarray(at, at + cut); if (shared) await carry(piece.length, shared); if (!at) r.writeHead(200, { ...head, 'content-length': body.length }); r.write(piece); if (step) await nap(step); }
     r.end();
   } catch { r.writeHead(404).end(); }
 });
@@ -223,12 +223,15 @@ async function direct(name) {
 /* ---- 返事の遅い配信元 ---- */
 async function far(size) {
   const { ok, end } = sheet(`返事の遅い配信元 ${size}`);
-  for (const [name, wait, slow, net, thin] of [['返事が 0.7 秒の太い回線', 700, 0, null, false], ['大きい JS だけ途切れて届く太い回線', 300, 1200, null, false], ['4G 相当', 0, 0, NETS['4G 相当'], true], ['4G 相当で、返事も 0.35 秒', 350, 0, NETS['4G 相当'], true]]) {
-    lag = wait; drip = slow;
+  /** 細かい方を読むか・軽い方を読むか。faster: はじめは細い回線に見えても、届いた模型で太いと分かり、頼む数を増やす */
+  for (const [name, wait, slow, width, net, thin, faster] of [['返事が 0.7 秒の太い回線', 700, null, 0, null, false], ['大きい JS だけ途切れて届く太い回線', 300, [/(index|glass)-[^/]*\.js$/, 1200], 0, null, false], ['模型のほかは、みな途切れて届く太い回線', 300, [/\.(js|woff2|webp|png|css)$/, 1200], 0, null, true, true], ['4G 相当', 0, null, 0, NETS['4G 相当'], true], ['4G 相当で、返事も 0.35 秒', 350, null, 0, NETS['4G 相当'], true], ['https で 1.6Mbps', 150, null, 200, null, true]]) {
+    lag = wait; drip = slow; pipe = width;
     const v = await visit(size, { net }); await v.page.goto(url, { waitUntil: 'commit' }); await v.live();
-    const got = await v.page.evaluate(() => window.dxmGate.slow); ok(`${name}: ${thin ? '軽い方を少しずつ読む' : '細い回線とみなさない'}`, got === thin && !v.errors.length, `${got} ${v.errors.join()}`); await v.context.close();
+    const [got, most] = await v.page.evaluate(() => { const all = performance.getEntriesByType('resource').filter((e) => /\.glbz$/.test(e.name)); return [window.dxmGate.slow, Math.max(...all.map((e) => all.filter((x) => x.startTime <= e.startTime && x.responseEnd > e.startTime).length))]; });
+    const many = thin && !faster ? most <= 2 : isSmall(size) || most > 2; // スマホの入口が読む模型は 3 つだけ
+    ok(`${name}: ${faster ? '軽い方を、途中から多く頼んで読む' : thin ? '軽い方を少しずつ読む' : '細い回線とみなさない'}`, got === thin && many && !v.errors.length, `細い ${got}・同時に ${most} 件 ${v.errors.join()}`); await v.context.close();
   }
-  lag = drip = 0;
+  lag = pipe = 0; drip = null;
   end();
 }
 
