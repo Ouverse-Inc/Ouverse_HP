@@ -1,10 +1,12 @@
 /* dxmap-pocket.mjs が開くページの中身。スマホ版の 3D の部品をそのまま使って、絵を撮る */
 import * as THREE from 'three';
-import { createLoader } from '../../src/three/dxmap/loader';
+import { createLoader, type Read } from '../../src/three/dxmap/loader';
 import { createMetals } from '../../src/three/dxmap/metals';
 import { CELL, addLights, createShapes, makeBall, rad } from '../../src/three/dxmap/pocket/parts';
 import { createSky } from '../../src/three/dxmap/pocket/sky';
 import { bakeRoom } from '../../src/three/dxmap/studio';
+
+const read: Read = (url) => fetch(url).then((r) => r.arrayBuffer());
 
 /** 描いた直後の絵を読む。ガラスの光は、濃さ（alpha）より明るいことがある。そのまま書き出すと色が欠けるので、濃さを光まで上げる */
 function png(from: HTMLCanvasElement) {
@@ -29,7 +31,7 @@ export async function atlas(urls: string[], cell: number, tilt: number) {
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.25;
   renderer.autoClear = false;
-  const scene = new THREE.Scene(), load = createLoader(new AbortController().signal), Z = 5.5;
+  const scene = new THREE.Scene(), load = createLoader(read), Z = 5.5;
   scene.environment = bakeRoom(renderer).texture;
   scene.environmentIntensity = 0.55;
   addLights(scene, [0, 0, 3]);
@@ -49,14 +51,14 @@ export async function atlas(urls: string[], cell: number, tilt: number) {
   return png(canvas);
 }
 
-/** 入口の 1 枚。R は手前の球の半径（px）。what: hero 手前の球だけ（透ける）/ rest 手前の球の無い盤 */
-export async function still(what: 'hero' | 'rest', picks: number[], modelUrls: string[], atlasUrl: string, width: number, height: number, spot: { x: number; foot: number; R: number }) {
+/** 入口の 1 枚。R は手前の球の半径（px）。what: hero 手前の球だけ（透ける）/ empty 模型の入っていない手前の球 / rest 手前の球の無い盤 */
+export async function still(what: 'hero' | 'empty' | 'rest', picks: number[], modelUrls: string[], atlasUrl: string, width: number, height: number, spot: { x: number; foot: number; R: number }) {
   const shots: string[] = [];
   for (const i of picks) {
-    const canvas = document.createElement('canvas'), sky = await createSky({ canvas, count: 24, start: i, tier: 'high', calm: true, modelUrl: (n) => modelUrls[n], atlasUrl, onMove() {}, onLost() {} });
+    const canvas = document.createElement('canvas'), sky = await createSky({ canvas, count: 24, start: i, tier: 'high', calm: true, modelUrl: (n) => modelUrls[n], atlasUrl, read, first: 'still', cut: new Promise(() => {}), onMove() {}, onLost() {} });
     sky.layout({ width, height, sky: spot, industry: spot, rail: null });
     await Promise.all([sky.ready(i - 1), sky.ready(i), sky.ready(i + 1)]);
-    await sky.begin();
+    await sky.begin(false);
     sky.still(what);
     shots.push(png(canvas));
     sky.dispose();

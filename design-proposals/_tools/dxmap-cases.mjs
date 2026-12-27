@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INDUSTRIES } from '../../src/pages/dxmap/data.ts';
+import { FORMAL } from '../../src/pages/dxmap/formal.ts';
 import { withMarks, withStock } from './dxmap-marks.mjs';
 
 const [from, validate, ...only] = process.argv.slice(2);
@@ -59,7 +60,8 @@ for (const id of ids) {
   if (id === 'common') writeCases(id, { id, screens });
   else {
     if (d.short && NAMES.get(id) !== d.short) console.log(`… ${id}: 短い名前が data.ts と違う: ${d.short}`);
-    writeCases(id, { id, ...(d.short && { name: d.name }), page: d.page, flow: d.flow.map(text), core: text(d.core), screens, crafted: d.crafted?.map((s) => withStock(pick(s, SCREEN))) });
+    if ((FORMAL[id] ?? NAMES.get(id)) !== d.name) console.log(`… ${id}: 正式な名前が formal.ts と違う: ${d.name}`);
+    writeCases(id, { id, page: d.page, flow: d.flow.map(text), core: text(d.core), screens, crafted: d.crafted?.map((s) => withStock(pick(s, SCREEN))) });
     if (d.purpose) writeOverview(id, { id, ...pick(d, OVERVIEW), ask: askOf(id, d.ask), ai: pick(d.ai, ['text', 'job', d.ai.screen ? 'screen' : '']) });
   }
   console.log(`✓ ${id}: 画面 ${screens.length}・出典 ${new Set(screens.flatMap((s) => s.sources.map((x) => x.url))).size}`);

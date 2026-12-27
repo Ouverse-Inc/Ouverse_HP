@@ -1,19 +1,18 @@
-// /dx-map のスマホ・タブレットの版（src/pages/dxmap/pocket）の段を確かめる。使い方: node design-proposals/_tools/dxmap-small.mjs <url> <出力フォルダ> [layout:390x844 contrast:390x844 touch:390x844 keys:390x844 flat first] [--only=業種名の一部]
+// /dx-map のスマホ・タブレットの版（src/pages/dxmap/pocket）の段を確かめる。使い方: node design-proposals/_tools/dxmap-small.mjs <url> <出力フォルダ> [layout:390x844 contrast:390x844 touch:390x844 keys:390x844 flat] [--only=業種名の一部]
 //   layout:<大きさ>    入口・24 業種の一覧・24 業種の段（すべての業務と、業態を 1 つずつ選んだ姿。目的と測り方は開く）で、切れ・はみ出し・重なり・語の途中の改行・44px 未満の押す所。写しも残す
 //   contrast:<大きさ>  同じ段で、文字と地の明るさの比（4.5 未満を出す）。画面の例が開いた姿の、頭と下の説明も
 //   touch:<大きさ>     指で払う = 回る・縦に払う = ページが送られる・球を押す = 1 段だけ進む・横の球を押す = 手前へ・目盛り
 //   keys:<大きさ>      キーボードだけで、入口 → 業種 → 画面 → 戻る。動きを減らす設定でも
 //   quick:<大きさ>     画面が開く途中で「次の業務」を押してから閉じる。画面の例が消えて、業務の行を指で押せるか。閉じる途中で開き直しても、画面の例が見えるか
 //   flat               3D の無い端末（WebGL なし・データ節約）で、絵のまま最後まで使えるか
-//   first              4G 相当・CPU 4 倍の遅さで、最初の絵と、押せるようになるまで
 //   fps                指で回す間・業種へ入る間・画面が開く間のコマ
-// 問題があれば終了コード 1。画面の例の中身は dxmap-results.mjs と dxmap-paper.mjs、探す・うちもこれは dxmap-find.mjs が測る
+// 問題があれば終了コード 1。画面の例の中身は dxmap-results.mjs と dxmap-paper.mjs、探す・うちもこれは dxmap-find.mjs、開いた直後（遅い回線で題・一覧・盤が出るまで）は dxmap-gate.mjs が測る
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { READY, asked, browser, fail, flush, isBad, measure, only, open, out, ratios, report, tapOn, url, views } from './dxmap-tour.mjs';
 
 const SIZES = ['390x844', '360x640', '320x568', '640x960', '744x1133', '768x1024', '1180x820', '1366x625', '844x390'];
-const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'quick:390x844', 'quick:1180x820', 'flat', 'first', 'fps'];
+const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'quick:390x844', 'quick:1180x820', 'flat', 'fps'];
 mkdirSync(out, { recursive: true });
 const wait = (page, ms) => page.waitForTimeout(ms), at = (page) => page.locator('main.dxm').getAttribute('data-view');
 
@@ -190,24 +189,6 @@ async function flat() {
   }));
   end();
 }
-async function first() {
-  const { ok, end } = sheet('最初の表示（4G 相当 1.6Mbps・往復 150ms・CPU 4 倍）');
-  for (const [size, limit] of [['390x844', 2500], ['768x1024', 2500], ['1180x820', 2500], ['844x390', 2500], ['360x640', 2500], ['1366x625', 2500]]) {
-    const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), cdp = await page.context().newCDPSession(page); let bytes = 0;
-    await cdp.send('Network.enable'); cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200000, uploadThroughput: 93750 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    await page.addInitScript(() => { window.seen = { lcp: 0, shift: 0, fcp: 0 }; new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.seen.lcp = e.startTime; window.seen.what = `${e.element?.className ?? ''} ${(e.url || '').split('/').pop()}`; } }).observe({ type: 'largest-contentful-paint', buffered: true }); new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.seen.shift += e.value; (window.seen.from ??= []).push(`${Math.round(e.startTime)}:${e.value.toFixed(2)}:${e.sources.map((x) => x.node?.className ?? x.node?.nodeName).join('+')}`); } }).observe({ type: 'layout-shift', buffered: true }); new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.seen.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); });
-    await page.goto(url, { waitUntil: 'commit' });
-    // 手前の球の絵が届いて描けるまで
-    await page.waitForFunction(() => { const e = document.querySelector('.pk-near'), u = e && getComputedStyle(e).backgroundImage.match(/url\("(.*?)"\)/)?.[1], r = u && performance.getEntriesByName(new URL(u, location).href)[0]; return r?.responseEnd > 0 && (window.pic ??= Math.max(r.responseEnd, window.seen.fcp)); }, null, { timeout: 30000 });
-    await page.waitForSelector(READY(true), { timeout: 30000, state: 'attached' }); const ready = await page.evaluate(() => performance.now()), before = bytes;
-    await page.screenshot({ path: join(out, `first-${size}.png`) });
-    await page.waitForSelector('main[data-live]', { timeout: 60000 }); const live = await page.evaluate(() => performance.now()), s = await page.evaluate(() => ({ ...window.seen, pic: window.pic }));
-    ok(`${size}: 最初の字 ${Math.round(s.fcp)}ms・最初の絵 ${Math.round(s.pic)}ms・押せる ${Math.round(ready)}ms（ここまで ${Math.round(before / 1000)}KB）・3D ${Math.round(live)}ms（${Math.round(bytes / 1000)}KB）・ずれ ${s.shift.toFixed(3)}・LCP ${Math.round(s.lcp)}ms ${s.what}${s.from ? ` ずれの元 ${s.from.join(' / ')}` : ''}`, s.pic <= limit && s.shift < 0.02);
-    await page.close();
-  }
-  end();
-}
 async function fps() {
   const { ok, end } = sheet('コマ');
   for (const size of ['390x844', '1180x820', '844x390']) {
@@ -226,7 +207,7 @@ async function fps() {
   end();
 }
 
-const RUN = { layout, contrast, touch, keys, quick, flat, first, fps };
+const RUN = { layout, contrast, touch, keys, quick, flat, fps };
 for (const x of runs) { const [what, size] = x.split(':'), t0 = Date.now(); await RUN[what](size); console.log(`  … ${x} ${Math.round((Date.now() - t0) / 1000)} 秒`); }
 await browser.close();
 process.exit(isBad() ? 1 : 0);

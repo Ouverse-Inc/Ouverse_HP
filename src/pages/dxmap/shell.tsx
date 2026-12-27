@@ -1,14 +1,24 @@
-/* ビルドのときに scripts/prerender-meta.mjs が読む。題字・業種の一覧・入口の絵を /dx-map の HTML に書き込み、JS と 3D を待たずに出す */
+/* ビルドのときに scripts/prerender-meta.mjs が読む。題字・業種の一覧・読み込みの輪を /dx-map の HTML に書き込み、JS と 3D を待たずに出す。
+   業種や画面のリンクで来た人には、入口の代わりに、着く先の見出し（番号と業種の名前・「うちもこれ」）と「戻る」を出す */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import archivo from '../../assets/dxmap/fonts/ov-archivo.woff2';
-import medium from '../../assets/dxmap/fonts/ov-sans-jp-500-core.woff2';
 import regular from '../../assets/dxmap/fonts/ov-sans-jp-400-core.woff2';
-import plate from '../../assets/dxmap/pocket/stage.webp';
-import poster from '../../assets/dxmap/sky.webp';
+import medium from '../../assets/dxmap/fonts/ov-sans-jp-500-core.woff2';
+import heads from '../../assets/dxmap/fonts/ov-sans-jp-600-heads.woff2';
+import title from '../../assets/dxmap/fonts/ov-sans-jp-600-title.woff2';
+import logo from '../../assets/logo-mask.webp';
+import balls from '../../assets/dxmap/pocket/balls.webp';
 import { MotionProvider } from '../../motion/MotionProvider';
-import { ORRERY, SHELL_ID } from './page';
-import { heroOf } from './pocket/art';
+import { CLOSE, EYES, eyeOf, zoomOf } from '../../three/dxmap/gate';
+import { ORBITS, PLACES, STRETCH, standing } from '../../three/dxmap/placement';
+import { formalName } from './content';
+import { INDUSTRIES, PER_GROUP } from './data';
+import { ANY } from './find/keys';
+import { openGate, type Gate } from './gate';
+import { industryModels } from './loadEngine';
+import { ORRERY, SHELL_ID, boundOf, seatOf } from './page';
+import { heroOf, modelOf } from './pocket/art';
 import { formOf } from './pocket/form';
 import { FIRST, Pocket } from './pocket/Pocket';
 import { SkyMap } from './SkyMap';
@@ -16,20 +26,93 @@ import { useMapState } from './useMapState';
 
 const Orrery = () => <SkyMap map={useMapState(() => false)} onUnavailable={() => {}} />, Palm = () => <Pocket map={useMapState(() => true)} />;
 const draw = (Page: () => JSX.Element) => renderToStaticMarkup(<MotionProvider><StaticRouter location="/dx-map"><Page /></StaticRouter></MotionProvider>);
-/** 絵は media で読み分ける。スクリプトから書き込んだ preload は、Chrome が別の物とみなして 2 回読む */
-const image = (href: string, media: string) => `<link rel="preload" as="image" type="image/webp" href="${href}" media="${media}" fetchpriority="high" />`;
-/** 惑星儀の版を出す端末か。hasWebGL は、使えないと分かったときに html へ no-webgl を付ける */
-const wide = `matchMedia('${ORRERY}').matches&&!document.documentElement.classList.contains('no-webgl')`;
 
-/** どちらの版でも読む部品 */
-export const chunk = 'DxMapPage';
-export const head = [
-  image(poster, ORRERY), ...[plate, heroOf(FIRST)].map((f) => image(f, `not all and ${ORRERY}`)),
-  ...[archivo, medium, regular].map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`),
-];
-/** 版ごとの部品。窓の大きさを見て、使う方だけを読む */
-export const either = { test: wide, yes: 'SkyMap', no: 'Pocket' };
+/** 惑星儀の版の模型。大きく見える球から順に [小さい球の模型, 大きい球の模型, 拡大 1 での直径]。どちらを読むかは、engine.ts の fitBalls と同じに決める */
+const see = eyeOf(EYES.orrery), seats = INDUSTRIES.map(({ id }, i) => {
+  const { angle, radius } = PLACES[id], orbit = ORBITS[Math.floor(i / PER_GROUP)], z = Math.sin(angle) * orbit, { depth, zoom } = see(Math.cos(angle) * orbit * STRETCH, standing(radius), z), { model, fine } = industryModels(id);
+  return [model, fine, Number(((2 * radius * zoom) / depth).toFixed(4))] as const;
+}).sort((a, b) => b[2] - a[2]);
 
-/** 使わない方と、A4 の 1 枚（?sheet）を消し、使う方を見せる。業種の住所や履歴から着いた人には、入口の字を見せない */
-const choose = `{const s=document.getElementById('${SHELL_ID}'),w=${wide},p=s.lastElementChild,o=s.firstElementChild;o.hidden=p.hidden=false;if(new URLSearchParams(location.search).has('sheet'))s.remove();else if(w)p.remove();else{o.remove();const m=p.firstElementChild;m.dataset.form=(${formOf.toString()})(innerWidth,innerHeight);if(location.hash||history.state?.dxm?.depth)m.dataset.wait=''}}`;
-export const body = `<div id="${SHELL_ID}"><div hidden>${draw(Orrery)}</div><div hidden>${draw(Palm)}</div></div><script>${choose}</script>`;
+/** ビルドした部品。entry: ページの JS / orrery・palm: 版ごとの CSS（共用の物から順に）と JS */
+export interface Built { entry: string; orrery: Side; palm: Side; /** ほかのページの書体の CSS */ fonts: string }
+interface Side { css: readonly string[]; js: readonly string[]; /** 3D の JS */ solid: readonly string[] }
+/** 部品の元のファイル。shared: どちらの版でも読む / 版ごとに [ページ, 3D] */
+export const sources = { shared: ['src/main.tsx', 'src/pages/dxmap/DxMapPage.tsx'], orrery: ['src/pages/dxmap/SkyMap.tsx', 'src/three/dxmap/engine.ts'], palm: ['src/pages/dxmap/pocket/Pocket.tsx', 'src/three/dxmap/pocket/sky.ts'] };
+
+declare global { interface Window { /** 惑星儀の版を出す端末か。hasWebGL は、使えないと分かったときに html へ no-webgl を付ける */ dxmWide?: boolean } }
+
+/** <head> の始めで動く。門番を起こし、使う版の CSS だけを書き込む（media を付けた <link> は、使わない版も読まれる） */
+function wake(query: string, orrery: readonly string[], palm: readonly string[], [heads, regular, logo]: readonly [string, string, string], ids: readonly string[], any: string, bind: typeof boundOf, open: typeof openGate) {
+  const wide = window.dxmWide = matchMedia(query).matches && !document.documentElement.classList.contains('no-webgl');
+  if (!new URLSearchParams(location.search).has('sheet')) window.dxmGate = open(!wide, 0, bind(ids, any));
+  // 書体と logo は、最初に見せる字に要る物だけを先に読む（gate.ts の type と同じ組）
+  const bound = window.dxmGate?.bound, font = (href: string) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${href}">`;
+  document.write((bound ? font(heads) : `<link rel="preload" as="image" type="image/webp" crossorigin href="${logo}">` + font(regular)) + (wide ? orrery : palm).map((href) => `<link rel="stylesheet" crossorigin href="${href}">`).join(''));
+}
+
+/** 最初の画面のすぐ後で動く。使わない版と、A4 の 1 枚（?sheet）を消し、字の書体がそろったら JS、その後に模型を読み始める。
+    細い回線では、同時に読むと字も JS も遅れる */
+function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: number, seats: readonly (readonly [string, string, number])[], near: readonly string[], logo: string, built: Built, seat: typeof seatOf, names: readonly (readonly [short: string, formal: string])[], empty: string) {
+  const shell = document.getElementById(id)!, wide = window.dxmWide, gate: Gate | undefined = window.dxmGate, orrery = shell.firstElementChild as HTMLElement, palm = shell.lastElementChild as HTMLElement, bound = gate?.bound, late = !!bound || new URLSearchParams(location.search).has('go');
+  const add = (tag: 'link' | 'script', set: Record<string, string>) => new Promise<boolean>((done) => { const el = document.createElement(tag); for (const k in set) el.setAttribute(k, set[k]); el.onload = () => done(true); el.onerror = () => done(false); document.head.append(el); });
+  /** ページの部品が届かない。輪をやめ、書き込んだ絵と一覧を残す */
+  const give = () => { if (shell.isConnected) gate?.fail(); };
+  const fonts = () => { void add('link', { rel: 'stylesheet', href: built.fonts }); };
+  let begun = false;
+  const begin = () => {
+    if (begun) return;
+    begun = true;
+    const { js, solid } = wide ? built.orrery : built.palm, needed = gate?.enter === 'flat' || (!wide && bound) ? js : [...js, ...solid];
+    void add('script', { type: 'module', crossorigin: '', src: built.entry }).then((ok) => { if (!ok) give(); });
+    const read = Promise.all(needed.map((href) => add('link', { rel: 'modulepreload', crossorigin: '', href }).then((ok) => { if (!ok && js.includes(href)) give(); })));
+    if (!gate) { fonts(); return; }
+    // 業種や画面へ直に来た人には、その業種の物だけを読む
+    const k = zoom(innerWidth, innerHeight);
+    if (gate.enter === 'ring' || gate.enter === 'quiet') gate.plan(wide ? seats.map(([small, fine, size]) => (size * k >= close ? fine : small)) : late ? [] : near, read, wide ? seats.map(([small]) => small) : undefined);
+  };
+  if (!gate) { shell.remove(); begin(); return; }
+  gate.rest = fonts;
+  void gate.cut.then(give);
+  (wide ? palm : orrery).remove();
+  const main = (wide ? orrery : palm).firstElementChild as HTMLElement, all = (q: string) => main.querySelectorAll<HTMLElement>(q), shape = form(innerWidth, innerHeight), place = bound && !wide ? seat(bound, shape === 'wide') : null, view = bound ? bound.list ?? bound.at : 'sky';
+  if (!wide) main.dataset.form = shape;
+  // 着く先の見出しのうち、要る 1 つだけを残す
+  for (const el of all('[data-for]')) if (!el.dataset.for!.split(' ').includes(wide || !bound ? view : el.matches('.pk-back') ? bound.key : place!.head)) el.remove();
+  if (!bound) all('.pk-bar')[0]?.removeAttribute('data-deep');
+  else {
+    main.dataset.view = view;
+    if (place) {
+      main.dataset.at = place.at;
+      if (place.at === 'industry') { main.dataset.wait = ''; all('.pk-near')[0].style.backgroundImage = `url(${empty})`; }
+      if (place.at !== 'list' || shape !== 'wide') for (const el of all('.pk-top, .pk-all')) el.remove();
+    }
+    if (bound.index >= 0) {
+      const [short, formal] = names[bound.index], name = bound.at === 'screen' && !(place?.at === 'industry') ? short : formal;
+      for (const el of all('.dxm-name')) el.textContent = name;
+      for (const el of all('.pk-head h1 b')) el.textContent = String(bound.index + 1).padStart(2, '0');
+      // 中黒の後だけで折り返す（pocket/parts.tsx の Name と同じ形）
+      for (const el of all('.pk-head h1 > span, .pk-job small')) el.innerHTML = name.replace(/・(?=.)/g, '・</span><wbr><span>').replace(/^|$/g, (_, at: number) => (at ? '</span>' : '<span>'));
+      all('.dxm-scale button')[bound.index]?.setAttribute('aria-current', 'true');
+    }
+  }
+  // 使わない物を消してから見せる（先に見せると、使わない絵まで読み始める）
+  main.parentElement!.hidden = false;
+  // 一覧は、JS が来る前から押せる。React が始まったら、押した業種へ入る（SkyMap.tsx と Pocket.tsx）
+  shell.addEventListener('click', (e) => {
+    const at = (e.target as Element).closest('button'), rows = [...shell.querySelectorAll('.dxm-rail button, .pk-orb')], i = at ? rows.indexOf(at) : -1;
+    if (at?.classList.contains('pk-line')) shell.querySelector('.pk-all')!.scrollIntoView({ behavior: document.documentElement.classList.contains('prefers-still') ? 'auto' : 'smooth' });
+    // 着く前に戻る。画面の例からは業種へ、ほかからは入口へ
+    if (at?.matches('.pk-back, .dxm-back')) { history.replaceState(null, '', bound?.key === 'screen' && !wide ? location.href : location.pathname); location.reload(); }
+    if (i < 0) return;
+    gate.pick = i;
+    for (const row of rows) row.toggleAttribute('data-hot', row === at);
+  });
+  void gate.type(logo).then(begin);
+  setTimeout(begin, 700);
+}
+
+const call = (f: (...args: never[]) => unknown, ...args: unknown[]) => `(${f.toString()})(${args.map((a) => (typeof a === 'function' ? `(${a.toString()})` : JSON.stringify(a))).join()})`;
+/** <head> の始めに入れる書体と、スクリプト */
+export const early = (built: Built) => ({ html: [title, archivo, medium].filter((f) => !f.startsWith('data:')).map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`).join('\n    '), script: call(wake, ORRERY, built.orrery.css, built.palm.css, [heads, regular, logo], INDUSTRIES.map((d) => d.id), ANY, boundOf, openGate) });
+/** 最初の画面と、そのすぐ後のスクリプト */
+export const body = (built: Built) => ({ html: `<div id="${SHELL_ID}"><div hidden>${draw(Orrery)}</div><div hidden>${draw(Palm)}</div></div>`, script: call(start, SHELL_ID, formOf, zoomOf, CLOSE, seats, [...[0, 1, -1].map((d) => modelOf(FIRST + d)), balls], logo, built, seatOf, INDUSTRIES.map((d, i) => [d.name, formalName(i)]), heroOf(-1)) });

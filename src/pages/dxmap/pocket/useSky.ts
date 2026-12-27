@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject, type R
 import balls from '../../../assets/dxmap/pocket/balls.webp';
 import type { Sky, Tier } from '../../../three/dxmap/pocket/sky';
 import { INDUSTRIES } from '../data';
-import { modelOf } from './art';
+import { heroOf, modelOf } from './art';
+import type { Gate } from '../gate';
 import type { Form } from './form';
 
 const N = INDUSTRIES.length;
@@ -10,14 +11,7 @@ export const wrap = (i: number) => ((Math.round(i) % N) + N) % N;
 /** レールの幅（px）と、横の形で業務の並びの柱に着く所（台の左から） */
 const RAIL = 9, MAST = 72;
 
-type Device = Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-/** 3D を読んでよいか。節約の設定と、GPU の遅い端末では、絵のまま使う */
-function able() {
-  if ((navigator as Device).connection?.saveData) return false;
-  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return !!gl;
-}
+type Device = Navigator & { deviceMemory?: number };
 function tierOf(): Tier {
   const memory = (navigator as Device).deviceMemory ?? 8, cores = navigator.hardwareConcurrency ?? 6;
   return memory <= 2 || cores <= 2 ? 'low' : memory <= 4 && cores <= 6 ? 'mid' : 'high';
@@ -33,6 +27,7 @@ function curve(b: { x: number; foot: number; R: number }, x: number, y: number) 
 }
 
 interface Options {
+  /** HTML に書き込むときは無い */ gate?: Gate;
   root: RefObject<HTMLElement>; stage: RefObject<HTMLElement>; canvas: RefObject<HTMLCanvasElement>;
   form: Form; calm: boolean;
   /** 業種の段にいる */ inside: boolean;
@@ -40,8 +35,8 @@ interface Options {
   /** 手前の業種 */ at: MutableRefObject<number>;
   onMove(position: number): void;
 }
-/** 3D の惑星儀を、最初の絵が出た後に読み、CSS で決めた場所へ割り付ける。使えなければ、絵のまま */
-export function useSky({ root, stage, canvas, form, calm, inside, seen, at, onMove }: Options) {
+/** 3D の惑星儀を読み、CSS で決めた場所へ割り付ける。使えなければ、絵のまま */
+export function useSky({ gate, root, stage, canvas, form, calm, inside, seen, at, onMove }: Options) {
   const sky = useRef<Sky | null>(null), [live, setLive] = useState(false), now = useRef({ form, inside, seen, onMove });
   now.current = { form, inside, seen, onMove };
 
@@ -96,36 +91,35 @@ export function useSky({ root, stage, canvas, form, calm, inside, seen, at, onMo
   const [wanted, setWanted] = useState(seen);
   if (seen && !wanted) setWanted(true);
   useEffect(() => {
-    if (!wanted) return;
-    let gone = false, idle = 0, timer = 0, made: Sky | null = null;
-    const lost = () => { if (gone) return; sky.current = null; setLive(false); };
+    if (!wanted || !gate || gate.enter === 'flat') return;
+    let gone = false, made: Sky | null = null;
+    /** 3D をやめて、絵に戻す。用意の途中なら、この先へ進ませない */
+    const lost = () => { if (gone) return; gone = true; made?.dispose(); made = null; sky.current = null; setLive(false); gate.fail(); };
     const boot = async () => {
-      if (gone || !able()) return;
+      // 業種に直に着いた人には、その業種の絵を先に出す。3D の部品と一緒に読むと、細い回線で絵が何秒も遅れる
+      if (now.current.inside) { const image = new Image(); image.src = heroOf(at.current); await image.decode().catch(() => { /* 絵が無くても、3D で出す */ }); if (gone) return; }
       const { createSky } = await import('../../../three/dxmap/pocket/sky');
       if (gone) return;
-      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, onMove: (p) => now.current.onMove(p), onLost: lost });
+      gate.coded();
+      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, read: gate.read, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : 'still', onMove: (p) => now.current.onMove(p), onLost: lost });
       if (gone) { made.dispose(); return; }
       sky.current = made;
       layout();
-      await made.begin();
+      await made.begin(now.current.inside);
       if (gone) return;
       if (made.target !== at.current) made.to(at.current, true);
       if (now.current.inside) { made.open(true); layout(); }
       show();
-      requestAnimationFrame(() => { if (gone) return; setLive(true); if (!now.current.inside) made!.arrive(); });
+      await gate.open(() => { if (!gone) setLive(true); });
+      if (!gone) made.arrive();
     };
-    const run = () => { boot().catch(lost); };
-    const start = () => { if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(run, { timeout: 900 }); else timer = window.setTimeout(run, 60); };
-    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+    boot().catch(lost);
     return () => {
       gone = true;
-      removeEventListener('load', start);
-      if (idle) cancelIdleCallback(idle);
-      clearTimeout(timer);
       made?.dispose();
       sky.current = null;
       setLive(false);
     };
-  }, [wanted, calm, at, canvas, layout, show]);
+  }, [gate, wanted, calm, at, canvas, layout, show]);
   return { sky, live, layout, show };
 }

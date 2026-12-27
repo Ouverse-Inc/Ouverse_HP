@@ -5,9 +5,13 @@
 .dxm-io { --in: calc(var(--k) * (var(--wait, 0ms) + var(--late))); --out: calc(var(--k) * var(--gone, 90ms)); visibility: hidden; opacity: 0; transition: opacity var(--out) ease-out, transform 0s var(--out), visibility 0s var(--out), background-color .12s; }
 [data-view='sky'] [data-in~='sky'], [data-view='industry'] [data-in~='industry'], [data-view='screen'] [data-in~='screen'], [data-view='find'] [data-in~='find'], [data-view='mine'] [data-in~='mine'], [data-view='same'] [data-in~='same'] { visibility: visible; opacity: 1; transform: none; transition: opacity calc(var(--k) * var(--time, 200ms)) var(--in) ease-out, transform calc(var(--k) * var(--time, 200ms)) var(--in) ease-out, visibility 0s var(--in), background-color .12s; }
 .dxm-stage { position: fixed; inset: 0; overflow: clip; user-select: none; -webkit-user-select: none; }
-.dxm-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .8s; }
+.dxm-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .2s linear; }
 .dxm-stage[data-ready] > canvas { opacity: 1; }
-.prefers-still .dxm-stage > canvas { transition: none; }
+html.prefers-still .dxm-stage > canvas { transition: opacity .2s linear !important; }
+/* 3D より先に業種へ入った間、盤の明かりだけを敷いておく */
+html[data-enter='link'] .dxm-stage:not([data-ready]), .dxm-stage:not([data-ready]):is([data-view='industry'], [data-view='screen']) { background: radial-gradient(ellipse calc(var(--u) * 640) calc(var(--u) * 330) at calc(50vw + var(--u) * 118) calc(50vh + var(--u) * 40), #14254a, rgba(20, 37, 74, 0)), var(--ink-0); }
+/* 画面の例は、3D を待たずに見せる。開き具合はエンジンが書くが、用意の途中は閉じた姿なので従わない */
+.dxm-stage:not([data-ready])[data-open] > .dxm-panel { visibility: visible !important; }
 /* 左の文字の後ろを暗くする */
 .dxm-stage::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgba(6, 16, 33, .82), rgba(6, 16, 33, .66) calc(var(--u) * 315), rgba(6, 16, 33, 0) calc(var(--u) * 490)); pointer-events: none; opacity: 0; transition: opacity calc(var(--k) * 240ms) ease-out; }
 .dxm-stage:is([data-view='sky'], [data-view='find'], [data-view='mine'], [data-view='same'])::before { opacity: 1; transition-delay: calc(var(--k) * (260ms + var(--late))); }
@@ -34,7 +38,8 @@
 .dxm-back span { margin-left: calc(var(--u) * -7); }
 .dxm-back svg { width: calc(var(--u) * 16); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .dxm-name { --time: 240ms; --gone: 90ms; position: absolute; left: calc(var(--u) * 44 - .04em); top: calc(var(--u) * 84); font: 600 calc(var(--u) * 44)/1.1 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; pointer-events: none; transform: translateY(calc(var(--u) * 10)); transform-origin: 0 0; }
-[data-view='industry'] .dxm-name { transition: opacity calc(var(--k) * 240ms) calc(var(--k) * 130ms) ease-out, visibility 0s calc(var(--k) * 130ms), transform calc(var(--k) * 340ms) var(--ease-out); }
+/* 低い窓では戻るボタンが 44px のまま残るので、業種の名前をその下まで下げる */
+[data-view='industry'] .dxm-name { top: max(var(--u) * 86, var(--u) * 28 + 50px); transition: opacity calc(var(--k) * 240ms) calc(var(--k) * 130ms) ease-out, visibility 0s calc(var(--k) * 130ms), transform calc(var(--k) * 340ms) var(--ease-out); }
 [data-view='screen'] .dxm-name { transform: translateY(calc(var(--u) * 5)) scale(.716); transition: transform calc(var(--k) * 340ms) var(--ease-out); }
 [data-open] .dxm-head { z-index: 3; }
 
@@ -70,6 +75,8 @@
 .dxm-ring { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: var(--focus); pointer-events: none; }
 
 .dxm-labels { position: absolute; inset: 0; pointer-events: none; }
+/* 球より先に名前だけを浮かせない */
+html:not([data-enter='quiet']) .dxm-stage:not([data-ready]) > .dxm-labels { clip-path: inset(100%); }
 .dxm-label { position: absolute; left: 0; top: 0; visibility: hidden; color: var(--white); font: var(--t-name); letter-spacing: .03em; font-feature-settings: "palt"; text-align: center; text-shadow: 0 1px 3px rgba(4, 11, 24, .95); white-space: nowrap; will-change: transform; }
 .dxm-label[data-hero] { font: var(--t-main); font-feature-settings: "palt"; }
 .dxm-label[data-side] { text-align: left; }

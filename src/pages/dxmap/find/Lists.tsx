@@ -34,6 +34,8 @@ interface Props {
   /** 一番上の行で ↑。探す欄へ戻る */
   onUp(): void;
   say(said: Omit<Said, 'key'>): void;
+  /** 題を先に出してあった（MineHead.tsx） */
+  still?: boolean;
   /** 順番に見せる。無ければ釦を出さない（狭い画面） */
   onShow?(): void;
 }
@@ -88,7 +90,7 @@ export function Lists(props: Props) {
     if (open && to.dataset.hit) props.onOpen(to.dataset.hit);
   };
   return (
-    <div className="dxm-lists" key={list.at} ref={box} data-open={open ? '' : undefined} onKeyDown={onKey} onScrollCapture={settle}>
+    <div className="dxm-lists" data-still={props.still || undefined} key={list.at} ref={box} data-open={open ? '' : undefined} onKeyDown={onKey} onScrollCapture={settle}>
       {list.at === 'mine' ? <Mine {...props} /> : list.at === 'same' ? <Same {...props} kind={list.kind} /> : text ? <Results {...props} text={text} /> : <Pains {...props} />}
       <svg className="dxm-lists__clamp" data-on={open && clamp !== null ? '' : undefined} style={{ transform: `translateY(${clamp ?? 0}px)` }} viewBox="0 0 44 56" aria-hidden="true">
         <path d="M13 14h13v28H13a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3z" fill="#a8741f" /><path d="M26 14h12a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H26z" fill="#dda53b" />

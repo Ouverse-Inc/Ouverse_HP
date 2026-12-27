@@ -1,9 +1,10 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import SEO from '../../components/SEO';
 import { hasWebGL } from '../../components/stage/webgl';
+import { claimGate } from './gate';
 import { ORRERY } from './page';
-import { useMapState } from './useMapState';
+import { arrival, useMapState } from './useMapState';
 import './theme.css';
 import './base.css';
 
@@ -37,5 +38,8 @@ function MapView() {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  return <Suspense>{sky ? <SkyMap map={map} onUnavailable={() => setLost(true)} /> : <Pocket map={map} />}</Suspense>;
+  // 描く前に決める（読み込みの輪を出すかどうかで、最初の 1 枚が変わる）
+  const gate = useMemo(() => claimGate(!sky, arrival()), [sky]);
+  useEffect(() => () => { const { rest } = gate; gate.rest = undefined; gate.leave(); rest?.(); }, [gate]);
+  return <Suspense>{sky ? <SkyMap map={map} gate={gate} onUnavailable={() => setLost(true)} /> : <Pocket map={map} gate={gate} />}</Suspense>;
 }

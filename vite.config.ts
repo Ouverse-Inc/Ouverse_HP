@@ -33,6 +33,8 @@
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
     },
     build: {
+      // scripts/prerender-meta.mjs が、部品ごとの JS と CSS の名前を引く（引いた後に消す）
+      manifest: true,
       target: 'esnext',
       outDir: 'build',
       // three.js を含む 3D の chunk（stage-*.js は gzip 約 160KB、/dx-map の engine-*.js は約 210KB）は、WebGL を確かめてから dynamic import で読む。

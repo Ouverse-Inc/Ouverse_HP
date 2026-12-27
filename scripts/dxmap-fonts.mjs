@@ -11,8 +11,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), PAGE = join(ROOT, 'src/pages/dxmap'), OUT = join(ROOT, 'src/assets/dxmap/fonts');
 /** 入口に出る文のあるファイル */
-const CORE = ['data.ts', 'SkyMap.tsx', 'ConsultLink.tsx', 'find/Field.tsx', 'pocket/Top.tsx', 'pocket/Bar.tsx'];
+const CORE = ['data.ts', 'SkyMap.tsx', 'Ring.tsx', 'ConsultLink.tsx', 'find/Field.tsx', 'pocket/Top.tsx', 'pocket/Bar.tsx'];
 const TITLE = '中小企業DXマップ';
+/** 業種や画面のリンクで来た人に、最初に見せる見出し（業種の名前と「うちもこれ」）の字。その人だけが読む */
+const HEADS = [...['data.ts', 'formal.ts'].flatMap((f) => readFileSync(join(PAGE, f), 'utf8').match(/(?<=')[^']+業(?=')/g)), 'うちもこれ'].join('');
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
 /** データを替えたときによく出る記号。いつも入れておく */
 const MARKS = '、。・ー〜「」『』（）％：／＋－×÷→←↑↓○●△▲■□◎…¥㎡℃々〇①②③④⑤';
@@ -52,13 +54,14 @@ if (process.argv.includes('--make')) {
     if (!res.ok) throw new Error(`${name}: ${res.status}`);
     writeFileSync(join(cache, name), Buffer.from(await res.arrayBuffer()));
   }));
-  const coreText = ASCII + [...core].join(''), restText = rest.join(''), boldRest = [...new Set(ASCII + [...all].join(''))].filter((c) => !TITLE.includes(c)).join('');
+  const coreText = ASCII + [...core].join(''), restText = rest.join(''), heads = [...new Set(HEADS)].filter((c) => !(ASCII + TITLE).includes(c)).join(''), boldRest = [...new Set(ASCII + [...all].join(''))].filter((c) => !(TITLE + heads).includes(c)).join('');
   const plan = [
     { name: 'ov-sans-jp-400-core', weight: 'Regular', css: 400, text: coreText },
     { name: 'ov-sans-jp-400-rest', weight: 'Regular', css: 400, text: restText },
     { name: 'ov-sans-jp-500-core', weight: 'Medium', css: 500, text: coreText },
     { name: 'ov-sans-jp-500-rest', weight: 'Medium', css: 500, text: restText },
     { name: 'ov-sans-jp-600-title', weight: 'SemiBold', css: 600, text: TITLE, block: true },
+    { name: 'ov-sans-jp-600-heads', weight: 'SemiBold', css: 600, text: heads, block: true },
     { name: 'ov-sans-jp-600-rest', weight: 'SemiBold', css: 600, text: boldRest },
     { name: 'ov-archivo', weight: null, text: `${ASCII}¥–`, block: true },
   ];

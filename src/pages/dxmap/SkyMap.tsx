@@ -6,14 +6,17 @@ import { useMotion } from '../../motion/MotionProvider';
 import type { Engine } from '../../three/dxmap/engine';
 import { SLOTS } from '../../three/dxmap/placement';
 import { ConsultLink } from './ConsultLink';
-import { JOB_KINDS, findScreen, industryOf, jobAt, lookOf, nextJob, type IndustryContent, type Job, type Look, type Progress } from './content';
+import { JOB_KINDS, findScreen, formalName, industryOf, jobAt, lookOf, nextJob, type IndustryContent, type Job, type Look, type Progress } from './content';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from './data';
 import { Field } from './find/Field';
+import { MineHead } from './find/MineHead';
 import { useFind } from './find/useFind';
+import type { Gate } from './gate';
 import { trip } from './go/trip';
 import { JobRail, type RailHandle } from './JobRail';
 import type { Route } from './paper/flight';
 import { SHELL_ID } from './page';
+import { Ring } from './Ring';
 import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
@@ -51,23 +54,27 @@ function Title() {
 /** 業務の球に入れる模型。画面の無い業務は null */
 const modelsOf = (jobs: readonly Job[]) => jobs.map((j) => (j.screens.length ? jobModel(j.screens[0].model) : null));
 
-function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICONS; label: string; pressed?: boolean; onClick(): void }) {
+/** when: HTML に書き込む絵で、残す場面（shell.tsx） */
+function RoundButton({ icon, label, pressed, when, onClick }: { icon: keyof typeof ICONS; label: string; pressed?: boolean; when?: string; onClick(): void }) {
   return (
-    <button type="button" className="dxm-round" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
+    <button type="button" className="dxm-round" data-for={when} aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
       <svg viewBox="0 0 18 18" aria-hidden="true"><path d={ICONS[icon]} /></svg>
     </button>
   );
 }
 
-export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable(): void }) {
+/** gate: HTML に書き込むときは無い */
+export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Gate; onUnavailable(): void }) {
   useLayoutEffect(() => { document.getElementById(SHELL_ID)?.remove(); }, []);
   const { prefersStill } = useMotion();
-  const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry: enter, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = map;
+  const { view, list, scene, notice, visits, styles, money, about, linked, bound, pickIndustry: enter, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = map;
   /** 開いている画面の例 */
   const open = view.at === 'screen' ? view : null;
   /** 3D の台。左に一覧を出している間は、開いている画面と別のことがある */
   const base: View['at'] = !scene ? 'sky' : scene.job < 0 ? 'industry' : 'screen';
   const [ready, setReady] = useState(false);
+  /** 見せる場面。業種や画面の例へ直に着いた人には、中身を読む前から、着く先の見出しを出す */
+  const where = bound ? bound.list ?? bound.at : list?.at ?? view.at, draft = !gate;
   const [loaded, setLoaded] = useState(false);
   /** 触れている業種か業務（球・名前・一覧のどれでも）。場所が変われば、触れていないことにする */
   const [touch, setTouch] = useState<{ at: typeof base; i: number }>({ at: 'sky', i: -1 });
@@ -144,6 +151,10 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
     return () => { for (const e of events) removeEventListener(e, stopAsk); };
   }, [stopAsk]);
   const pickIndustry = useCallback((i: number) => { stopAsk(); enter(i); }, [stopAsk, enter]);
+  // React が始まる前に押された業種へ入る
+  useEffect(() => { if (!gate || gate.pick < 0) return; pickIndustry(gate.pick); gate.pick = -1; }, [gate, pickIndustry]);
+  // 読み終える前に入口を離れたら、輪をやめる
+  useEffect(() => { if (view.at !== 'sky') gate?.leave(); }, [gate, view.at]);
   /** 一覧: 上下で前後の業種、左右で隣の列 */
   const onRailKey = (e: KeyboardEventOf<HTMLElement>, i: number) => {
     const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 2 * PER_GROUP, ArrowLeft: -2 * PER_GROUP }[e.key];
@@ -207,7 +218,9 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   const handlers = useRef({ pickIndustry, chooseJob, back, onUnavailable, turnPage });
   useEffect(() => { handlers.current = { pickIndustry, chooseJob, back, onUnavailable, turnPage }; });
 
+  const { inside } = map;
   useEffect(() => {
+    if (!gate) return;
     let cancelled = false, made: Engine | null = null;
     const snd = sound.current = createSound();
     const giveUp = () => { if (!cancelled) handlers.current.onUnavailable(); };
@@ -227,14 +240,16 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
         onHover: setActive,
         onAway: () => handlers.current.back(),
         onFaded: () => handlers.current.turnPage(),
+        read: gate.read, slow: gate.slow, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : inside ? 'inside' : 'still',
         onProgress: wait,
-        onReady: () => { started = true; clearTimeout(timer); setReady(true); },
+        onReady: () => { started = true; clearTimeout(timer); void gate.open(() => { if (!cancelled) setReady(true); }).then(() => { if (!cancelled) made!.arrive(); }); },
         onLost: giveUp,
         onWave: snd.wave,
         onHush: snd.hush,
       });
       if (!made) { giveUp(); return; }
       engine.current = made;
+      gate.coded();
       wait();
       setLoaded(true);
     }).catch(giveUp);
@@ -247,7 +262,7 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
       setReady(false);
       setLoaded(false);
     };
-  }, [prefersStill]);
+  }, [prefersStill, gate, inside]);
 
   /** 左に一覧を出したまま開いている画面の、開いた回 */
   const visit = list && open ? open.visit : undefined;
@@ -325,7 +340,8 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   }, [notice, hush]);
 
   return (
-    <main className="dxm dxm-stage" data-view={list?.at ?? view.at} data-open={open ? '' : undefined} data-money={money ? '' : undefined} data-about={about ? '' : undefined} data-ready={ready || undefined} ref={stageRef}>
+    <main className="dxm dxm-stage" data-view={where} data-open={open ? '' : undefined} data-money={money ? '' : undefined} data-about={about ? '' : undefined} data-ready={ready || undefined} ref={stageRef}>
+      <Ring which="orrery" />
       <header className="dxm-head" ref={headRef}>
         {/* 入口と業種の見出しを両方置き、場面に合わせて出し入れする（sky-map.css の .dxm-io） */}
         <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /><span className="dxm-io" data-in="sky">株式会社オウバース</span></Link>
@@ -333,11 +349,11 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
         <p className="dxm-io" data-in="sky find">業種を選ぶと、業務ごとの画面の例が見られます</p>
         <button ref={backRef} type="button" className="dxm-back dxm-io" data-in="industry screen find mine same" onClick={toSky}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
         {/* 画面を開いている間は、幅が狭いので短い名前にする */}
-        <h1 className="dxm-name dxm-io" data-in="industry screen">{last && (open ? INDUSTRIES[last.index].name : last.name)}</h1>
+        <h1 className="dxm-name dxm-io" data-in="industry screen">{last ? (open ? INDUSTRIES[last.index].name : last.name) : bound && bound.index >= 0 && (where === 'screen' ? INDUSTRIES[bound.index].name : formalName(bound.index))}</h1>
       </header>
       <div className="dxm-tools">
         {chosen.length > 0 && list?.at !== 'mine' && <button type="button" className="dxm-trip" aria-label={`うちもこれに入れた画面 ${chosen.length}つ`} onClick={() => showList({ at: 'mine' })}><svg viewBox="0 0 16 16" aria-hidden="true"><path d={FLAG} /></svg><span>うちもこれ</span><b key={chosen.length}>{chosen.length}</b></button>}
-        {!open && (view.at === 'industry' || list?.at === 'mine') && <RoundButton icon="find" label="画面の例を探す" onClick={() => search('')} />}
+        {(draft || !open && (where === 'industry' || where === 'mine')) && <RoundButton icon="find" when="industry mine" label="画面の例を探す" onClick={() => search('')} />}
         {!prefersStill && <RoundButton icon={paused ? 'play' : 'pause'} label={paused ? '動きを再生する' : '動きを止める'} pressed={paused} onClick={() => setPaused(!paused)} />}
         <RoundButton icon={soundOn ? 'soundOn' : 'soundOff'} label={soundOn ? '音を消す' : '音を出す'} pressed={soundOn} onClick={() => { sound.current?.setOn(!soundOn); setSoundOn(!soundOn); }} />
         <Link className="dxm-cta dxm-io" data-in="sky industry find mine" to={CONTACT_PAGE_PATH}>相談する</Link>
@@ -346,7 +362,8 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
       <div className="dxm-side" ref={columnRef}>
         <Field text={text} input={fieldRef} onEnter={() => { if (list?.at !== 'find') search(''); }} onSearch={search} onDraft={(t) => { if (t && kit?.finder.search(t)?.hits.length) search(t); }}
           onDown={() => { if (list?.at === 'find') columnRef.current!.querySelector<HTMLElement>('[data-hit]')?.focus(); else search(''); }} />
-        {kit && list && <kit.Lists list={list} answer={answer} open={address} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={(i, keyboard) => { if (base === 'sky' && !open) point(i, keyboard); }} onUp={() => fieldRef.current?.focus()} say={say} onShow={openShow} />}
+        {(draft || !kit && where === 'mine') && <MineHead />}
+        {kit && list && <kit.Lists still={map.arriving && list.at === 'mine'} list={list} answer={answer} open={address} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={(i, keyboard) => { if (base === 'sky' && !open) point(i, keyboard); }} onUp={() => fieldRef.current?.focus()} say={say} onShow={openShow} />}
       </div>
       <nav className="dxm-rail dxm-io" data-in="sky" aria-label="業種の一覧" ref={railRef}>
         {GROUPS.map((g, k) => (
@@ -409,7 +426,7 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
               <h2>{g}</h2>
               {INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
                 const i = k * PER_GROUP + j;
-                return <button key={d.id} type="button" aria-current={i === last?.index || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prepare(i)}>{numberOf(i)}<span>{d.name}</span></button>;
+                return <button key={d.id} type="button" aria-current={i === (last ?? bound)?.index || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prepare(i)}>{numberOf(i)}<span>{d.name}</span></button>;
               })}
             </section>
           ))}

@@ -8,13 +8,13 @@ import type { Said } from './Lists';
 const SAID_MS = { long: 9000, short: 5000 };
 
 /** 探す・うちもこれ・同じ仕組みに共通の状態。want: 一覧の塊（kit）を読んでよいか */
-export function useFind({ list, showing, showList, present, back }: MapHandle, want: boolean) {
+export function useFind({ came, list, showing, showList, present, back }: MapHandle, want: boolean) {
   const { list: chosen } = useTrip();
   const [kit, setKit] = useState<typeof import('./Lists') | null>(null), ask = want || !!list;
   useEffect(() => { if (ask) import('./Lists').then((k) => { trip.prune((id) => !!k.finder.screen(id)); setKit(k); }, () => { /* 開き直したときにもう一度読む */ }); }, [ask]);
   const text = list?.at === 'find' ? list.text : '', answer = useMemo(() => (kit && text ? kit.finder.search(text) : null), [kit, text]);
-  // 人にもらったリンク（?go=…）は、選んだ画面の並びから始める
-  useEffect(() => { const given = listInUrl(location.search); if (!given.length) return; trip.borrow(given); showList({ at: 'mine' }); }, [showList]);
+  // 人にもらったリンク（?go=…）は、選んだ画面の並びから始める。業種や画面の例を開いたまま読み直したときは、並びだけを借りる
+  useEffect(() => { const given = listInUrl(location.search); if (!given.length) return; trip.borrow(given); if (came?.key === 'mine') showList({ at: 'mine' }); }, [came, showList]);
 
   const [said, setSaid] = useState<Said | null>(null), count = useRef(0);
   const say = useCallback((what: Omit<Said, 'key'>) => setSaid({ ...what, key: ++count.current }), []);

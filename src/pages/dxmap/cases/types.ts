@@ -34,8 +34,6 @@ export interface JobText { name: string; sub: string; /** いま一番多い困�
 
 export interface IndustryCases {
   id: string;
-  /** 正式な業種名。無ければ data.ts の短い名前を使う */
-  name?: string;
   flow: JobText[]; core: JobText; screens: CaseScreen[];
   /** 専用に作った画面（built.ts）の、押す前と後の文と結果 */
   crafted?: (Act & { id: BuiltId; job: string; title: string; paper: string; stock: Stock })[];

@@ -8,8 +8,8 @@ const heroes = import.meta.glob<string>('../../../assets/dxmap/pocket/h/*.webp',
 const idOf = (i: number) => INDUSTRIES[i].id;
 
 export const modelOf = (i: number) => models[`../../../assets/dxmap/pocket/${idOf(i)}.glbz`];
-/** 手前の球の絵。3D が来るまでと、3D の使えない端末で出す */
-export const heroOf = (i: number) => heroes[`../../../assets/dxmap/pocket/h/${idOf(i)}.webp`];
+/** 手前の球の絵。3D が来るまでと、3D の使えない端末で出す。-1 は、模型の入っていないガラスと台 */
+export const heroOf = (i: number) => heroes[`../../../assets/dxmap/pocket/h/${i < 0 ? 'empty' : idOf(i)}.webp`];
 
 const cell = (i: number) => ({ '--c': i % 6, '--r': Math.floor(i / 6) }) as CSSProperties;
 /** 小さな球 1 つの、絵の中の場所 */
