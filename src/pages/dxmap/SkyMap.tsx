@@ -390,7 +390,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
       <span className="dxm-ring" ref={ringRef} hidden />
       {/* 球の名前。位置はエンジンが決める。業種は左の一覧からキーボードで選べるので、Tab では回さない */}
       <div className="dxm-labels">
-        {INDUSTRIES.map((d, i) => d.dev && <span key={d.id} ref={(el) => { industryMarks.current[i] = el; }} className="dxm-mark" />)}
+        {INDUSTRIES.map((d, i) => d.dev && <span key={d.id} ref={(el) => { industryMarks.current[i] = el; }} className="dxm-mark" aria-hidden="true" />)}
         {INDUSTRIES.map((d, i) => (
           <button key={d.id} ref={(el) => { industryLabels.current[i] = el; }} type="button" tabIndex={-1} aria-hidden="true" className="dxm-label" data-hero={d.id === 'construction' || undefined} data-hot={(base === 'sky' && active === i) || undefined}
             onClick={() => pickIndustry(i)} onPointerEnter={() => point(i)} onPointerLeave={() => { point(-1); if (pressed === i) press(i, false); }}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { findScreen, hasContent, idOf, industryOf, loadContent, nextJob, type Arrival, type IndustryContent, type Progress } from './content';
+import { findScreen, formalName, hasContent, idOf, industryOf, loadContent, nextJob, type Arrival, type IndustryContent, type Progress } from './content';
 import { INDUSTRIES } from './data';
 import { ANY } from './find/keys';
 import type { List } from './find/Lists';
@@ -315,4 +315,8 @@ export function useMapState(covered: () => boolean) {
 }
 export type MapHandle = ReturnType<typeof useMapState>;
 /** 触れたときに先に読んでおく。押してから待たせない */
-export const prefetchIndustry = (index: number) => (hasContent(INDUSTRIES[index].id) ? loadContent(index) : null);
+export const prefetchIndustry = (index: number) => {
+  // 開いてすぐ押す人は、shell.tsx が見出しの書体を読む前に来る。読めなければ、代わりの書体で出る
+  document.fonts.load('600 16px "OV Sans JP"', formalName(index)).catch(() => {});
+  return hasContent(INDUSTRIES[index].id) ? loadContent(index) : null;
+};

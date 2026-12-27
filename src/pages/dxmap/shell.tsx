@@ -71,7 +71,8 @@ function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: numb
     if (gate.enter === 'ring' || gate.enter === 'quiet') gate.plan(wide ? seats.map(([small, fine, size]) => (size * k >= close ? fine : small)) : late ? [] : near, read, wide ? seats.map(([small]) => small) : undefined);
   };
   if (!gate) { shell.remove(); begin(); return; }
-  gate.rest = fonts;
+  // 業種の見出しの書体も、入口から業種に入る前に読んでおく
+  gate.rest = () => { fonts(); document.fonts.load('600 16px "OV Sans JP"', '農業').catch(() => {}); };
   void gate.cut.then(give);
   (wide ? palm : orrery).remove();
   const main = (wide ? orrery : palm).firstElementChild as HTMLElement, all = (q: string) => main.querySelectorAll<HTMLElement>(q), shape = form(innerWidth, innerHeight), place = bound && !wide ? seat(bound, shape === 'wide') : null, view = bound ? bound.list ?? bound.at : 'sky';

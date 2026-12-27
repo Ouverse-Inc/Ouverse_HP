@@ -224,7 +224,7 @@ export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込む
         <Ring which="palm" />
         <i className="pk-far" /><i className="pk-near" ref={near} style={{ backgroundImage: `url(${heroOf(glass)})` }}>{INDUSTRIES[glass]?.dev && <Mark />}</i><i className="pk-bend" />
         {/* 球の印。3D が、球に付けて動かす */}
-        <div className="pk-marks">{INDUSTRIES.map((d, i) => d.dev && <span key={d.id} data-i={i} className="dxm-mark" />)}</div>
+        <div className="pk-marks">{INDUSTRIES.map((d, i) => d.dev && <span key={d.id} data-i={i} className="dxm-mark" aria-hidden="true" />)}</div>
       </div>
       <i className="pk-spot" /><i className="pk-spot" data-in />
       <Bar at={draft ? ['industry', 'screen', 'listed', 'mine', 'find', 'same'] : key ? [key] : []} name={open?.content.name} onBack={back} chosen={list?.at === 'mine' && !open ? 0 : chosen.length} onChosen={() => showList({ at: 'mine' })} onFind={open || finding || seat?.at === 'screen' || seat?.head === 'find' ? undefined : find} />

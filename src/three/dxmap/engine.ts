@@ -338,7 +338,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     taps.push({ x: at.x, z: at.z, t, strength });
   };
   /** 模型の首振りと目盛りの輪。触れている間・画面の例を開いている間・探した球を灯している間は止める */
-  const flow = (t: number, ms = IDLE.stop) => { stream.to(!paused && !calm ? 1 : 0, t, ms); const on = !paused && !calm && !besideOf(view) && !searching; dial.to(on ? 1 : 0, t, ms); sway.to(on && hovered < 0 && listed < 0 ? 1 : 0, t, ms); };
+  const flow = (t: number, ms = IDLE.stop) => { if (calm) ms = 0; /* だんだん止めると、途中の姿で絵が止まり、次に描き直したときに模型が飛ぶ */ stream.to(!paused && !calm ? 1 : 0, t, ms); const on = !paused && !calm && !besideOf(view) && !searching; dial.to(on ? 1 : 0, t, ms); sway.to(on && hovered < 0 && listed < 0 ? 1 : 0, t, ms); };
 
   /* ---- 場面の移り変わり ---- */
   /** 入口の球と名前と金の球を、盤の下へ引いておく */
