@@ -1,6 +1,7 @@
-// /dx-map を開いた直後（読み込みの盤・波・開き方ごとの始まり方）を確かめる。使い方: node design-proposals/_tools/dxmap-gate.mjs build <出力フォルダ> [frames align ways direct broken]（既定は全部。約 4 分。分けて同時に流すと、時間の数字が悪くなる）
+// /dx-map を開いた直後（読み込みの盤・波・開き方ごとの始まり方）を確かめる。使い方: node design-proposals/_tools/dxmap-gate.mjs build <出力フォルダ> [frames far align ways direct broken]（既定は全部。約 4 分。分けて同時に流すと、時間の数字が悪くなる）
 //   先に npx vite build && node scripts/prerender-meta.mjs。build/ を、本番と同じに圧縮して配りながら開く
 //   frames: 15Mbps・4G 相当（1.6Mbps）・手元の速さの 3 つで、PC とスマホの 0〜8 秒のコマを撮って 1 枚に並べる。字と盤が出るまでの時間・字の欠け・位置のずれ・盤が戻らないこと
+//   far:    1 件ごとの返事が 0.7 秒かかる配信元（写しの無い時）と、4G 相当。返事の遅いだけの太い回線を、細い回線と取り違えないこと
 //   align:  読み込みの盤（dial.ts）と 3D の盤の、軌道の線と十字のずれ（dial.ts の boxOf と、three/dxmap/view.ts の fitSky・pocket/sky.ts の frameTo が合っているか）。12 の大きさ
 //   ways:   読み直し・戻る・トップから来る・業種のリンク・画面の例の読み直し・動きを減らす設定・3D の無い端末・JS が来る前と、3D が盤を待っている間に一覧を押す
 //   direct: 24 業種・業態・画面の一覧のリンクと、画面の例の読み直し。見出しと「戻る」が 1 秒以内に最終の位置へ出る・入口の物と違う業種の球を 1 コマも出さない
@@ -16,12 +17,15 @@ import { JOB, asked, browser, fail, isBad, isSmall, out, url as build } from './
 
 mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' }, small = new Map();
+/** 1 件ごとの返事を、どれだけ遅らせるか（ms） */
+let lag = 0;
 const server = createServer(async (q, r) => {
   const path = new URL(q.url, 'http://x').pathname, file = path === '/' ? '/index.html' : extname(path) ? path : `${path}.html`;
   try {
     let body = await readFile(join(build, file));
     const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'public,max-age=31536000,immutable' : 'public,max-age=0,must-revalidate' };
     if (/\.(html|js|css|svg|json)$/.test(file)) { if (!small.has(file)) small.set(file, brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })); body = small.get(file); head['content-encoding'] = 'br'; }
+    if (lag) await new Promise((done) => setTimeout(done, lag));
     r.writeHead(200, { ...head, 'content-length': body.length }).end(body);
   } catch { r.writeHead(404).end(); }
 });
@@ -213,6 +217,18 @@ async function direct(name) {
   end();
 }
 
+/* ---- 返事の遅い配信元 ---- */
+async function far(size) {
+  const { ok, end } = sheet(`返事の遅い配信元 ${size}`);
+  for (const [name, wait, net, thin] of [['返事が 0.7 秒の太い回線', 700, null, false], ['4G 相当', 0, NETS['4G 相当'], true]]) {
+    lag = wait;
+    const v = await visit(size, { net }); await v.page.goto(url, { waitUntil: 'commit' }); await v.live();
+    const got = await v.page.evaluate(() => window.dxmGate.slow); ok(`${name}: ${thin ? '軽い方を少しずつ読む' : '細い回線とみなさない'}`, got === thin && !v.errors.length, `${got} ${v.errors.join()}`); await v.context.close();
+  }
+  lag = 0;
+  end();
+}
+
 /* ---- 届かない部品 ---- */
 async function broken(size) {
   const { ok, end } = sheet(`届かない部品 ${size}`), phone = isSmall(size), entry = (await readFile(join(build, 'dx-map.html'), 'utf8')).match(/index-[\w-]+\.js/)[0];
@@ -251,6 +267,7 @@ async function broken(size) {
 
 const does = (k) => !asked.length || asked.includes(k), SIZES = ['1440x810', '390x844'];
 if (does('frames')) { for (const name of ['手元', '15Mbps']) for (const size of SIZES) await frames(size, name); await Promise.all(SIZES.map((size) => frames(size, '4G 相当'))); }
+if (does('far')) for (const size of SIZES) await far(size);
 if (does('align')) await align();
 if (does('ways')) for (const size of SIZES) await ways(size);
 if (does('direct')) for (const name of ['15Mbps', '4G 相当']) await direct(name);
