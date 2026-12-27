@@ -1,4 +1,4 @@
-/* ビルドのときに scripts/prerender-meta.mjs が読む。題字・業種の一覧・読み込みの輪を /dx-map の HTML に書き込み、JS と 3D を待たずに出す。
+/* ビルドのときに scripts/prerender-meta.mjs が読む。題字・業種の一覧・読み込みの盤を /dx-map の HTML に書き込み、JS と 3D を待たずに出す。
    業種や画面のリンクで来た人には、入口の代わりに、着く先の見出し（番号と業種の名前・「うちもこれ」）と「戻る」を出す */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
@@ -13,21 +13,22 @@ import { MotionProvider } from '../../motion/MotionProvider';
 import { CLOSE, EYES, eyeOf, zoomOf } from '../../three/dxmap/gate';
 import { ORBITS, PLACES, STRETCH, standing } from '../../three/dxmap/placement';
 import { formalName } from './content';
-import { INDUSTRIES, PER_GROUP } from './data';
+import { FIRST, INDUSTRIES, PER_GROUP } from './data';
+import { boxOf, engrave, raiseDial, sheetOf } from './dial';
 import { ANY } from './find/keys';
-import { openGate, type Gate } from './gate';
+import { openGate, type Gate, type Sized } from './gate';
 import { industryModels } from './loadEngine';
 import { ORRERY, SHELL_ID, boundOf, seatOf } from './page';
 import { heroOf, modelOf } from './pocket/art';
 import { formOf } from './pocket/form';
-import { FIRST, Pocket } from './pocket/Pocket';
+import { Pocket } from './pocket/Pocket';
 import { SkyMap } from './SkyMap';
 import { useMapState } from './useMapState';
 
 const Orrery = () => <SkyMap map={useMapState(() => false)} onUnavailable={() => {}} />, Palm = () => <Pocket map={useMapState(() => true)} />;
 const draw = (Page: () => JSX.Element) => renderToStaticMarkup(<MotionProvider><StaticRouter location="/dx-map"><Page /></StaticRouter></MotionProvider>);
 
-/** 惑星儀の版の模型。大きく見える球から順に [小さい球の模型, 大きい球の模型, 拡大 1 での直径]。どちらを読むかは、engine.ts の fitBalls と同じに決める */
+/** 惑星儀の版の模型。大きく見える球から順に [小さい球の模型, 大きい球の模型, 拡大 1 での直径]。HTML には、それぞれの量（KB）を足して書く。どちらを読むかは、engine.ts の fitBalls と同じに決める */
 const see = eyeOf(EYES.orrery), seats = INDUSTRIES.map(({ id }, i) => {
   const { angle, radius } = PLACES[id], orbit = ORBITS[Math.floor(i / PER_GROUP)], z = Math.sin(angle) * orbit, { depth, zoom } = see(Math.cos(angle) * orbit * STRETCH, standing(radius), z), { model, fine } = industryModels(id);
   return [model, fine, Number(((2 * radius * zoom) / depth).toFixed(4))] as const;
@@ -35,16 +36,16 @@ const see = eyeOf(EYES.orrery), seats = INDUSTRIES.map(({ id }, i) => {
 
 /** ビルドした部品。entry: ページの JS / orrery・palm: 版ごとの CSS（共用の物から順に）と JS */
 export interface Built { entry: string; orrery: Side; palm: Side; /** ほかのページの書体の CSS */ fonts: string }
-interface Side { css: readonly string[]; js: readonly string[]; /** 3D の JS */ solid: readonly string[] }
+interface Side { css: readonly string[]; js: readonly string[]; /** 3D の JS */ solid: readonly Sized[]; /** 3D のほかの JS の量（KB） */ size: number }
 /** 部品の元のファイル。shared: どちらの版でも読む / 版ごとに [ページ, 3D] */
 export const sources = { shared: ['src/main.tsx', 'src/pages/dxmap/DxMapPage.tsx'], orrery: ['src/pages/dxmap/SkyMap.tsx', 'src/three/dxmap/engine.ts'], palm: ['src/pages/dxmap/pocket/Pocket.tsx', 'src/three/dxmap/pocket/sky.ts'] };
 
 declare global { interface Window { /** 惑星儀の版を出す端末か。hasWebGL は、使えないと分かったときに html へ no-webgl を付ける */ dxmWide?: boolean } }
 
 /** <head> の始めで動く。門番を起こし、使う版の CSS だけを書き込む（media を付けた <link> は、使わない版も読まれる） */
-function wake(query: string, orrery: readonly string[], palm: readonly string[], [heads, regular, logo]: readonly [string, string, string], ids: readonly string[], any: string, bind: typeof boundOf, open: typeof openGate) {
+function wake(query: string, orrery: readonly string[], palm: readonly string[], [heads, regular, logo]: readonly [string, string, string], ids: readonly string[], any: string, bind: typeof boundOf, open: typeof openGate, raise: typeof raiseDial, draw: typeof engrave, box: typeof boxOf, sheets: readonly [ReturnType<typeof sheetOf>, ReturnType<typeof sheetOf>], sizes: readonly [number, number]) {
   const wide = window.dxmWide = matchMedia(query).matches && !document.documentElement.classList.contains('no-webgl');
-  if (!new URLSearchParams(location.search).has('sheet')) window.dxmGate = open(!wide, 0, bind(ids, any));
+  if (!new URLSearchParams(location.search).has('sheet')) window.dxmGate = open(!wide, 0, bind(ids, any), (calm) => raise(draw, box, sheets[wide ? 0 : 1], calm), sizes[wide ? 0 : 1]);
   // 書体と logo は、最初に見せる字に要る物だけを先に読む（gate.ts の type と同じ組）
   const bound = window.dxmGate?.bound, font = (href: string) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${href}">`;
   document.write((bound ? font(heads) : `<link rel="preload" as="image" type="image/webp" crossorigin href="${logo}">` + font(regular)) + (wide ? orrery : palm).map((href) => `<link rel="stylesheet" crossorigin href="${href}">`).join(''));
@@ -52,23 +53,23 @@ function wake(query: string, orrery: readonly string[], palm: readonly string[],
 
 /** 最初の画面のすぐ後で動く。使わない版と、A4 の 1 枚（?sheet）を消し、字の書体がそろったら JS、その後に模型を読み始める。
     細い回線では、同時に読むと字も JS も遅れる */
-function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: number, seats: readonly (readonly [string, string, number])[], near: readonly string[], logo: string, built: Built, seat: typeof seatOf, names: readonly (readonly [short: string, formal: string, dev?: boolean])[], empty: string) {
+function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: number, seats: readonly (readonly [string, number, string, number, number])[], near: readonly Sized[], logo: string, built: Built, seat: typeof seatOf, names: readonly (readonly [short: string, formal: string, dev?: boolean])[], empty: string) {
   const shell = document.getElementById(id)!, wide = window.dxmWide, gate: Gate | undefined = window.dxmGate, orrery = shell.firstElementChild as HTMLElement, palm = shell.lastElementChild as HTMLElement, bound = gate?.bound, late = !!bound || new URLSearchParams(location.search).has('go');
   const add = (tag: 'link' | 'script', set: Record<string, string>) => new Promise<boolean>((done) => { const el = document.createElement(tag); for (const k in set) el.setAttribute(k, set[k]); el.onload = () => done(true); el.onerror = () => done(false); document.head.append(el); });
-  /** ページの部品が届かない。輪をやめ、書き込んだ絵と一覧を残す */
+  /** ページの部品が届かない。盤をやめ、書き込んだ絵と一覧を残す */
   const give = () => { if (shell.isConnected) gate?.fail(); };
   const fonts = () => { void add('link', { rel: 'stylesheet', href: built.fonts }); };
   let begun = false;
   const begin = () => {
     if (begun) return;
     begun = true;
-    const { js, solid } = wide ? built.orrery : built.palm, needed = gate?.enter === 'flat' || (!wide && bound) ? js : [...js, ...solid];
+    const { js, solid } = wide ? built.orrery : built.palm, ring = gate?.enter === 'ring', needed = ring && !('GestureEvent' in window) || gate?.enter === 'flat' || (!wide && bound) ? js : [...js, ...solid.map(([href]) => href)];
     void add('script', { type: 'module', crossorigin: '', src: built.entry }).then((ok) => { if (!ok) give(); });
-    const read = Promise.all(needed.map((href) => add('link', { rel: 'modulepreload', crossorigin: '', href }).then((ok) => { if (!ok && js.includes(href)) give(); })));
+    const read = Promise.all(needed.map((href) => add('link', { rel: 'modulepreload', crossorigin: '', href }).then((ok) => { if (!ok && js.includes(href)) give(); })).concat(ring ? gate!.code(solid) as Promise<void> : []));
     if (!gate) { fonts(); return; }
     // 業種や画面へ直に来た人には、その業種の物だけを読む
     const k = zoom(innerWidth, innerHeight);
-    if (gate.enter === 'ring' || gate.enter === 'quiet') gate.plan(wide ? seats.map(([small, fine, size]) => (size * k >= close ? fine : small)) : late ? [] : near, read, wide ? seats.map(([small]) => small) : undefined);
+    if (gate.enter === 'ring' || gate.enter === 'quiet') gate.plan(wide ? seats.map(([small, light, fine, full, size]): Sized => (size * k >= close ? [fine, full] : [small, light])) : late ? [] : near, read, wide ? seats.map(([small, light]): Sized => [small, light]) : undefined);
   };
   if (!gate) { shell.remove(); begin(); return; }
   // 業種の見出しの書体も、入口から業種に入る前に読んでおく
@@ -115,6 +116,6 @@ function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: numb
 
 const call = (f: (...args: never[]) => unknown, ...args: unknown[]) => `(${f.toString()})(${args.map((a) => (typeof a === 'function' ? `(${a.toString()})` : JSON.stringify(a))).join()})`;
 /** <head> の始めに入れる書体と、スクリプト */
-export const early = (built: Built) => ({ html: [title, archivo, medium].filter((f) => !f.startsWith('data:')).map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`).join('\n    '), script: call(wake, ORRERY, built.orrery.css, built.palm.css, [heads, regular, logo], INDUSTRIES.map((d) => d.id), ANY, boundOf, openGate) });
-/** 最初の画面と、そのすぐ後のスクリプト */
-export const body = (built: Built) => ({ html: `<div id="${SHELL_ID}"><div hidden>${draw(Orrery)}</div><div hidden>${draw(Palm)}</div></div>`, script: call(start, SHELL_ID, formOf, zoomOf, CLOSE, seats, [...[0, 1, -1].map((d) => modelOf(FIRST + d)), balls], logo, built, seatOf, INDUSTRIES.map((d, i) => [d.name, formalName(i), d.dev]), heroOf(-1)) });
+export const early = (built: Built) => ({ html: [title, archivo, medium].filter((f) => !f.startsWith('data:')).map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`).join('\n    '), script: call(wake, ORRERY, built.orrery.css, built.palm.css, [heads, regular, logo], INDUSTRIES.map((d) => d.id), ANY, boundOf, openGate, raiseDial, engrave, boxOf, [sheetOf('orrery'), sheetOf('palm', FIRST)], [built.orrery.size, built.palm.size]) });
+/** 最初の画面と、そのすぐ後のスクリプト。weigh: ビルドした物の量（KB） */
+export const body = (built: Built, weigh: (url: string) => number) => ({ html: `<div id="${SHELL_ID}"><div hidden>${draw(Orrery)}</div><div hidden>${draw(Palm)}</div></div>`, script: call(start, SHELL_ID, formOf, zoomOf, CLOSE, seats.map(([small, fine, size]) => [small, weigh(small), fine, weigh(fine), size]), [...[0, 1, -1].map((d) => modelOf(FIRST + d)), balls].map((url) => [url, weigh(url)]), logo, built, seatOf, INDUSTRIES.map((d, i) => [d.name, formalName(i), d.dev]), heroOf(-1)) });

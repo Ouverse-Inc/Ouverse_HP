@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useMotion } from '../../../motion/MotionProvider';
 import { ConsultLink } from '../ConsultLink';
 import { formalName, lookOf } from '../content';
-import { INDUSTRIES } from '../data';
+import { FIRST, INDUSTRIES } from '../data';
 import { Field } from '../find/Field';
 import { MineHead } from '../find/MineHead';
 import { Mark } from '../Mark';
@@ -24,8 +24,6 @@ import { Top, type DialHandle } from './Top';
 import { useSky, wrap } from './useSky';
 import './pocket.css';
 
-/** 最初に手前へ出す業種（建設・工事業）。shell.tsx の絵と同じ */
-export const FIRST = 2;
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
 /** 画面の例を開く・閉じる・同じ段の中で移る動き（ms） */
@@ -139,7 +137,8 @@ export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込む
         if (at.current !== i || !sky.current) turn(i, true);
         layout();
         sky.current?.open(!enter);
-        if (enter && !live) flip(near.current!, was.current.near!, 620 * k);
+        // 盤を彫り終えるのを待っていた 3D は、すぐに出て、自分で動く。絵の球も飛ばすと、球が 2 つに見える
+        if (enter && !live) { if (sky.current?.begun) near.current!.animate({ opacity: [0, 0] }, 620); else flip(near.current!, was.current.near!, 620 * k); }
         if (!jump && !page.view) {
           unfold(inBox.current!, form, k);
           stage.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 560 * k, pseudoElement: '::after' });

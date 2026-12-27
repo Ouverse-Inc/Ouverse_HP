@@ -69,11 +69,15 @@ button:active > .pk-ball { transform: scale(.95); }
 .pk-stage { position: absolute; isolation: isolate; left: 0; right: 0; top: 0; height: 100svh; overflow: hidden; pointer-events: none; background: var(--ground); }
 .pk-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .2s linear; }
 [data-live] > .pk-stage canvas { opacity: 1; }
+/* 動きを減らす設定でも、球と名前は一緒に、静かに出す */
+html.prefers-still .dxm-pocket :is(.pk-stage > canvas, .pk-who, .pk-act > .pk-gold, .pk-dial) { transition: opacity .2s linear !important; }
+/* 業種の印は、球が出てから */
+html.prefers-still .dxm-pocket .pk-marks { transition: opacity .15s .15s linear !important; }
 .pk-far, .pk-near { position: absolute; background: no-repeat 0 0 / 100% auto; }
 .pk-far { width: calc(var(--R) * 6.6667); height: calc(var(--R) * 5.63); left: calc(var(--x) - var(--R) * 3.3333); top: calc(var(--foot) - var(--R) * 4.4444); background-image: url(../../../assets/dxmap/pocket/stage.webp); }
 .pk-near { width: calc(var(--R) * 3.1); height: calc(var(--R) * 3.32); left: calc(var(--x) - var(--R) * 1.55); top: calc(var(--foot) - var(--R) * 2.68); }
 [data-live] > .pk-stage :is(.pk-far, .pk-near, .pk-bend) { opacity: 0; transition: opacity .1s .2s linear; }
-/* 読み込みの輪を出すときは、絵を読まない。手前の業種の名前と目盛りは、球と一緒に出す */
+/* 読み込みの盤を出すときは、絵を読まない。手前の業種の名前と目盛りは、球と一緒に出す */
 html[data-enter='ring'] [data-at='sky'] > .pk-stage :is(.pk-far, .pk-near), html[data-gate] .pk-ball { background-image: none !important; }
 .pk-who, .pk-act > .pk-gold, .pk-dial { transition: opacity .24s .12s linear, transform .09s var(--soft), filter .09s; }
 html[data-gate] .dxm-pocket :is(.pk-who, .pk-act > .pk-gold, .pk-dial) { opacity: 0; pointer-events: none; }

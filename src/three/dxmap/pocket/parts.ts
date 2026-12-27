@@ -124,6 +124,7 @@ export function makeBall(scene: THREE.Scene, shapes: ReturnType<typeof createSha
   twin.add(below);
   scene.add(root, twin);
   root.visible = twin.visible = false;
+  let full = 1;
   return {
     root, twin,
     setModel({ root: model }: Pick<Model, 'root'>) {
@@ -141,6 +142,7 @@ export function makeBall(scene: THREE.Scene, shapes: ReturnType<typeof createSha
     put(x: number, z: number, r: number, rise: number, size: number, yaw: number) {
       root.visible = twin.visible = size > 0.01;
       if (!root.visible) return;
+      full = r;
       const y = (standing(r) + rise) * Math.min(1, size), R = r * size, post = Math.min(1, size);
       root.position.set(x, 0, z);
       body.position.y = below.position.y = y;
@@ -156,13 +158,14 @@ export function makeBall(scene: THREE.Scene, shapes: ReturnType<typeof createSha
       mirror.uniforms.uC.value.set(x, -y, z);
       glass.uniforms.uR.value = mirror.uniforms.uR.value = R;
     },
-    /** hot: 選ばれている強さ / pressed: 押し込んだ割合 */
-    light(hot: number, pressed: number) {
+    /** hot: 選ばれている強さ / pressed: 押し込んだ割合 / born: 入口で、足元の輪が読み込みの盤（pages/dxmap/dial.ts）と替わる割合。球がふくらむ間も、輪は最後の大きさのまま */
+    light(hot: number, pressed: number, born?: number) {
+      const ring = born === undefined ? hot : 0.8 * born;
       lift.value = 0.3 + hot * 0.3 + pressed * 0.12;
       glass.uniforms.uHot.value = mirror.uniforms.uHot.value = hot * 0.3;
-      seat.visible = hot > 0.01;
-      halo.opacity = Math.min(1, hot) * 0.95;
-      seat.scale.setScalar(Math.max(0.001, body.scale.x) * (1.06 - 0.16 * hot - 0.05 * pressed));
+      seat.visible = ring > 0.01;
+      halo.opacity = Math.min(1, ring) * 0.95;
+      seat.scale.setScalar(born === undefined ? Math.max(0.001, body.scale.x) * (1.06 - 0.16 * hot - 0.05 * pressed) : full * 0.932);
     },
   };
 }

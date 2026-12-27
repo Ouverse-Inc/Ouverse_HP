@@ -1,10 +1,10 @@
-// /dx-map を開いた直後（読み込みの輪・波・開き方ごとの始まり方）を確かめる。使い方: node design-proposals/_tools/dxmap-gate.mjs build <出力フォルダ> [frames align ways direct broken]（既定は全部。約 4 分。分けて同時に流すと、時間の数字が悪くなる）
+// /dx-map を開いた直後（読み込みの盤・波・開き方ごとの始まり方）を確かめる。使い方: node design-proposals/_tools/dxmap-gate.mjs build <出力フォルダ> [frames align ways direct broken]（既定は全部。約 4 分。分けて同時に流すと、時間の数字が悪くなる）
 //   先に npx vite build && node scripts/prerender-meta.mjs。build/ を、本番と同じに圧縮して配りながら開く
-//   frames: 15Mbps・4G 相当（1.6Mbps）・手元の速さの 3 つで、PC とスマホの 0〜8 秒のコマを撮って 1 枚に並べる。字と盤が出るまでの時間・字の欠け・位置のずれ・輪が戻らないこと
-//   align:  HTML の輪と 3D の輪のずれ（ring.css の式と、three/dxmap/view.ts の fitSky が合っているか）。12 の大きさ
-//   ways:   読み直し・戻る・トップから来る・業種のリンク・画面の例の読み直し・動きを減らす設定・3D の無い端末・JS が来る前に一覧を押す
+//   frames: 15Mbps・4G 相当（1.6Mbps）・手元の速さの 3 つで、PC とスマホの 0〜8 秒のコマを撮って 1 枚に並べる。字と盤が出るまでの時間・字の欠け・位置のずれ・盤が戻らないこと
+//   align:  読み込みの盤（dial.ts）と 3D の盤の、軌道の線と十字のずれ（dial.ts の boxOf と、three/dxmap/view.ts の fitSky・pocket/sky.ts の frameTo が合っているか）。12 の大きさ
+//   ways:   読み直し・戻る・トップから来る・業種のリンク・画面の例の読み直し・動きを減らす設定・3D の無い端末・JS が来る前と、3D が盤を待っている間に一覧を押す
 //   direct: 24 業種・業態・画面の一覧のリンクと、画面の例の読み直し。見出しと「戻る」が 1 秒以内に最終の位置へ出る・入口の物と違う業種の球を 1 コマも出さない
-//   broken: JS や絵が届かない・遅れて届く・ほかのページへ移った後
+//   broken: JS や絵が届かない・止まる・遅れて届く・ほかのページへ移った後
 // 問題があれば終了コード 1。数字は GPU と CPU の速さで変わるので、機種の名前と一緒に書く
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
@@ -55,7 +55,7 @@ async function visit(size, { net, calm = false, webgl = true, dpr } = {}) {
 }
 
 /* ---- コマ ---- */
-const LIMITS = { '15Mbps': { type: 1000, pc: 3500, sp: 3000 }, '4G 相当': { type: 1000, pc: 7000, sp: 7000 }, 手元: { type: 1000, pc: 1700, sp: 1700 } }, AT = [150, 400, 700, 1000, 1300, 1500, 1700, 1900, 2300, 3000, 4000, 5000, 6200, 6500, 7000, 7900];
+const LIMITS = { '15Mbps': { type: 1000, pc: 3500, sp: 3000 }, '4G 相当': { type: 1000, pc: 7000, sp: 7000 }, 手元: { type: 1000, pc: 1900, sp: 1900 } }, AT = [150, 400, 700, 1000, 1300, 1500, 1700, 1900, 2300, 3000, 4000, 5000, 6200, 6500, 7000, 7900];
 async function frames(size, name) {
   const { ok, end } = sheet(`コマ ${size} ${name}`), { page, cdp, errors, phone, seen, context } = await visit(size, { net: NETS[name] }), shots = [], [w, h] = size.split('x').map(Number);
   let bytes = 0;
@@ -66,11 +66,12 @@ async function frames(size, name) {
   const from = await page.evaluate(() => performance.timeOrigin);
   await page.waitForTimeout(8100);
   await cdp.send('Page.stopScreencast');
-  const s = await seen(), limit = LIMITS[name], lit = s.lit.map((x) => x[1]), on = s.ring.find((x) => x[1] === 'on')?.[0], full = s.ring.find((x) => x[1] === 'full')?.[0], wide = phone ? 180 : 420, tall = Math.round((h / w) * wide) + 20, columns = phone ? 8 : 4;
+  const s = await seen(), limit = LIMITS[name], lit = s.lit.map((x) => x[1]), on = s.ring.find((x) => x[1] === 'on')?.[0], full = s.ring.find((x) => x[1] === 'full')?.[0], quick = !on && s.live < 450 /* 0.4 秒の境目では、書き留める時刻が少し遅れる */, wide = phone ? 180 : 420, tall = Math.round((h / w) * wide) + 20, columns = phone ? 8 : 4;
   ok(`題と一覧 ${s.type}ms（${limit.type}ms まで）`, s.type > 0 && s.type <= limit.type);
   ok(`盤 ${s.live}ms（${limit[phone ? 'sp' : 'pc']}ms まで）・送った量 ${Math.round(bytes / 1024)}KB`, s.live > 0 && s.live <= limit[phone ? 'sp' : 'pc']);
-  ok(`輪は ${on}〜${full}ms の 1 回だけ。出したら 800ms は見せる`, s.ring.map((x) => x[1]).join() === 'wait,on,full,' && full - on >= 780, JSON.stringify(s.ring));
-  ok(`灯った目は戻らない（${lit.length} 段で 24 まで）`, lit.every((x, i) => !i || x >= lit[i - 1]) && lit.at(-1) === 24, lit.join());
+  if (quick) ok(`0.4 秒より早くそろったので、盤を出さない（${s.live}ms）`, s.ring.map((x) => x[1]).join() === 'wait,', JSON.stringify(s.ring));
+  else ok(`盤は ${on}〜${full}ms の 1 回だけ。彫り終えるまで（1.15 秒）は見せる`, s.ring.map((x) => x[1]).join() === 'wait,on,full,' && full - on >= 1100, JSON.stringify(s.ring));
+  ok(`灯った業種は戻らない（${lit.length} 段で ${lit.at(-1)} まで）`, lit.every((x, i) => !i || x >= lit[i - 1]) && (quick || lit.at(-1) === 24), lit.join());
   ok(`位置のずれ ${s.shift.toFixed(4)}・エラー ${errors.length}`, s.shift < 0.001 && !errors.length, [...s.from, ...errors].join(' / '));
   const tiles = await Promise.all(AT.map(async (t, i) => {
     const [when, data] = shots.filter((x) => x[0] - from <= t).at(-1) ?? shots[0];
@@ -81,23 +82,27 @@ async function frames(size, name) {
   end();
 }
 
-/* ---- 輪のずれ ---- */
+/* ---- 盤のずれ ---- */
 async function align() {
-  const { ok, end } = sheet('HTML の輪と 3D の輪のずれ（1.5px まで）'), run = async (size) => {
-    const [wh, dpr] = size.split('@'), { page, context } = await visit(wh, { dpr: Number(dpr), net: NETS['15Mbps'] }); // 手元の速さでは、輪を見せる 0.4 秒より先に 3D がそろうことがある
-    // 満ちてから波が出るまでの 200ms で止める
-    await page.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms === 200 && document.documentElement.dataset.gate === 'full' ? ((window.held = true), 0) : real(f, ms, ...a)); });
-    await page.goto(url, { waitUntil: 'commit' }); await page.waitForFunction(() => window.held, null, { timeout: 20000 }); await page.waitForTimeout(400);
-    const clip = await page.evaluate(() => { const r = document.querySelector('.dxm-gate svg').getBoundingClientRect(); return { x: r.x - 10, y: r.y - 10, width: r.width + 20, height: r.height + 20 }; });
-    const shot = async (css) => { const s = await page.addStyleTag({ content: `.pk-stage::after, .pk-stage::before { display: none !important; } ${css}` }); await page.waitForTimeout(350); const image = await page.screenshot({ clip }); await s.evaluate((e) => e.remove()); const { data, info: { width: w, height: h } } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true }), gold = new Float32Array(w * h); for (let i = 0; i < gold.length; i++) gold[i] = Math.min(200, Math.max(0, data[i * 3] - data[i * 3 + 2] * 0.75 - 30)); return { gold, w, h }; };
-    const solid = await shot('.dxm-gate svg { visibility: hidden !important; }'), flat = await shot('canvas { opacity: 0 !important; } .dxm-gate svg { filter: none !important; }'), { w, h } = flat, n = Math.round(4 * Number(dpr));
-    let best = [-1, 0, 0];
-    for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) { let sum = 0; for (let y = n; y < h - n; y++) for (let x = n; x < w - n; x++) { const g = flat.gold[y * w + x]; if (g) sum += g * solid.gold[(y + dy) * w + x + dx]; } if (sum > best[0]) best = [sum, dx, dy]; }
-    const [, x, y] = best.map((v) => v / Number(dpr));
-    ok(`${size}: 横 ${x.toFixed(2)}・縦 ${y.toFixed(2)}`, best[0] > 0 && Math.hypot(x, y) <= 1.5);
+  const { ok, end } = sheet('読み込みの盤と 3D の盤の、軌道の線と十字のずれ（1440×810 で 1.5px まで。大きい窓では、その倍率。画面を 4 つに分けた、一番大きい所）'), run = async (size) => {
+    const [wh, dpr] = size.split('@'), { page, context } = await visit(wh, { dpr: Number(dpr), net: NETS['15Mbps'] }); // 手元の速さでは、盤を見せる 0.4 秒より先に 3D がそろうことがある
+    // 満ちてから波が出るまでの 260ms で止める。盤には満ちたことを知らせず、彫り終えた線を残す
+    await page.addInitScript(() => { const real = window.setTimeout, post = Worker.prototype.postMessage; window.setTimeout = (f, ms, ...a) => (ms === 260 && document.documentElement.dataset.gate === 'full' ? ((window.held = true), 0) : real(f, ms, ...a)); Worker.prototype.postMessage = function (m, ...a) { if (!m?.full) post.call(this, m, ...a); }; });
+    await page.goto(url, { waitUntil: 'commit' }); await page.waitForFunction(() => window.held, null, { timeout: 20000 }); await page.waitForTimeout(600);
+    /** 線と十字だけを取り出す（まわりより明るい分） */
+    const shot = async (css) => { const s = await page.addStyleTag({ content: `.pk-stage::after, .pk-stage::before, .dxm-gate::before, .dxm-gate::after { display: none !important; } .dxm > :not(canvas, .pk-stage, .dxm-gate), .dxm-gate p { opacity: 0 !important; transition: none !important; } ${css}` }); await page.waitForTimeout(350); const image = await page.screenshot(); await s.evaluate((e) => e.remove()); const grey = () => sharp(image).removeAlpha().greyscale().toColourspace('b-w'), [{ data, info: { width: w, height: h } }, soft] = await Promise.all([grey().raw().toBuffer({ resolveWithObject: true }), grey().blur(4 * Number(dpr)).raw().toBuffer()]); return { w, h, line: Float32Array.from(data, (v, i) => Math.min(40, Math.max(0, v - soft[i] - 4))) }; };
+    const solid = await shot('.dxm-gate, .dxm-dial { visibility: hidden !important; }'), flat = await shot('canvas:not(.dxm-gate canvas) { opacity: 0 !important; transition: none !important; } .dxm-dial canvas { opacity: 1 !important; }'), { w, h } = flat, n = Math.round(4 * Number(dpr)), parts = [[], [], [], []];
+    for (let y = n; y < h - n; y++) for (let x = n; x < w - n; x++) if (flat.line[y * w + x]) parts[(y * 2 > h ? 2 : 0) + (x * 2 > w ? 1 : 0)].push(y * w + x);
+    // 線がほとんど無い所は測らない。3D の線には厚みがあり、光る縁が少し上に出る。その分は、大きい窓ほど大きい
+    const lines = parts.reduce((sum, at) => sum + at.length, 0), limit = 1.5 * Math.max(1, Math.min(w / 1440, h / 810) / Number(dpr)), off = parts.filter((at) => at.length > lines * 0.05).map((at) => {
+      let best = [0, 0, 0];
+      for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) { let sum = 0; for (const i of at) sum += flat.line[i] * solid.line[i + dy * w + dx]; if (sum > best[0]) best = [sum, dx, dy]; }
+      return best[0] ? best.slice(1).map((v) => v / Number(dpr)) : [99, 99];
+    }), [x, y] = off.sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0] ?? [99, 99];
+    ok(`${size}: 横 ${x.toFixed(2)}・縦 ${y.toFixed(2)}（${off.length} か所）`, off.length > 1 && Math.hypot(x, y) <= limit, off.map((o) => o.map((v) => v.toFixed(2))).join(' / '));
     await context.close();
   }, sizes = ['1440x810@1', '1920x1080@1', '2560x1440@1', '1280x720@2', '1240x700@1', '1512x860@2', '390x844@3', '360x640@3', '844x390@3', '768x1024@2', '1180x820@2', '1366x625@1'];
-  for (let i = 0; i < sizes.length; i += 4) await Promise.all(sizes.slice(i, i + 4).map(run));
+  for (let i = 0; i < sizes.length; i += 4) await Promise.all(sizes.slice(i, i + 4).map((size) => run(size).catch((e) => ok(size, false, e.message.slice(0, 200)))));
   end();
 }
 
@@ -110,9 +115,9 @@ async function ways(size) {
       const v = await visit(size, { net: NETS['15Mbps'] });
       await v.page.goto(url); await v.live(); await wait(v.page, 1800);
       await v.page.reload({ waitUntil: 'commit' }); await wait(v.page, 250); await shot(v.page, 'reload-250'); await v.live(); await wait(v.page, 500);
-      ok('読み直しでは、輪を出さない', never(await v.seen()), JSON.stringify(await v.seen()));
+      ok('読み直しでは、盤を出さない', never(await v.seen()), JSON.stringify(await v.seen()));
       await v.page.goto(`${base}/privacy`); await wait(v.page, 800); await v.page.goBack({ waitUntil: 'commit' }); await v.live(); await wait(v.page, 500);
-      ok('ほかのページから戻っても、輪を出さない', never(await v.seen()), JSON.stringify(await v.seen()));
+      ok('ほかのページから戻っても、盤を出さない', never(await v.seen()), JSON.stringify(await v.seen()));
       ok(`読み直しと戻るで、エラーは ${v.errors.length}`, !v.errors.length, v.errors.join(' / ')); await v.context.close();
     },
     ...['#construction', '#construction/1'].map((hash, k) => async () => { // 業種と業態のリンク
@@ -121,26 +126,26 @@ async function ways(size) {
       for (const ms of [400, 800]) { await wait(v.page, 400); await shot(v.page, `link${k}-${ms}`); }
       await v.live(); await wait(v.page, 1500); await shot(v.page, `link${k}-end`);
       const s = await v.seen(), before = await read();
-      ok(`${hash}: 輪を出さず、業種で始まる（盤 ${s.live}ms・ずれ ${s.shift.toFixed(3)}）`, never(s) && (await at(v.page)) === 'industry' && s.shift < 0.02, `${JSON.stringify(s.ring)} ${await at(v.page)} ${s.from.join(' / ')}`);
+      ok(`${hash}: 盤を彫らず、業種で始まる（3D ${s.live}ms・ずれ ${s.shift.toFixed(3)}）`, never(s) && (await at(v.page)) === 'industry' && s.shift < 0.02, `${JSON.stringify(s.ring)} ${await at(v.page)} ${s.from.join(' / ')}`);
       ok(`${hash}: 見え始めるまでに、ほかの業種の模型を読まない`, !before.length, before.join()); ok(`${hash}: エラーは ${v.errors.length}`, !v.errors.length, v.errors.join(' / ')); await v.context.close();
     }),
     async () => { // 画面の例を開いたまま読み直す
       const v = await visit(size, { net: NETS['15Mbps'] });
       await v.page.goto(`${url}#construction`); await v.live(); await wait(v.page, 1500); await v.page.locator(JOB(phone)).first().evaluate((e) => e.click()); await v.page.waitForSelector('[data-view="screen"] .res'); await wait(v.page, 1500);
       await v.page.reload({ waitUntil: 'commit' }); await wait(v.page, 450); await shot(v.page, 'screen-450'); await v.page.waitForSelector('[data-view="screen"] .res'); await wait(v.page, 200); await shot(v.page, 'screen-open'); await wait(v.page, 2500); await shot(v.page, 'screen-end');
-      const s = await v.seen(); ok(`画面の例を読み直しても、輪を出さず同じ画面で始まる（ずれ ${s.shift.toFixed(3)}）`, never(s) && s.shift < 0.02, `${JSON.stringify(s.ring)} ${s.from.join(' / ')}`); ok(`画面の例の読み直しで、エラーは ${v.errors.length}`, !v.errors.length, v.errors.join(' / ')); await v.context.close();
+      const s = await v.seen(); ok(`画面の例を読み直しても、盤を出さず同じ画面で始まる（ずれ ${s.shift.toFixed(3)}）`, never(s) && s.shift < 0.02, `${JSON.stringify(s.ring)} ${s.from.join(' / ')}`); ok(`画面の例の読み直しで、エラーは ${v.errors.length}`, !v.errors.length, v.errors.join(' / ')); await v.context.close();
     },
     async () => { // 動きを減らす
       const v = await visit(size, { net: NETS['15Mbps'], calm: true });
       await v.page.goto(url); await v.live(); await wait(v.page, 60); await shot(v.page, 'calm-60'); await wait(v.page, 340); await shot(v.page, 'calm-400');
       const s = await v.seen(), end = s.ring.at(-1);
-      ok(`動きを減らす設定では、波を待たずに替える（輪が消えて ${Math.abs(end?.[0] - s.live)}ms）`, end?.[1] === '' && Math.abs(end[0] - s.live) < 60, JSON.stringify(s.ring)); ok(`動きを減らす設定で、エラーは ${v.errors.length}`, !v.errors.length, v.errors.join(' / ')); await v.context.close();
+      ok(`動きを減らす設定では、波を待たずに替える（盤が消えて ${Math.abs(end?.[0] - s.live)}ms）`, end?.[1] === '' && Math.abs(end[0] - s.live) < 60, JSON.stringify(s.ring)); ok(`動きを減らす設定で、エラーは ${v.errors.length}`, !v.errors.length, v.errors.join(' / ')); await v.context.close();
     },
     async () => { // 3D の無い端末
       const v = await visit(size, { net: NETS['15Mbps'], webgl: false }), read = [];
       v.page.on('request', (r) => { if (/\.glbz|glass-/.test(r.url())) read.push(r.url().split('/').pop()); });
       await v.page.goto(url); await v.page.waitForSelector('.pk-near', { state: 'attached' }); await wait(v.page, 1500); await shot(v.page, 'flat');
-      const s = await v.seen(); ok('3D の無い端末では、輪を出さず絵で始まる。3D を読まない', never(s) && !read.length && /url/.test(await v.page.evaluate(() => getComputedStyle(document.querySelector('.pk-near')).backgroundImage)), `${JSON.stringify(s.ring)} ${read.join()}`); await v.context.close();
+      const s = await v.seen(); ok('3D の無い端末では、盤を出さず絵で始まる。3D を読まない', never(s) && !read.length && /url/.test(await v.page.evaluate(() => getComputedStyle(document.querySelector('.pk-near')).backgroundImage)), `${JSON.stringify(s.ring)} ${read.join()}`); await v.context.close();
     },
     async () => { // JS が来る前に、一覧を押す
       const v = await visit(size, { net: NETS['4G 相当'] });
@@ -150,12 +155,20 @@ async function ways(size) {
       await v.page.waitForFunction(() => document.querySelector('main.dxm')?.dataset.view === 'industry' && !document.getElementById('dxm-shell'), null, { timeout: 15000 }); const when = await v.page.evaluate(() => Math.round(performance.now())); await wait(v.page, 5000); await shot(v.page, 'early');
       ok(`JS が来る前（${pressed}ms）に押した業種へ入る（${when}ms）`, (await v.page.evaluate(() => location.hash)) === '#manufacturing', await v.page.evaluate(() => location.hash)); ok(`先に押しても、エラーは ${v.errors.length}`, !v.errors.length, v.errors.join(' / ')); await v.context.close();
     },
+    ...(phone ? [async () => { // 3D の用意ができて、盤が彫り終わるのを待っている間に、業種を押す
+      const v = await visit(size, { net: NETS['15Mbps'] });
+      await v.page.goto(url, { waitUntil: 'commit' }); await v.page.waitForFunction(() => document.documentElement.dataset.gate === 'on' && document.documentElement.style.getPropertyValue('--lit') === '24', null, { timeout: 15000 });
+      const waiting = await v.page.evaluate(() => { document.querySelectorAll('.pk-orb')[4].click(); return document.documentElement.dataset.gate ?? ''; }); await wait(v.page, 3200); await shot(v.page, 'held');
+      // 球のある所の明るさのばらつき。球が無いと、盤の線だけで 30 に届かない
+      const ball = (await sharp(await v.page.screenshot({ clip: { x: 180, y: 255, width: 130, height: 130 } })).stats()).channels[0].stdev;
+      ok(`3D が盤を待っている間に押しても、手前の球が出る（${Math.round(ball)}）`, ball > 30, `盤 ${waiting}`); await v.context.close();
+    }] : []),
     async () => { // トップのページから来る
       const v = await visit(size, { net: NETS['15Mbps'] });
       await v.page.goto(`${base}/`); await wait(v.page, 1500);
       await v.page.evaluate(() => { history.pushState(null, '', '/dx-map'); dispatchEvent(new PopStateEvent('popstate')); });
       await v.live(); await wait(v.page, 1500); await shot(v.page, 'inside'); const s = await v.seen();
-      ok('サイトの中から移ってきても、輪か盤が出る', s.live > 0 && s.ring.filter((x) => x[1] === 'on').length <= 1, JSON.stringify(s.ring)); await v.context.close();
+      ok('サイトの中から移ってきても、読み込みの盤か 3D の盤が出る', s.live > 0 && s.ring.filter((x) => x[1] === 'on').length <= 1, JSON.stringify(s.ring)); await v.context.close();
     },
   ].map((run) => run().catch((e) => ok('最後まで流れる', false, e.message.slice(0, 300)))));
   end();
@@ -203,22 +216,30 @@ async function direct(name) {
 /* ---- 届かない部品 ---- */
 async function broken(size) {
   const { ok, end } = sheet(`届かない部品 ${size}`), phone = isSmall(size), entry = (await readFile(join(build, 'dx-map.html'), 'utf8')).match(/index-[\w-]+\.js/)[0];
-  const state = () => { const r = document.documentElement, q = (s) => document.querySelector(s), g = (s, k) => (q(s) ? getComputedStyle(q(s))[k] : ''); return { gate: r.dataset.gate ?? '', enter: r.dataset.enter, live: !!q('main:is([data-ready], [data-live])'), ring: g('.dxm-gate svg', 'opacity'), who: q('.pk-who h2')?.textContent, near: g('.pk-near', 'opacity') + g('.pk-near', 'backgroundImage').replace(/.*\//, '') }; };
+  const state = () => { const r = document.documentElement, q = (s) => document.querySelector(s), g = (s, k) => (q(s) ? getComputedStyle(q(s))[k] : ''); return { gate: r.dataset.gate ?? '', enter: r.dataset.enter, live: !!q('main:is([data-ready], [data-live])'), dial: !!q('.dxm-gate canvas') || g('.dxm-gate p', 'opacity') !== '0', who: q('.pk-who h2')?.textContent, near: g('.pk-near', 'opacity') + g('.pk-near', 'backgroundImage').replace(/.*\//, '') }; };
   await Promise.all([
     ...[['ページの JS', new RegExp(entry)], ['版を選ぶ JS', /DxMapPage-[^/]*\.js/], ['版の JS', phone ? /\/Pocket-[^/]*\.js/ : /\/SkyMap-[^/]*\.js/]].map(([what, re]) => async () => {
       const v = await visit(size); await v.page.route(re, (r) => r.fulfill({ status: 404, body: '' })); await v.page.goto(url, { waitUntil: 'commit' }); await v.page.waitForTimeout(2500);
-      const s = await v.page.evaluate(state); ok(`${what}が 404 なら、輪をやめて、書き込んだ絵と一覧を残す`, !s.gate && s.ring === '0' && (!phone || /^1construction/.test(s.near)), JSON.stringify(s)); await v.context.close();
+      const s = await v.page.evaluate(state); ok(`${what}が 404 なら、盤をやめて、書き込んだ絵と一覧を残す`, !s.gate && !s.dial && (!phone || /^1construction/.test(s.near)), JSON.stringify(s)); await v.context.close();
     }),
     async () => { // 6 秒より遅れて届く。その間に業種を押しておく
       const v = await visit(size); await v.page.route(new RegExp(entry), async (r) => { await new Promise((done) => setTimeout(done, 7500)); await r.continue().catch(() => {}); }); await v.page.goto(url, { waitUntil: 'commit' }); await v.page.waitForTimeout(6600);
       const s = await v.page.evaluate(state); await v.page.locator('#dxm-shell :is(.dxm-rail button, .pk-orb)').nth(4).evaluate((e) => e.click()); await v.page.waitForFunction(() => location.hash === '#utilities', null, { timeout: 9000 }).catch(() => {}); await v.live(); const rings = (await v.seen()).ring.filter((x) => x[1] === 'on').length;
-      ok('ページの JS が 7.5 秒かかっても、輪は 6 秒でやめ、二度出さず、先に押した業種へ入る', !s.gate && rings === 1 && (await v.page.evaluate(() => location.hash)) === '#utilities', `${JSON.stringify(s)} 輪 ${rings}`); await v.context.close();
+      ok('ページの JS が 7.5 秒かかっても、盤は 6 秒でやめ、二度出さず、先に押した業種へ入る', !s.gate && !s.dial && rings === 1 && (await v.page.evaluate(() => location.hash)) === '#utilities', `${JSON.stringify(s)} 盤 ${rings}`); await v.context.close();
     },
     async () => { // ほかのページへ移った後
       const v = await visit(size); await v.page.goto(url); await v.live(); await v.page.waitForTimeout(300); await v.page.evaluate(() => { history.pushState(null, '', '/privacy'); dispatchEvent(new PopStateEvent('popstate')); }); await v.page.waitForTimeout(1500);
       const [lit, fonts] = await v.page.evaluate(async () => { document.documentElement.style.setProperty('--lit', '999'); await fetch('/favicon.png?probe'); await new Promise((done) => setTimeout(done, 300)); return [document.documentElement.style.getPropertyValue('--lit'), document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis"]').length]; });
       ok('離れた後は、読んだ量を数えない。ほかのページの書体は 1 回だけ読む', lit === '999' && fonts === 1, `${lit} ${fonts}`); await v.context.close();
     },
+    // 返事の無いまま止まる・10 秒かかる。手のひらの版は 6 秒で絵に替え、届いたら 3D にする。惑星儀の版は 15 秒で手のひらの版の絵に替える
+    ...(phone ? [['3D の JS', /\/glass-[^/]*\.js/], ['手前の模型', /\/construction-[^/]*\.glbz/]] : [['3D の JS', /\/glass-[^/]*\.js/]]).flatMap(([what, re]) => (phone ? [0, 10000] : [0]).map((late) => async () => {
+      const v = await visit(size); await v.page.route(re, async (r) => { if (!late) return; await new Promise((done) => setTimeout(done, late)); await r.continue().catch(() => {}); }); await v.page.goto(url, { waitUntil: 'commit' }); await v.page.waitForTimeout(phone ? 7200 : 16500);
+      const a = await v.page.evaluate(state), shown = !a.gate && !a.dial && !a.live && /^1construction/.test(a.near) && (await v.page.evaluate(() => getComputedStyle(document.querySelector('.pk-act > .pk-gold')).pointerEvents)) !== 'none';
+      if (late) { await v.live(); await v.page.waitForTimeout(600); await v.page.screenshot({ path: join(out, `broken-late-${what === '3D の JS' ? 'js' : 'model'}.png`) }); }
+      const b = await v.page.evaluate(state), rings = (await v.seen()).ring.filter((x) => x[1] === 'on').length;
+      ok(`${what}が${late ? ' 10 秒かかっても' : '届かないまま止まっても'}、${phone ? 6 : 15} 秒で絵の入口が開く${late ? '。届いたら 3D に替わり、盤は二度出さない' : ''}`, shown && rings === 1 && (!late || (b.live && !b.gate)) && !v.errors.length, `${JSON.stringify([a, b])} 盤 ${rings} ${v.errors.join()}`); await v.context.close();
+    })),
     ...(phone ? [async () => { // 遠くの球の絵
       const v = await visit(size); await v.page.route(/balls-[^/]*\.webp/, (r) => r.fulfill({ status: 404, body: '' })); await v.page.goto(url, { waitUntil: 'commit' }); await v.page.waitForTimeout(3500); const a = await v.page.evaluate(state); await v.page.locator('.pk-step[data-to="next"]').click(); await v.page.waitForTimeout(700);
       const b = await v.page.evaluate(state), frames = await v.page.evaluate(() => new Promise((done) => { let n = 0; const real = requestAnimationFrame; window.requestAnimationFrame = (f) => { n++; return real(f); }; setTimeout(() => done(n), 600); }));

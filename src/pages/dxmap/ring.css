@@ -1,24 +1,33 @@
-/* ---- 読み込みの輪 ---- */
+/* ---- 読み込みの盤 ---- */
 /* 書体がそろうまで、字と部品を出さない（濃さと見え方の動きは場面の出し入れが使うので、切り抜きで隠す） */
 html[data-type='wait'] .dxm > :not(canvas, .pk-stage, .dxm-gate), html[data-type='wait'] .dxm-gate p, html[data-type] .dxm-scale { clip-path: inset(100%); }
-/* --k: 盤の長さ 1 が何 px か（ticksOf の拡大）。--x0・--y0: 測り始める所 */
-.dxm-gate > * { position: absolute; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .2s linear, visibility 0s .2s; }
-html:is([data-gate='on'], [data-gate='full']) .dxm-gate > * { visibility: visible; opacity: 1; transition: opacity .2s linear; }
-.dxm-gate svg { left: calc(var(--x0) + var(--l) * var(--k)); top: calc(var(--y0) + var(--t) * var(--k)); width: calc(var(--w) * var(--k)); height: calc(var(--h) * var(--k)); overflow: visible; }
-/* 灯る前は薄い青、灯ったら盤の輪と同じ真鍮 */
-.dxm-gate polygon { --on: clamp(0, var(--lit, 0) - var(--i), 1); fill: color-mix(in srgb, #dda53b calc(var(--on) * 100%), rgba(174, 191, 217, .35)); transition: fill .16s linear; }
-html[data-gate='full'] .dxm-gate polygon { fill: #ffe3a0; transition-duration: .12s; }
-html[data-gate='full'] .dxm-gate svg { filter: drop-shadow(0 0 6px rgba(245, 180, 51, .8)); }
-/* 下を暗くする幕（pocket.css の .pk-stage::after）より手前に出す */
-.dxm-gate p { z-index: 2; left: calc(var(--x0) + (var(--l) + var(--w) / 2) * var(--k)); top: calc(var(--y0) + (var(--t) + var(--h)) * var(--k)); margin: 10px 0 0; color: var(--sub); white-space: nowrap; transform: translateX(-50%); }
-html[data-gate='full'] .dxm-gate p { opacity: 0; transition-duration: .12s; }
+/* 場所と大きさは dial.ts が決める。輪を出していない間は、「読み込んでいます」を読み上げない */
+.dxm-dial { position: absolute; visibility: visible; pointer-events: none; }
+.dxm .dxm-dial canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; transition: none; }
+.dxm-gate { visibility: hidden; transition: visibility 0s .4s; }
+html[data-gate] .dxm-gate { visibility: visible; transition-delay: 0s; }
+/* 左の一覧の後ろまでは描かない */
+.dxm-gate[data-which='orrery'] > div { -webkit-mask: linear-gradient(90deg, transparent, #000 calc(82 * var(--u))); mask: linear-gradient(90deg, transparent, #000 calc(82 * var(--u))); }
+/* 盤に落ちる光。::before 冷たい光（盤の全体） / ::after 灯りの色（中心）。読んだ量で明るくなり、満ちると 3D の盤の光に替わる。--gx・--gy 中心、--gw・--gh 半径（盤の拡大を 1 として） */
+.dxm-gate::before, .dxm-gate::after { content: ""; position: absolute; left: calc(var(--x0) + (var(--gx) - var(--gw)) * var(--k)); top: calc(var(--y0) + (var(--gy) - var(--gh)) * var(--k)); width: calc(var(--gw) * 2 * var(--k)); height: calc(var(--gh) * 2 * var(--k)); background: radial-gradient(closest-side, rgba(174, 191, 217, .3), rgba(174, 191, 217, .17) 32%, rgba(174, 191, 217, .055) 66%, rgba(174, 191, 217, 0)); pointer-events: none; opacity: 0; transition: opacity .3s linear; }
+.dxm-gate::after { --gx: var(--wx); --gy: var(--wy); --gw: var(--ww); --gh: var(--wh); background-image: radial-gradient(closest-side, rgba(221, 165, 59, .24), rgba(221, 165, 59, .1) 40%, rgba(221, 165, 59, 0)); }
+html[data-gate='on'] .dxm-gate::before { opacity: calc(.8 + var(--lit, 0) / 120); transition-duration: .5s; }
+html[data-gate='on'] .dxm-gate::after { opacity: calc(var(--lit, 0) / 24); transition-duration: .5s; }
+/* --k: 盤の拡大。--x0・--y0: 測り始める所（dial.ts の boxOf と同じ）。z-index: 下を暗くする幕（pocket.css の .pk-stage::after）より手前に出す */
+.dxm-gate p { position: absolute; z-index: 2; left: var(--x0); top: calc(var(--y0) + var(--c) * var(--k)); margin: 0; color: var(--sub); white-space: nowrap; transform: translateX(-50%); visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .12s linear, visibility 0s .12s; }
+html[data-gate='on'] .dxm-gate p { visibility: visible; opacity: 1; transition: opacity .3s .25s linear; }
 /* 惑星儀の版。入口の構図（three/dxmap/view.ts の fitSky）が決める拡大と中心を、同じ値になる式で出す（design-proposals/_tools/dxmap-gate.mjs が、ずれを確かめる） */
 .dxm-gate[data-which='orrery'] {
+  --gx: .2; --gy: .22; --gw: 1.4; --gh: .78; --wx: 0; --wy: .05; --ww: .72; --wh: .36;
   --k: min(415.2 * var(--u) - 29.7px, 376.5 * var(--u) + .556 * (100vh - 810 * var(--u)));
   --x0: calc(50vw + 37.1px + 221.85 * var(--u) + .128 * (var(--k) - 376.5 * var(--u))); --y0: calc(50vh + 32 * var(--u) - .1178 * var(--k));
 }
 .dxm-gate[data-which='orrery'] p { font: var(--t-note); }
 /* 手のひらの版。手前の球の足元 */
-.dxm-gate[data-which='palm'] { --k: var(--R); --x0: var(--x); --y0: var(--foot); }
-.dxm-gate[data-which='palm'] p { margin-top: -12px; font-size: 13px; line-height: 20px; }
-html.prefers-still .dxm .dxm-gate > * { transition: opacity .2s linear !important; }
+.dxm-gate[data-which='palm'] { --gx: 1.4; --gy: -1.38; --gw: 3.7; --gh: 2.05; --wx: .92; --wy: -1.74; --ww: 1.9; --wh: .95; --k: var(--R); --x0: var(--x); --y0: var(--foot); }
+.dxm-gate[data-which='palm'] p { font-size: 13px; line-height: 20px; }
+/* 縦のタブレットは、目盛りの下が「業種一覧」のすぐ左になる。文を円の中に置く */
+@media (min-width: 600px) and (orientation: portrait) { .dxm-gate[data-which='palm'] p { top: calc(var(--y0) + 14px); } }
+/* 動きを減らす設定。盤と、盤に落ちる光を、3D と同じ早さで薄く替える（base.css が動きを止めているので、ここで戻す）。「読み込んでいます」は、同じ所に出る業種の名前と重ならないように、すぐ消す */
+html.prefers-still .dxm .dxm-gate, html.prefers-still .dxm .dxm-gate::before, html.prefers-still .dxm .dxm-gate::after { transition: opacity .2s linear, visibility .2s !important; }
+html.prefers-still .dxm .dxm-gate > p { transition: opacity .2s linear !important; }
