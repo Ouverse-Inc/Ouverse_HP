@@ -34,35 +34,46 @@ function dialMaterial(base: THREE.Material, glow: string, radius: number, rail: 
 /** 峰: 中心の x, 奥行きの番号, 幅, 高さ, 奥行きの幅。左の題字の後ろには山を置かない */
 const PEAKS = [[5.4, 9, 4.4, 1.75, 11], [1.3, 14, 3.4, 1.2, 10], [10.2, 14, 4.2, 1.35, 11], [14.2, 7, 4, 1.15, 9], [-3.2, 17, 3.4, 0.6, 8]] as const;
 const RIDGES = 22, POINTS = 620;
-/** HP の主役の山並みを、地平に線で引く。線の下を空の色で塗り、手前の山で奥の山を隠す */
+/** 山並みの線の濃さ（1440×810 のとき）と、画面の大きさで変える強さ。小さい画面では線の間が詰まるので薄くし、山の明るさをどの画面でもそろえる */
+const LINE = [0.38, 1.9];
+/** HP の主役の山並みを、地平に線で引く。線の下を空の色で塗り、手前の山で奥の山を隠す。
+    GPU の線は描く面の 1 画素の太さになり、面を細かくすると細く薄くなる。1px の線を 1px の画素でならした濃さの帯にして、細かさによらず同じ太さと明るさにする */
 function buildMountains(u: Uniforms) {
   const ridge = (x: number, z: number) => {
     let h = 0, a = 1, f = 0.5;
     for (let o = 0; o < 4; o++) { h += a * (1 - Math.abs(Math.sin(x * f + z * 0.5 * f + o * 1.7) + Math.sin(x * f * 0.57 - z * 0.4 * f + o * 2.3)) / 2); a *= 0.5; f *= 2.07; }
     return h / 1.9;
   };
-  const fill: number[] = [], fillIndex: number[] = [], line: number[] = [], bright: number[] = [], lineIndex: number[] = [];
+  const fill: number[] = [], fillIndex: number[] = [], line: number[] = [], along: number[] = [], bright: number[] = [], lineIndex: number[] = [];
   for (let k = RIDGES - 1; k >= 0; k--) {
     const z = -10.4 - k * 0.19;
-    for (let i = 0; i <= POINTS; i++) {
-      const x = (i / POINTS - 0.5) * 46, at = line.length / 3;
+    const xAt = (i: number) => (i / POINTS - 0.5) * 46, heights = Array.from({ length: POINTS + 1 }, (_, i) => {
+      const x = xAt(i);
       let e = 0;
       for (const [c, q, w, h, d] of PEAKS) e = Math.max(e, h * Math.max(0, 1 - Math.hypot((x - c) / w, (k - q) / d)) ** 1.15);
-      const y = e * (0.5 + 0.55 * ridge(x, z));
-      line.push(x, y, z + 0.02);
-      bright.push(Math.min(1, y * 1.6) * (1 - k / 50) * 0.6);
+      return e * (0.5 + 0.55 * ridge(x, z));
+    });
+    heights.forEach((y, i) => {
+      const x = xAt(i), at = line.length / 3, a = Math.max(0, i - 1), b = Math.min(POINTS, i + 1), light = Math.min(1, y * 1.6) * (1 - k / 50) * 0.6;
+      for (const side of [1, -1]) { line.push(x, y, z + 0.02); along.push(xAt(b) - xAt(a), heights[b] - heights[a], side); bright.push(light); }
       fill.push(x, y, z, x, -0.8, z);
-      if (i < POINTS) { lineIndex.push(at, at + 1); fillIndex.push(at * 2, at * 2 + 1, at * 2 + 2, at * 2 + 1, at * 2 + 3, at * 2 + 2); }
-    }
+      if (i < POINTS) for (const index of [lineIndex, fillIndex]) index.push(at, at + 1, at + 2, at + 1, at + 3, at + 2);
+    });
   }
   const geometry = (position: number[], index: number[]) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(position, 3)).setIndex(index);
   const hills = new THREE.Mesh(geometry(fill, fillIndex), new THREE.MeshBasicMaterial({ color: SPACE, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }));
   const dim = { value: 1 };
-  const lines = new THREE.LineSegments(geometry(line, lineIndex).setAttribute('aBright', new THREE.Float32BufferAttribute(bright, 1)), new THREE.ShaderMaterial({
-    uniforms: { ...u, uDim: dim }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'attribute float aBright; varying float k; void main() { k = aBright; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying float k; uniform float uFc, uDim; uniform vec2 uCss; uniform sampler2D uM;
-      void main() { float a = k * uDim * texture2D(uM, gl_FragCoord.xy * uFc / uCss).b; gl_FragColor = vec4(vec3(.238, .407, .855) * a, 1.); }`,
+  const lines = new THREE.Mesh(geometry(line, lineIndex).setAttribute('aBright', new THREE.Float32BufferAttribute(bright, 1)).setAttribute('aAlong', new THREE.Float32BufferAttribute(along, 3)), new THREE.ShaderMaterial({
+    uniforms: { ...u, uDim: dim }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    // aAlong: 線の向き（x, y）と、帯のどちら側か。帯は、線から両側へ 1px ずつ
+    vertexShader: `attribute float aBright; attribute vec3 aAlong; varying float k, vOff; uniform vec2 uCss; uniform float uS;
+      void main() {
+        k = aBright * ${LINE[0]} * pow(uS, ${LINE[1]}); vOff = aAlong.z; mat4 m = projectionMatrix * modelViewMatrix; vec4 p = m * vec4(position, 1.), q = m * vec4(position + vec3(aAlong.xy * .1, 0.), 1.);
+        vec2 d = normalize((q.xy / q.w - p.xy / p.w) * uCss);
+        p.xy += vec2(-d.y, d.x) * aAlong.z * 2. / uCss * p.w; gl_Position = p;
+      }`,
+    fragmentShader: `varying float k, vOff; uniform float uFc, uDim; uniform vec2 uCss; uniform sampler2D uM;
+      void main() { float a = max(0., 1. - abs(vOff)) * k * uDim * texture2D(uM, gl_FragCoord.xy * uFc / uCss).b; gl_FragColor = vec4(vec3(.238, .407, .855) * a, 1.); }`,
   }));
   lines.frustumCulled = hills.frustumCulled = false;
   return { group: new THREE.Group().add(hills, lines), dim };

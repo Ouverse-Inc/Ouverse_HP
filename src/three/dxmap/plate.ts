@@ -65,12 +65,13 @@ export function buildPlate(renderer: THREE.WebGLRenderer, scene: THREE.Scene, fi
   const top = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     uniforms: { ...uniforms, uPlate: { value: under.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uFog }, toneMapped: false,
     vertexShader: `varying vec3 vWc; varying float vZ; ${WAVE_GLSL} void main() { vWc = position; vWc.y += lift(vWc.xz); vec4 e = viewMatrix * vec4(vWc, 1.); vZ = -e.z; gl_Position = projectionMatrix * e; }`,
+    // px: 描く面の 1 画素の長さ。one: 画面の 1px の長さ（線の一番細い太さは、面の細かさで変えない）
     fragmentShader: `${FIELD_GLSL}
       varying float vZ; uniform float uX; uniform vec3 uPress, uHot, uHotC; uniform sampler2D uPlate; uniform vec2 uRes, uFog, uCen;
       void main() {
         vec2 gw = vWc.xz; vec3 c = texture2D(uPlate, gl_FragCoord.xy / uRes).rgb;
         vec2 gc = floor(gw / ${GRID} + .5) * ${GRID}, gl = gw - gc;
-        float px = min(.5 * (fwidth(gw.x) + fwidth(gw.y)), .2), gf = smoothstep(11.5, 3., length((gw - uCen) * vec2(${S}, 1.)));
+        float px = min(.5 * (fwidth(gw.x) + fwidth(gw.y)), .2), one = px / uFc, gf = smoothstep(11.5, 3., length((gw - uCen) * vec2(${S}, 1.)));
         if (gf > 0.) {
           float ang = 0., hot = 0.;
           for (int i = 0; i < ${WAVES}; i++) {
@@ -82,8 +83,8 @@ export function buildPlate(renderer: THREE.WebGLRenderer, scene: THREE.Scene, fi
           }
           float pr = uPress.z * (1. - smoothstep(1.1, 2.5, distance(gc, uPress.xy))), nr = exp(-pow(distance(gc, uHot.xy) / 1.7, 2.)) * uHot.z; ang += pr * .14; hot = min(hot, 1.2);
           float ca = cos(ang), sa = sin(ang); vec2 gq = abs(mat2(ca, -sa, sa, ca) * gl);
-          float len = .058 * (1. + .95 * min(hot, 1.)), th = max(.0045, px * .55) * (1. + .35 * hot), sd = min(max(gq.x - len, gq.y - th), max(gq.y - len, gq.x - th)), gx = 1. - smoothstep(-px * .5, px * .9, sd);
-          vec2 al = abs(gl); float ln = (1. - smoothstep(0., px * 1.1, min(al.x, al.y) - .001)) * smoothstep(.1, .17, max(al.x, al.y)), fg = ln > 0. ? frontGlow(gw) : 0.;
+          float len = .058 * (1. + .95 * min(hot, 1.)), th = max(.0045, one * .55) * (1. + .35 * hot), sd = min(max(gq.x - len, gq.y - th), max(gq.y - len, gq.x - th)), gx = 1. - smoothstep(-px * .5, px * .9, sd);
+          vec2 al = abs(gl); float ln = (1. - smoothstep(0., one * 1.1, min(al.x, al.y) - .001)) * smoothstep(.1, .17, max(al.x, al.y)), fg = ln > 0. ? frontGlow(gw) : 0.;
           vec3 add = (mix(vec3(.42, .58, .95) * .30 * uX * (1. - .35 * pr), uHotC * .8, nr) * (1. - min(hot, 1.)) + vec3(1., .68, .24) * 1.45 * hot) * gx + vec3(.95, .72, .42) * ln * fg * .2;
           // 球よけの繰り返しは、線のある画素だけで計算する
           if (add.r > .0004) c += add * gf * ballMask(7.) * textMask().r * (1. - smoothstep(uFog.x, uFog.y, vZ));

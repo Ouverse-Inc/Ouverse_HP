@@ -1228,7 +1228,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       cancelAnimationFrame(frame);
       clearTimeout(waiting);
       scene.traverse((x) => {
-        if (!(x instanceof THREE.Mesh || x instanceof THREE.LineSegments)) return;
+        if (!(x instanceof THREE.Mesh)) return;
         x.geometry.dispose();
         for (const m of [x.material].flat() as THREE.Material[]) m.dispose();
         if (x instanceof THREE.InstancedMesh) x.dispose();
