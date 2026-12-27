@@ -70,10 +70,10 @@ export class Post {
   setScale(scale: number) {
     this.scale = scale;
     const w = Math.round(this.width * this.ratio * scale), h = Math.round(this.height * this.ratio * scale);
-    if (this.scene.width === w && this.scene.height === h) return false;
-    this.scene.setSize(w, h);
     // 4 か所を読むずれ。2 倍なら、4 つの画素の真ん中に当たる
     this.out.uniforms.uO.value.set(scale > 1 ? (scale - 1) / 2 / w : 0, scale > 1 ? (scale - 1) / 2 / h : 0);
+    if (this.scene.width === w && this.scene.height === h) return false;
+    this.scene.setSize(w, h);
     let x = Math.max(1, Math.round(this.width * SOFT)), y = Math.max(1, Math.round(this.height * SOFT));
     this.high.uniforms.d.value.set(1 / x / 3, 1 / y / 3);
     this.bright.setSize(x, y);

@@ -1121,6 +1121,7 @@ export function createEngine(o: EngineOptions): Engine | null {
   resize(); // 球の大きさを決めてから、模型を選ぶ
   Promise.all(planets.map(async (p) => {
     await p.fine;
+    if (disposed) return;
     // 1 体が読めなくても、ほかの惑星と文字は出す
     if (!p.fine) await fit(p, p.def.model, () => !p.fine).catch(() => { /* 球だけを出す */ });
     if (!disposed) o.onProgress();

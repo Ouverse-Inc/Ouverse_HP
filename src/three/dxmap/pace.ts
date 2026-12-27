@@ -55,7 +55,7 @@ export class Pace {
       for (let k = 0; k < run; k++) canvas.render(true, true);
       canvas.finish();
       ms = Math.min(ms, (performance.now() - from) / run);
-      if (ms > FAST[1] * 2) break; // はっきり重い端末を、それ以上待たせない
+      if (i && ms > FAST[1] * 2) break; // はっきり重い端末を、それ以上待たせない（1 回だけの遅れでは決めない）
     }
     this.took = ms;
     const tier = ms <= FAST[0] ? 0 : ms <= FAST[1] ? 1 : 2;
