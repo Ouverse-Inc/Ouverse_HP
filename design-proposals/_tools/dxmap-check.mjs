@@ -33,7 +33,8 @@ function inspect(minFont) {
     const r = range.getBoundingClientRect(), size = parseFloat(getComputedStyle(el).fontSize);
     if (!r.width) continue;
     smallest = Math.min(smallest, size);
-    if (size < minFont) problems.push(`小さい ${size.toFixed(1)}px「${text}」`);
+    // 業種の印の言葉は、ほかの字より 1px 小さい 15px（1920×1080）と決めてある
+    if (size < minFont - (el.closest('.dxm-tag') ? 1 : 0)) problems.push(`小さい ${size.toFixed(1)}px「${text}」`);
     const label = el.closest('.dxm-label');
     const left = label ? rail : 0, right = label ? wall : innerWidth, bottom = document.querySelector('.dxm-stage') ? innerHeight : Infinity;
     if (r.left < left - 1 || r.right > right + 1 || r.top < -1 && bottom !== Infinity || r.bottom > bottom + 1) problems.push(`画面の外「${text}」`);
@@ -85,7 +86,7 @@ function inspect(minFont) {
 function inspectSky() {
   const stage = document.querySelector('.dxm-stage'), problems = [], unit = Math.min(innerWidth / 1440, innerHeight / 810), box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
   const gap = (b, c) => Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[1] - c.y, 0, c.y - b[3])) - c.r;
-  const fixed = [['題', '.dxm-title'], ['説明', '.dxm-head p[data-in~="sky"]'], ['探す欄', '.dxm-seek'], ['一覧', '.dxm-rail'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
+  const fixed = [['題', '.dxm-title'], ['説明', '.dxm-head p[data-in~="sky"]'], ['探す欄', '.dxm-seek'], ['一覧', '.dxm-rail'], ['凡例', '.dxm-legend'], ['右上のボタン', '.dxm-tools']].map(([name, q]) => [name, box(document.querySelector(q))]);
   const detail = {};
   stage.dispatchEvent(new CustomEvent('dxmap:measure', { detail }));
   const name = (i) => `${String(i + 1).padStart(2, '0')}`;
@@ -98,6 +99,15 @@ function inspectSky() {
     if (l[0] < 0 || l[1] < 0 || l[2] > innerWidth || l[3] > innerHeight) problems.push(`名前 ${name(i)} が画面の外`);
     detail.balls.forEach((b, j) => { if (gap(l, b) < (j === i ? 0 : 6 * unit)) problems.push(`名前 ${name(i)} × 球 ${name(j)}`); });
     for (const [what, b] of [...fixed, ...detail.balls.flatMap((b, j) => (j > i && b.label ? [[`名前 ${name(j)}`, b.label.box]] : []))]) if (l[0] < b[2] && l[2] > b[0] && l[1] < b[3] && l[3] > b[1]) problems.push(`名前 ${name(i)} × ${what}`);
+  });
+  // 業種の印（開発案件のある業種）。凡例の数と同じ数だけ出て、ほかの球・名前・左の列と重ならない
+  const marks = [...document.querySelectorAll('.dxm-labels > .dxm-mark')].filter((el) => getComputedStyle(el).visibility === 'visible').map((el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }), told = [...document.querySelectorAll('.dxm-rail button')].flatMap((el, i) => (/開発案件あり/.test(el.getAttribute('aria-label')) ? [i] : []));
+  const own = marks.map((m) => detail.balls.findIndex((b) => Math.abs(Math.hypot(b.x - m.x, b.y - m.y) - b.r) < 2.5 && m.x > b.x && m.y > b.y));
+  if (own.join() !== told.join() || told.length !== 9) problems.push(`印の付いた球 ${own.map(name)} と、読み上げに「開発案件あり」のある業種 ${told.map(name)} が違う`);
+  marks.forEach((m, i) => {
+    if (m.r < 10.9) problems.push(`印 ${name(own[i])} が小さい ${(m.r * 2).toFixed(1)}px`);
+    detail.balls.forEach((b, j) => { if (j !== own[i] && Math.hypot(b.x - m.x, b.y - m.y) < b.r + m.r + 1) problems.push(`印 ${name(own[i])} × 球 ${name(j)}`); if (b.label && gap(b.label.box, m) < 2) problems.push(`印 ${name(own[i])} × 名前 ${name(j)}`); });
+    for (const [what, b] of fixed) if (gap(b, m) < 2) problems.push(`印 ${name(own[i])} × ${what}`);
   });
   // 小さい球に触れたときに出る名前
   for (const el of document.querySelectorAll('.dxm-label[data-small]')) {
@@ -122,7 +132,7 @@ function inspectJobs() {
     const o = el.getBoundingClientRect(), r = range.getBoundingClientRect(), x = l[0] - o.left, y = l[1] + down - o.top;
     return [r.left + x, r.top + y, r.right + x, r.bottom + y];
   }), boxes = place((el) => el.querySelector(':scope > span')), digits = place((el) => el.querySelector(':scope > i')), name = (i) => names[i] ?? '中央の惑星';
-  const fixed = [['題', '.dxm-name'], ['問い', '.dxm-ask'], ['業態', '.dxm-types'], ['左下のボタン', '.dxm-ways'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
+  const fixed = [['題', '.dxm-name'], ...(document.querySelector('.dxm-name > .dxm-tag') ? [['開発案件あり', '.dxm-name > .dxm-tag']] : []), ['問い', '.dxm-ask'], ['業態', '.dxm-types'], ['左下のボタン', '.dxm-ways'], ['戻るボタン', '.dxm-back'], ['右上のボタン', '.dxm-tools'], ['下の目盛り', '.dxm-scale']].map(([n, q]) => [n, box(document.querySelector(q))]);
   detail.balls.forEach((a, i) => {
     if (a.x - a.r < 4 || a.x + a.r > innerWidth - 4) problems.push(`球「${name(i)}」が画面の外`);
     for (const [what, b] of fixed) if (gap(b, a) < 4 * unit) problems.push(`球「${name(i)}」× ${what}`);
@@ -167,6 +177,12 @@ async function use(page) {
   await page.waitForTimeout(1600);
 }
 
+/** 入口の印がすべて出て、動かなくなるまで待つ。重いときは、決まった時間では出る途中を測ってしまう。止まらなければ、そのまま測って落とす */
+const settled = (page) => page.waitForFunction(() => {
+  const marks = [...document.querySelectorAll('.dxm-labels > .dxm-mark')], now = marks.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width].map((v) => v.toFixed(1)).join(); }).join(' ');
+  const same = window.dxmMarks === now; window.dxmMarks = now; return same && marks.every((el) => el.style.visibility === 'visible' && el.style.opacity === '1.000');
+}, null, { polling: 300, timeout: 8000 }).catch(() => {});
+
 async function desktop(size) {
   const [width, height] = size.split('x').map(Number), minFont = height >= 1080 ? 16 : 12;
   const page = await browser.newPage({ viewport: { width, height } }), log = [];
@@ -176,7 +192,7 @@ async function desktop(size) {
   page.on('console', (m) => { if (m.type() === 'error') { failed = true; log.push(`  エラー ${m.text().slice(0, 200)}`); } });
   await page.goto(url);
   await page.waitForSelector('[data-ready]', { timeout: 30000 });
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(2200); await settled(page);
   note('入口', await page.evaluate(inspect, minFont)); await shot('1-sky');
   const crowded = await page.evaluate(inspectSky);
   if (crowded.length) failed = true;
@@ -210,7 +226,7 @@ async function skyOnly(size) {
   const [width, height] = size.split('x').map(Number), page = await browser.newPage({ viewport: { width, height } });
   await page.goto(url);
   await page.waitForSelector('[data-ready]', { timeout: 30000 });
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(900); await settled(page);
   const { smallest, problems } = await page.evaluate(inspect, height >= 1080 ? 16 : 12);
   problems.push(...await page.evaluate(inspectSky));
   const biggest = await page.evaluate(() => { const detail = {}; document.querySelector('.dxm-stage').dispatchEvent(new CustomEvent('dxmap:measure', { detail })); return detail.balls.map((b) => b.r).sort((a, b) => b - a); });

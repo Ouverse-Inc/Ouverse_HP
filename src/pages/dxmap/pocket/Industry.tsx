@@ -3,6 +3,7 @@ import { Phrases } from '../../../components/legal/JpText';
 import { ConsultLink } from '../ConsultLink';
 import { ROLE, jobAt, type IndustryContent, type Job, type Look } from '../content';
 import { INDUSTRIES, numberOf } from '../data';
+import { Tag } from '../Mark';
 import { flow } from '../result/text';
 import { prefetchIndustry } from '../useMapState';
 import { Ball, Icon, Name } from './parts';
@@ -108,9 +109,10 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
 }
 
 /** 番号と業種の名前。直に着いた人には、中身を読む前に、これだけを同じ場所に出す */
-export const Head = ({ index, name, children }: { index: number; name: string; children?: ReactNode }) => (
+export const Head = ({ index, name, dev = INDUSTRIES[index].dev, children }: { index: number; name: string; /** 開発案件があるか */ dev?: boolean; children?: ReactNode }) => (
   <header className="pk-head">
     <p className="pk-crumb">中小企業DXマップ</p>
+    {dev && <Tag short />}
     <h1 tabIndex={-1}><b>{numberOf(index)}</b><span><Name>{name}</Name></span></h1>
     {children}
   </header>

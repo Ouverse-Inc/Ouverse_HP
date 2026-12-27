@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { EYES, HERO, HERO_AT } from '../gate';
 import { buildGateRing } from '../gateRing';
 import { createLoader, type Model, type Read } from '../loader';
+import { popped, rimOf } from '../mark';
 import { createMetals } from '../metals';
 import { SPACE } from '../palette';
 import { bakeRoom } from '../studio';
@@ -38,6 +39,8 @@ const OPEN = { fly: 1020, wait: 60, sink: 20, base: 140, rail: 300, grow: 620, l
 const FIRST = { wave: 0.9, each: 0.34, sun: 60, life: 1700 };
 /** 金の球の写り込み: 傾ける角度（PC の版の見下ろす角度 30 度との差）と、にじみの代わりに足す明るさ */
 const GOLD = { tilt: 10, veil: ['.046, .023, .003', '.068, .047, .008'] } as const;
+/** 業種の印。球が上がり始めてから出るまで・業種に入るときに消える・戻るときに出るまで（ms） / least: 遠い球での大きさ（手前の球を 1 として） */
+const MARK = { wait: 300, ms: 240, gone: 90, back: 430, least: 18 / 34 };
 /** 触っていない間も動かす時間と、動きが収まるのを待つ時間（ms） */
 const IDLE = 6000, REST = 1200, LATE = 300;
 /** 動く間・止まった後の細かさの上限と、遅いときに下げてよい所（動く間）。mid・low は、記憶の少ない端末 */
@@ -52,6 +55,7 @@ interface Options {
   canvas: HTMLCanvasElement; count: number; start: number; tier: Tier;
   /** 動きを減らす */ calm: boolean;
   modelUrl(i: number): string; atlasUrl: string;
+  /** 業種の印。無い業種は null */ marks: readonly (HTMLElement | null)[];
   /** ファイルを読む */ read: Read;
   /** 入口の始め方。wave: 盤だけを見せておき、arrive で波が広がって球が現れる / still: 球がそろった姿から */ first: 'wave' | 'still';
   /** 模型を待つのをやめる時 */ cut: Promise<void>;
@@ -68,7 +72,7 @@ async function loadAtlas(texture: THREE.Texture<ImageBitmap>, url: string, read:
 }
 
 export type Sky = Awaited<ReturnType<typeof createSky>>;
-export async function createSky({ canvas, count: N, start, tier, calm, modelUrl, atlasUrl, read, first, cut, onMove, onLost }: Options) {
+export async function createSky({ canvas, count: N, start, tier, calm, modelUrl, atlasUrl, marks, read, first, cut, onMove, onLost }: Options) {
   const loader = createLoader(read), atlas = new THREE.Texture<ImageBitmap>(), drawn = loadAtlas(atlas, atlasUrl, read);
   const wrap = (d: number) => ((((d + N / 2) % N) + N) % N) - N / 2, wrapN = (i: number) => ((Math.round(i) % N) + N) % N;
   /** 輪の上の位置。d: 手前から何番目か（小数） */
@@ -110,7 +114,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
   /* ---- 状態。時計 now は、描いている間だけ進む（ms） ---- */
   let now = 0, last = 0, frame = 0, until = 0, ready = false, hidden = false, still = false, disposed = false, opened = 0;
   let stage: 'sky' | 'industry' = 'sky', target = start, dragging = false, grabbed = start, box: Layout | null = null;
-  const position = new Track(start), press = new Track(1), sunk = new Track(0), rise = new Track(0), glow = new Track(0), fly = new Track(0), grown = new Track(0), turn = new Drift(), gone = Array.from({ length: N }, () => new Track(1));
+  const position = new Track(start), press = new Track(1), sunk = new Track(0), rise = new Track(0), glow = new Track(0), fly = new Track(0), grown = new Track(0), turn = new Drift(), gone = Array.from({ length: N }, () => new Track(1)), tags = gone.map(() => new Track(1));
   let idle = 0;
   /** 遠くの球の絵の濃さ。描き始めた後に届いたら、薄く替える */
   const far = new Track(0);
@@ -161,10 +165,32 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
   let arrived = false;
   function around(i: number) { if (!arrived) { quietly(want(i)); return; } const beside = () => { quietly(want(i + 1)); quietly(want(i - 1)); }; void want(i).then(beside, beside); }
 
+  /* ---- 業種の印 ---- */
+  interface Ball { x: number; y: number; r: number; depth: number }
+  /** 球の、画面での中心と半径（px） */
+  function shotOf(x: number, y: number, z: number, r: number): Ball {
+    const depth = depthOf(x, y, z);
+    v.set(x, y, z).project(camera);
+    return { x: ((v.x + 1) / 2) * (box?.width ?? 0), y: ((1 - v.y) / 2) * (box?.height ?? 0), r: (r * zoom * scale) / depth, depth };
+  }
+  const written = new Map<HTMLElement, string>();
+  /** 印を球の縁に置く。手前の球に触れる所では消す */
+  function putMarks(balls: readonly Ball[]) {
+    if (!box) return;
+    const gold = shotOf(0, mix(SKY.sun.y, SKY.sun.sunk, clamp(sunk.at(now))), 0, SKY.sun.r);
+    marks.forEach((el, i) => {
+      if (!el) return;
+      const ball = balls[i], { x, y } = rimOf(ball), size = clamp(ball.r / box!.sky.R, MARK.least, 1), half = 17 * size, k = tags[i].at(now) * clamp(gone[i].at(now));
+      const open = [...balls, gold].reduce((m, b) => (b === ball || b.depth > ball.depth ? m : Math.min(m, clamp((Math.hypot(b.x - x, b.y - y) - b.r - half) / (half * 0.4)))), 1), shown = k * open;
+      const style = shown < 0.02 || x < -half || x > box!.width + half ? 'visibility: hidden' : `visibility: visible; opacity: ${shown.toFixed(3)}; transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(size * popped(k, calm)).toFixed(3)})`;
+      if (written.get(el) !== style) { written.set(el, style); el.style.cssText = style; }
+    });
+  }
+
   /* ---- 1 コマ ---- */
   const order = Array.from({ length: N }, (_, i) => i);
   function pose(dt: number) {
-    const at = position.at(now), away = clamp(sunk.at(now)), pushed = press.at(now), lit = clamp(glow.at(now)), drawnTo = clamp(far.at(now)), sway = Math.sin((turn.at(now) / 9000) * Math.PI) * 0.2, d = order.map((_, i) => wrap(i - at)), near = d.map((x) => Math.abs(x) < 1.62);
+    const at = position.at(now), away = clamp(sunk.at(now)), pushed = press.at(now), lit = clamp(glow.at(now)), drawnTo = clamp(far.at(now)), sway = Math.sin((turn.at(now) / 9000) * Math.PI) * 0.2, balls: Ball[] = [], d = order.map((_, i) => wrap(i - at)), near = d.map((x) => Math.abs(x) < 1.62);
     frameTo(fly.at(now));
     for (const s of slots) if (s.i >= 0 && !near[s.i]) { s.i = -1; s.ball.root.visible = s.ball.twin.visible = false; }
     // 遠い球から描く
@@ -173,6 +199,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
       let slot = slots.find((s) => s.i === i);
       if (!slot && near[i] && model) { slot = slots.find((s) => s.i < 0); if (slot) { slot.i = i; slot.ball.setModel(model); slot.fade = calm ? 0 : 1; } }
       const up = waves.height(p.x, p.z) * 0.2 * (1 - away * 0.5) - (main ? (1 - pushed) * 0.9 : 0), k = here * (main ? pushed : 1), x = p.x * (1 + (1 - here) * 0.22), z = p.z + (main ? 0 : (here - 1) * 0.8);
+      balls[i] = shotOf(x, (standing(p.r) + up) * Math.min(1, k), z, p.r * k);
       if (slot) {
         slot.ball.put(x, z, p.r, up, k, p.yaw + sway * (0.4 + 0.6 * p.front));
         slot.ball.light(main ? lit * p.front * 0.8 : 0, main ? clamp((1 - pushed) / 0.08) : 0);
@@ -183,6 +210,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
     });
     sprites.done();
     shadows.done();
+    putMarks(balls);
     sun.put(mix(SKY.sun.y, SKY.sun.sunk, away), away, { x: heroX, z: heroZ });
     gateRing(entry === 'held' ? 0 : entry === null ? -1 : ((now - entry) / 1000) * WAVE_SPEED);
     if (typeof entry === 'number' && now - entry > FIRST.life) entry = null;
@@ -265,7 +293,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
       draw();
       warm.dispose();
       for (const s of slots) s.fade = 0;
-      if (first === 'wave' && !calm && !inside) { entry = 'held'; for (const g of gone) g.set(0, now); sunk.set(1, now); }
+      if (first === 'wave' && !calm && !inside) { entry = 'held'; for (const g of [...gone, ...tags]) g.set(0, now); sunk.set(1, now); }
       pose(0);
       draw();
       ready = true;
@@ -277,7 +305,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
       if (entry === 'held') {
         entry = now;
         emit(heroX, heroZ, FIRST.wave);
-        gone.forEach((g, i) => { const p = place(wrap(i - position.at(now))); spring(g, 1, SPRING.gone, now + (Math.hypot(p.x - heroX, p.z - heroZ) / WAVE_SPEED) * 1000 * FIRST.each); });
+        gone.forEach((g, i) => { const p = place(wrap(i - position.at(now))), from = now + (Math.hypot(p.x - heroX, p.z - heroZ) / WAVE_SPEED) * 1000 * FIRST.each; spring(g, 1, SPRING.gone, from); tags[i].ease(1, from + MARK.wait, MARK.ms); });
         spring(sunk, 0, SPRING.sink, now + FIRST.sun);
         wake(FIRST.life);
       } else if (first !== 'wave') emit(0, 0, 0.8);
@@ -341,6 +369,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
       stage = 'industry';
       dragging = false;
       entry = null;
+      for (const t of tags) if (skip) t.set(0, now); else t.ease(0, now, MARK.gone);
       if (skip) {
         gone.forEach((g, i) => g.set(i === wrapN(target) ? 1 : 0, now));
         for (const t of [sunk, rise, fly, grown]) t.set(1, now);
@@ -360,6 +389,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
     },
     close(jump = false) {
       stage = 'sky';
+      tags.forEach((t, i) => { if (jump || calm) t.set(1, now); else t.ease(1, now + Math.max(MARK.back, OPEN.back + Math.abs(wrap(i - target)) * OPEN.each + MARK.wait), MARK.ms); });
       if (jump || calm) { for (const g of gone) g.set(1, now); for (const t of [sunk, rise, fly]) t.set(0, now); } else {
         emit(heroX, heroZ, 0.8);
         gone.forEach((g, i) => { if (wrapN(target) !== i) spring(g, 1, SPRING.gone, now + OPEN.back + Math.abs(wrap(i - target)) * OPEN.each); });
