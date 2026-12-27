@@ -1,0 +1,193 @@
+/* A4 の 1 枚（Sheet.tsx）。紺の番号と線・表が中心。塗りと色に意味を持たせない（白黒で読める）。--z: 字の倍率 */
+html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #dfe5ee; }
+.dxm-sheet { --navy: #133455; --ink: #0f2036; --mute: #455870; --line: #aab8ca; --face: "OV Archivo", "OV Sans JP", "Hiragino Sans", sans-serif; color: var(--ink); font: 400 8.6pt/1.55 var(--face); font-stretch: 112%; font-feature-settings: "palt"; letter-spacing: .02em; line-break: strict; -webkit-font-smoothing: antialiased; font-synthesis: none; }
+.dxm-sheet :is(h1, h2, h3, h4, p, figure, table) { margin: 0; }
+.dxm-sheet i { font-style: normal; }
+
+.dxm-sheet__bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 20px; min-height: 72px; padding: 12px max(24px, 50vw - 397px); background: #061021; color: #eef3fa; }
+.dxm-sheet__bar p { margin-left: auto; color: #b4c4dc; font-size: 14px; line-height: 1.5; word-break: keep-all; text-wrap: balance; }
+.dxm-sheet :is(.dxm-sheet__bar, .dxm-sheet__none) :is(a, button) { flex: none; display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border: 1px solid rgba(200, 216, 240, .4); border-radius: 99px; background: none; color: #fff; font: 500 15px/1 var(--face); font-feature-settings: "palt"; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.dxm-sheet :is(.dxm-sheet__bar, .dxm-sheet__none) a:hover { background: rgba(150, 182, 236, .22); }
+.dxm-sheet .dxm-sheet__bar button, .dxm-sheet .dxm-sheet__none :is(a, button) { border: 0; background: #f5b433; color: #10243f; font-weight: 600; }
+.dxm-sheet .dxm-sheet__bar button:hover, .dxm-sheet .dxm-sheet__none :is(a, button):hover { background: #ffc552; }
+.dxm-sheet :is(a, button):focus-visible { outline: none; box-shadow: 0 0 0 2px #061021, 0 0 0 4px #fff; }
+.dxm-sheet__none { max-width: 560px; margin: 12vh auto; padding: 0 20px; font-size: 16px; line-height: 1.8; word-break: keep-all; }
+.dxm-sheet__none h1 { margin-bottom: 12px; color: var(--navy); font-size: 28px; font-weight: 600; line-height: 1.4; }
+.dxm-sheet .dxm-sheet__none :is(a, button) { margin-top: 24px; }
+
+/* 紙 */
+.a4 { display: flex; flex-direction: column; width: 210mm; height: 297mm; margin: 28px auto 48px; padding: 12mm 14mm 11mm; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(19, 52, 85, .2), 0 18px 48px rgba(19, 52, 85, .18); word-break: keep-all; overflow-wrap: anywhere; }
+.a4:not([data-done]) { visibility: hidden; }
+.a4 :is(h1, h2, h3) { color: var(--navy); font-weight: 600; }
+.a4 table { width: 100%; border-collapse: collapse; }
+.a4 span { white-space: nowrap; }
+.a4__top { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 3mm; border-bottom: .7mm solid var(--navy); }
+.a4__top h1 { font-size: 20pt; line-height: 1.2; letter-spacing: .03em; }
+.a4__top p { margin-top: 1.4mm; color: var(--mute); font-size: 9.4pt; }
+.a4__top figure { display: flex; align-items: flex-end; gap: 2.4mm; }
+.a4__top figcaption { margin-right: 1.2mm; color: var(--mute); font-size: 7.8pt; line-height: 1.5; text-align: right; }
+.a4__qr { order: 2; width: 21mm; height: 21mm; margin: -1.6mm; }
+.a4 h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 5mm 0 1.6mm; font-size: 10.4pt; line-height: 1.3; letter-spacing: .03em; }
+.a4 h2 span { color: var(--mute); font-size: 7.8pt; font-weight: 400; }
+
+/* 画面 1 つ分 */
+.a4 article { padding-top: 2.6mm; border-top: .35mm solid var(--navy); }
+.a4 article + article { margin-top: 3.6mm; }
+.a4 article header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 3mm; }
+.a4 :is(article header, .a4__many) i { display: grid; place-items: center; width: 6.6mm; height: 6.6mm; border: .5mm solid var(--navy); border-radius: 50%; color: var(--navy); font-size: 10pt; font-weight: 600; line-height: 1; letter-spacing: 0; font-feature-settings: normal; }
+.a4 h3 { font-size: 13.4pt; line-height: 1.35; letter-spacing: .02em; }
+.a4 article header p { color: var(--mute); font-size: 7.8pt; white-space: nowrap; }
+.a4__two { display: grid; grid-template-columns: 75mm 1fr; gap: 6mm; align-items: start; margin-top: 2mm; }
+.a4__two > * { min-width: 0; }
+.a4__facts { font-size: calc(8.6pt * var(--z)); }
+.a4__facts :is(th, td) { padding: 1.5mm 0; border-bottom: .2mm solid var(--line); vertical-align: baseline; text-align: left; }
+.a4__facts th { width: 18mm; padding-right: 2mm; color: var(--mute); font-size: 7.8pt; font-weight: 400; }
+.a4__facts tr:last-child :is(th, td) { border-bottom: 0; }
+.a4__facts small { display: block; color: var(--mute); font-size: 7.8pt; line-height: 1.4; }
+.a4 [data-few] .a4__facts :is(th, td) { padding-block: 1.15mm; }
+.a4 [data-few] .dxfig { font-size: calc(7.8pt * var(--z)); }
+.a4 [data-few] .dxfig td { padding-block: .24em; }
+.a4 [data-calm] .dxfig__line { display: none; }
+.a4 [data-one] h3 { font-size: 18pt; }
+.a4 [data-one] header p { font-size: 8.6pt; }
+.a4 [data-one] .a4__two { grid-template-columns: 1fr 1fr; gap: 8mm; }
+.a4 [data-one] .a4__facts { font-size: calc(9.2pt * var(--z)); }
+.a4 [data-one] .a4__facts th { width: 20mm; }
+.a4 [data-one] .a4__facts + .a4__facts th { width: 27mm; }
+.a4__big { margin: 3.4mm 0 2.4mm; padding: 4mm 5mm; border: .35mm solid var(--navy); }
+.a4__big .dxfig { font-size: calc(9.6pt * var(--z)); }
+
+/* 画面 4 つから 8 つ */
+.a4__many { border-top: .35mm solid var(--navy); border-bottom: .35mm solid var(--navy); }
+.a4__many th { padding: 1.2mm 2mm 1mm 0; border-bottom: .2mm solid var(--navy); color: var(--mute); font-size: 7.8pt; font-weight: 400; text-align: left; }
+.a4__many td { padding: 2.3mm 4mm 2.3mm 0; border-bottom: .2mm solid var(--line); font-size: calc(8.4pt * var(--z)); vertical-align: top; }
+.a4__many tr:last-child td { border-bottom: 0; }
+.a4__many td:first-child { width: 10mm; }
+.a4__many td:nth-child(2) { width: 50mm; }
+.a4__many td:last-child { width: 28mm; padding-right: 0; }
+.a4__many b { display: block; font-size: calc(10pt * var(--z)); font-weight: 600; line-height: 1.4; text-wrap: balance; }
+.a4__many small { display: block; color: var(--mute); font-size: 7.8pt; line-height: 1.5; }
+.a4__cost { margin-top: 1.2mm; color: var(--mute); font-size: 7.8pt; line-height: 1.5; }
+.a4[data-n='4'] .a4__many td { padding-block: 3.4mm; }
+.a4[data-n='6'] .a4__many td { padding-block: 2mm; line-height: 1.5; }
+.a4:is([data-n='7'], [data-n='8']) .a4__many td { padding-block: 1.35mm; font-size: calc(8.2pt * var(--z)); line-height: 1.42; }
+.a4:is([data-n='7'], [data-n='8']) .a4__many b { font-size: 9.4pt; }
+
+/* 書き込む欄。打合せで聞くこと（data-asks は問いの数）か、うちの場合。線は背景でなく枠で引く（印刷の設定で「背景」を切っても残る） */
+.a4__own { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.a4__own > div { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7mm; min-height: 0; padding-top: 2.4mm; border-top: .35mm solid var(--navy); }
+.a4__own > div > div { display: flex; flex-direction: column; min-height: 0; }
+.a4__own p { font-size: 9.4pt; font-weight: 600; }
+.a4__lines { flex: 1; display: flex; flex-direction: column; min-height: 15mm; }
+.a4__lines i { flex: 1; border-bottom: .2mm solid #7f93ad; }
+/* 問いの行数が違っても、書き込む線は横にそろえる */
+.a4__own[data-asks] > div { grid-template-columns: repeat(var(--asks), 1fr); grid-template-rows: auto auto 1fr; gap: 0 7mm; }
+.a4__own[data-asks='1'] { --asks: 1; }
+.a4__own[data-asks='2'] { --asks: 2; }
+.a4__own[data-asks='3'] { --asks: 3; }
+.a4__own[data-asks] > div > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.a4__own[data-asks] p { font-size: 10pt; line-height: 1.55; text-wrap: balance; }
+.a4__own[data-asks='3'] p { font-size: 9pt; }
+:is(.a4__own, .a4__measure) small { color: var(--mute); font-size: 7.8pt; }
+.a4__measure small { display: block; font-weight: 400; line-height: 1.4; }
+/* 詰めるときは、業種名を見る数の横に置く */
+.a4[data-tight='2'] .a4__measure:has(small) td:first-child { width: 66mm; }
+.a4[data-tight='2'] .a4__measure small { display: inline; margin-left: 2.5mm; }
+.a4__own[data-asks] .a4__lines { grid-row: 3; }
+
+/* 効果の測り方。「今の数」と「目標」は書き込む */
+.a4__measure th { padding: 0 3mm 1mm 0; border-bottom: .35mm solid var(--navy); color: var(--mute); font-size: 7.8pt; font-weight: 400; text-align: left; }
+.a4__measure td { padding: 1.7mm 3mm 1.7mm 0; border-bottom: .2mm solid var(--line); vertical-align: baseline; }
+.a4__measure td:first-child { width: 42mm; font-weight: 600; }
+.a4__measure :is(th, td):nth-child(n+3) { width: 26mm; padding-left: 2mm; border-left: .2mm solid var(--line); }
+
+.a4 > footer { display: flex; align-items: baseline; gap: 6mm; margin-top: 4.6mm; padding-top: 2.4mm; border-top: .7mm solid var(--navy); }
+.a4.a4 > footer h2 { margin: 0; }
+.a4 > footer p { font-size: 8.6pt; }
+.a4 > footer b { margin-right: 4mm; font-weight: 600; }
+.a4 > footer p:last-child { margin-left: auto; color: var(--mute); font-size: 8pt; }
+
+/* 収まらないときに詰める段（Sheet.tsx の FITS）。字は小さくしない */
+.a4[data-n='3'] h2 { margin-top: 4mm; }
+.a4[data-n='3'] article + article { margin-top: 3mm; }
+.a4[data-n='3'] .a4__facts { font-size: calc(8.4pt * var(--z)); line-height: 1.48; }
+.a4:is([data-n='3'], [data-n='6'], [data-n='7'], [data-n='8']) .a4__own > div { padding-top: 1.8mm; }
+.a4[data-n='3'] .a4__own[data-asks] p { font-size: 8.6pt; line-height: 1.5; }
+.a4[data-n='3'] .a4__measure td { padding-block: 1.3mm; }
+.a4:is([data-n='6'], [data-n='7'], [data-n='8']) .a4__own[data-asks] p { font-size: 9pt; line-height: 1.5; }
+.a4:is([data-n='6'], [data-n='7'], [data-n='8']) .a4__measure td { padding-block: 1.4mm; }
+.a4:is([data-n='6'], [data-n='7'], [data-n='8']) h2 { margin-top: 3.6mm; }
+.a4:is([data-n='6'], [data-n='7'], [data-n='8']) .a4__lines { min-height: 13mm; }
+.a4:is([data-n='7'], [data-n='8']) > footer { margin-top: 3.4mm; }
+.a4[data-tight] [data-few] .dxfig td { padding-block: .1em; }
+.a4[data-tight] [data-few] .a4__facts :is(th, td) { padding-block: .7mm; }
+.a4[data-tight] article + article { margin-top: 2.4mm; }
+.a4[data-tight] .a4__big { margin-block: 2.4mm 1.4mm; padding: 2.6mm 5mm; }
+.a4[data-tight] .a4__big .dxfig td { padding-block: .16em; }
+.a4[data-tight='2'] h2 { margin-top: 3mm; margin-bottom: 1.1mm; }
+.a4[data-tight='2'] article { padding-top: 1.8mm; }
+.a4[data-tight='2'] .a4__own > div { padding-top: 1.3mm; }
+.a4[data-tight='2'] .a4__two { margin-top: 1.2mm; }
+.a4[data-tight='2'] > footer { margin-top: 3.4mm; }
+
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #fff; }
+  .dxm-sheet__bar { display: none; }
+  .a4 { height: 296.8mm; margin: 0; box-shadow: none; break-after: avoid; break-inside: avoid; }
+}
+@media screen and (min-width: 1600px) { .dxm-sheet__bar { zoom: 1.16; } }
+
+/* 狭い画面で見るときは 1 列に流す（印刷は A4 のまま） */
+@media screen and (max-width: 859px) {
+  html:has(.dxm-sheet), html:has(.dxm-sheet) body { background: #fff; }
+  .dxm-sheet__bar { flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
+  .dxm-sheet__bar p { order: 3; width: 100%; margin: 0; text-wrap: wrap; }
+  .dxm-sheet__bar button { margin-left: auto; }
+  .dxm-sheet .dxm-sheet__bar :is(a, button) { height: 44px; padding: 0 16px; }
+  .a4 { width: auto; height: auto; margin: 0; padding: 20px 16px 40px; box-shadow: none; font-size: 16px; line-height: 1.7; }
+  .a4__top h1 { font-size: 26px; }
+  .a4__top figure { display: none; }
+  .a4 :is(.a4__top p, .a4__facts td, .a4__many td, .a4__own p, .a4__measure td, footer p, footer p:last-child) { font-size: 16px; }
+  .a4 h2 { margin: 30px 0 8px; font-size: 18px; }
+  .a4 :is(h2 span, .a4__own small, .a4__measure small, .a4__measure th, .a4__facts th, .a4__facts small, .a4__many small, article header p) { font-size: 14px; }
+  .a4 :is(h3, [data-one] h3) { font-size: 21px; }
+  .a4 article header { grid-template-columns: auto 1fr; row-gap: 4px; }
+  .a4 article header p { grid-column: 1 / -1; white-space: normal; }
+  .a4 :is(article header, .a4__many) i { width: 32px; height: 32px; border-width: 2px; font-size: 16px; }
+  .a4 :is(.a4__two, [data-one] .a4__two) { display: block; }
+  .a4 :is([data-few], .a4__big) .dxfig { margin-top: 14px; font-size: 13px; }
+  .a4 .a4__big { padding: 12px; }
+  .a4 .a4__facts :is(th, td) { display: block; width: auto !important; padding: 0; line-height: 1.6; } /* 画面 1 つの形の、紙での幅も外す */
+  .a4 .a4__facts th { padding-top: 12px; border: 0; }
+  .a4 .a4__facts td { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .a4 .dxfig .dxfig__map { grid-template-columns: 1fr; }
+  .a4 .dxfig { overflow-x: auto; }
+  /* 枠より広い図。まだ隠れている側の縁に影を置く（端まで動かすと消える） */
+  .a4 .dxfig[data-pan] { padding-bottom: 8px; background: linear-gradient(90deg, #fff 40%, #fff0) 0 0 / 36px 100% local, linear-gradient(270deg, #fff 40%, #fff0) 100% 0 / 36px 100% local, linear-gradient(90deg, #13345540, #13345500) 0 0 / 14px 100% scroll, linear-gradient(270deg, #13345540, #13345500) 100% 0 / 14px 100% scroll; background-color: #fff; background-repeat: no-repeat; }
+  .a4 .dxfig[data-pan]::before { content: "← 横に動かして見られます →"; position: sticky; left: 0; display: block; width: max-content; margin-bottom: 6px; color: var(--mute); font-size: 14px; }
+  .a4 .dxfig :is(.dxfig__board, .dxfig__plot) { width: auto; min-width: 500px; }
+  .a4__many thead { display: none; }
+  .a4 :is(.a4__many, .a4__many tbody, .a4__many tr, .a4__many td) { display: block; width: auto; border: 0; }
+  .a4 .a4__many tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .a4 .a4__many td { padding: 0 0 8px; }
+  .a4[data-n] .a4__many b { font-size: 18px; }
+  .a4 .a4__cost { font-size: 14px; }
+  .a4__many td:nth-child(n+3)::before { display: block; color: var(--mute); font-size: 14px; }
+  .a4__many td:nth-child(3)::before { content: "今の困りごと"; }
+  .a4__many td:nth-child(4)::before { content: "こう変わる"; }
+  .a4__many td:nth-child(5)::before { content: "使う人"; }
+  .a4 .a4__own > div { grid-template-columns: 1fr; }
+  .a4 .a4__own[data-asks] > div, .a4 .a4__own[data-asks] > div > div { display: block; }
+  .a4[data-n] .a4__own[data-asks] p { font-size: 16px; line-height: 1.6; }
+  .a4[data-n] .a4__many td { font-size: 16px; line-height: 1.7; }
+  .a4 [data-one] header p { font-size: 14px; }
+  .a4__own[data-asks] > div > div + div { margin-top: 22px; }
+  .a4__measure :is(th, td):nth-child(n+3) { display: none; }
+  .a4 .a4__measure td { padding: 10px 12px 10px 0; line-height: 1.5; }
+  .a4 .a4__measure td:first-child { width: 42%; }
+  .a4__lines i { min-height: 40px; }
+  .a4 > footer { display: block; margin-top: 30px; }
+  .a4 > footer :is(b, span) { display: block; }
+  .a4 > footer p { margin-top: 8px; }
+}

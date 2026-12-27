@@ -22,7 +22,7 @@
       },
       "scripts": {
             "dev": "vite",
-            "build": "node scripts/check-sns-legal.mjs && vite build && node scripts/prerender-meta.mjs",
+            "build": "node scripts/check-sns-legal.mjs && node scripts/dxmap-data.mjs && node scripts/dxmap-fonts.mjs && vite build && node scripts/prerender-meta.mjs",
             "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json"
       }
 }

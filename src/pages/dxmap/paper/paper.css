@@ -1,0 +1,167 @@
+/* いまの紙（Original.tsx）。大きさは calc(var(--u) * 1440×810 での px)。字と線の場所は画面から読んだ px で、ここには紙・ペン・金具の見た目だけを置く。
+   値は設計（stage4-paper）と同じ。素材（金具・ひも・ペン・輪・付せん・紙テープ・陰影）は Blender で焼いた絵 */
+.obj { --pp: #f8f8f5; --pr: #36506f; --pl: rgba(54, 80, 111, .42); --pl2: rgba(54, 80, 111, .8); --pen: #20242e; --blue: #1b3a8f; --pencil: #41464f; --red: #bf2c17; position: absolute; inset: 0; color: var(--pen); font: 400 var(--t14)/1.1 var(--en); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.obj, .obj * { box-sizing: border-box; }
+.obj i { font-style: normal; font-family: inherit; }
+.obj .leaf { position: absolute; inset: 0; overflow: hidden; border-radius: 2px; background: var(--pp); box-shadow: 0 1px 1.5px rgba(3, 9, 20, .5), 0 calc(var(--u) * 5) calc(var(--u) * 12) rgba(3, 9, 20, .45); }
+.obj .lay { position: absolute; inset: 0; }
+.obj .lay > span, .obj .lay > svg, .obj .ci { position: absolute; }
+.obj .ink { filter: url(#dxm-pen); position: absolute; inset: 0; }
+.obj .ink.pencil { filter: url(#dxm-pencil); }
+
+/* ---- 字 ---- */
+.obj .hw { display: inline-block; font-family: "OV Hand", "OV Sans JP", sans-serif; font-stretch: 100%; font-weight: 400; font-synthesis: none; font-size: 1.17em; line-height: 1.1; color: var(--pen); -webkit-text-stroke: .018em currentColor; transform: rotate(var(--tilt, 0deg)); transform-origin: 0 60%; white-space: nowrap; font-feature-settings: "palt"; }
+.obj .hw i { display: inline-block; }
+.obj .hw.blue { color: var(--blue); }
+.obj .hw.pencil { color: var(--pencil); }
+.obj .hw.red { color: var(--red); }
+.obj .pr { display: inline-block; color: var(--pr); font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
+.obj .pr.type { color: #2b3947; letter-spacing: .06em; }
+.obj .pr.red { color: var(--red); }
+.obj .pr.blue { color: var(--blue); }
+.obj .ci { white-space: nowrap; transform: translateY(-50%); }
+.obj .ci[data-side='c'] { transform: translate(-50%, -50%); }
+.obj .ci[data-side='r'] .hw { transform-origin: 100% 60%; }
+.obj .ttl { position: absolute; margin: 0; transform: translateY(-50%); font-size: var(--t18); line-height: 1.2; }
+.obj .ttl .hw { font-size: 1.26em; -webkit-text-stroke-width: .045em; }
+.obj .ttl .pr { font-weight: 600; letter-spacing: .1em; }
+.obj .fic { position: absolute; margin: 0; transform: translateY(-50%); color: #4f5a69; font-size: var(--t13); white-space: nowrap; }
+.obj .say { position: absolute; margin: 0; transform: translateY(-50%); font-size: var(--t15); line-height: 1.35; filter: url(#dxm-pen); }
+.obj .say .hw { font-size: 1.18em; transform: none; }
+/* 細長い付せん */
+.obj .say.slip-n { --red: #861806; margin-left: calc(var(--u) * -8); padding: calc(var(--u) * 4) calc(var(--u) * 28) calc(var(--u) * 5) calc(var(--u) * 14); transform: translateY(-50%) rotate(-.35deg); transform-origin: 0 50%; background: linear-gradient(90deg, rgba(20, 30, 48, .05), transparent 12%), var(--st); box-shadow: 0 1px 1px rgba(20, 30, 48, .3), calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 7) rgba(20, 30, 48, .25); }
+
+/* ---- 手で引いた線と判子 ---- */
+.obj .st { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--pen); stroke-width: calc(var(--u) * 1.5); stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.obj .st path { vector-effect: non-scaling-stroke; }
+.obj .st.blue { stroke: var(--blue); }
+.obj .st.red { stroke: var(--red); }
+.obj .st.thin { stroke-width: calc(var(--u) * 1.2); }
+.obj .ci .st.ring { inset: calc(var(--u) * -4) calc(var(--u) * -10); width: calc(100% + calc(var(--u) * 20)); height: calc(100% + calc(var(--u) * 8)); }
+.obj .ci[data-big] .st.ring { inset: calc(var(--u) * 1) calc(var(--u) * -11); width: calc(100% + calc(var(--u) * 22)); height: calc(100% - calc(var(--u) * 2)); }
+.obj:is([data-kind='inspect'], [data-kind='payables']) .ci .st.ring { inset: calc(var(--u) * -4) calc(var(--u) * -5); width: calc(100% + calc(var(--u) * 10)); }
+.obj .st.ring { stroke-width: calc(var(--u) * 1.9); }
+.obj .st.rule { inset: auto calc(var(--u) * -4) calc(var(--u) * -5); width: calc(100% + calc(var(--u) * 8)); height: calc(var(--u) * 7); stroke-width: calc(var(--u) * 1.8); }
+.obj .st.tick { stroke-width: calc(var(--u) * 2.2); }
+.obj .seal { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border: calc(var(--u) * 1.7) solid #b62c17; border-radius: 50%; color: #b62c17; mix-blend-mode: multiply; }
+.obj .seal b { display: grid; font-weight: 500; font-size: calc(var(--u) * 14); line-height: 1.04; text-align: center; }
+.obj .seal.big { border-width: calc(var(--u) * 3); }
+.obj .seal.big b { font-size: calc(var(--u) * 44); font-weight: 600; }
+.obj .kaku { position: absolute; right: calc(var(--u) * 20); display: flex; transform: translateY(-50%); }
+.obj .kaku > i { width: calc(var(--u) * 46); height: calc(var(--u) * 46); padding: calc(var(--u) * 3.5); border: 1px solid var(--pl2); }
+.obj .kaku > i + i { border-left: 0; }
+
+/* ---- 線の層 ---- */
+.obj .cl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: calc(var(--u) * 1.5); stroke: var(--pen); }
+.obj .cl .print { stroke: var(--pl); stroke-width: 1px; }
+.obj .cl .ink { stroke-width: calc(var(--u) * 1.4); opacity: .85; position: static; filter: none; }
+.obj .cl .blue { stroke: var(--blue); stroke-width: calc(var(--u) * 1.9); }
+.obj .cl .red { stroke: var(--red); stroke-width: calc(var(--u) * 2.2); }
+.obj .cl .pencil { stroke: var(--pencil); stroke-width: calc(var(--u) * 1.6); opacity: .85; }
+.obj .cl .dash { stroke: var(--pencil); stroke-width: calc(var(--u) * 1.6); opacity: .85; stroke-dasharray: 5 5; }
+.obj .cl .hatch { stroke: var(--blue); stroke-width: calc(var(--u) * 2.4); }
+.obj .cl .redhatch { stroke: var(--red); stroke-width: calc(var(--u) * 1.3); opacity: .6; }
+.obj .cl .limit { stroke: var(--red); stroke-width: calc(var(--u) * 1.2); stroke-dasharray: 6 5; opacity: .8; }
+.obj .cl .route { stroke: var(--red); stroke-width: calc(var(--u) * 3.4); opacity: .88; }
+
+/* ---- 字の下に敷く物 ---- */
+.obj .sheet { --pp: #f8f8f5; background: var(--pp); box-shadow: 0 1px 1.5px rgba(10, 20, 38, .45), calc(var(--u) * 1) calc(var(--u) * 5) calc(var(--u) * 11) rgba(10, 20, 38, .35); }
+.obj .sheet.second { background: #f3f7fb; }
+.obj .sheet.yellow { background: linear-gradient(180deg, rgba(20, 30, 48, .06), transparent 30%), #f7e27c; }
+.obj .bar { background: var(--pp); }
+.obj .bar.now { background: linear-gradient(178deg, transparent 8%, rgba(255, 226, 74, .62) 12% 88%, transparent 93%), var(--pp); }
+.obj .slip, .obj .clipped { background: #fbfbf8; box-shadow: 0 1px 1.5px rgba(10, 20, 38, .4), calc(var(--u) * 1) calc(var(--u) * 4) calc(var(--u) * 10) rgba(10, 20, 38, .3); }
+.obj .slip.fax { background: repeating-linear-gradient(180deg, rgba(40, 52, 72, .045) 0 1px, transparent 1px 3px), #f5f5f3; }
+.obj .slip > i, .obj .photo > i { position: absolute; top: calc(var(--u) * -17); width: calc(var(--u) * 86); height: calc(var(--u) * 34); margin-left: calc(var(--u) * -43); background: url(../../../assets/dxmap/paper/tape.webp) center/100% 100% no-repeat; }
+.obj .photo { padding: calc(var(--u) * 5); background: #fff; box-shadow: 0 1px 1.5px rgba(12, 22, 40, .4), calc(var(--u) * 1) calc(var(--u) * 4) calc(var(--u) * 9) rgba(12, 22, 40, .32); }
+.obj .photo > i { top: calc(var(--u) * -13); width: calc(var(--u) * 74); height: calc(var(--u) * 29); margin-left: calc(var(--u) * -37); }
+.obj .photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.9) contrast(.96); }
+.obj .photo img[data-board] { object-position: 0 72%; }
+.obj .clipped > i { position: absolute; right: calc(var(--u) * 78); top: calc(var(--u) * -15); width: calc(var(--u) * 20); height: calc(var(--u) * 44); background: url(../../../assets/dxmap/paper/gem.webp) center/100% 100% no-repeat; }
+.obj .memo::before { content: ""; position: absolute; left: -6.8%; top: -7%; width: 117.3%; height: 119.8%; background: url(../../../assets/dxmap/paper/note.webp) center/100% 100% no-repeat; }
+.obj .passbook { border-radius: calc(var(--u) * 3); background: linear-gradient(180deg, #dcebe2, #e8f2ec 12%, #eef5f0); box-shadow: 0 0 0 calc(var(--u) * 3) #2f6f5b, 0 calc(var(--u) * 5) calc(var(--u) * 12) rgba(10, 20, 38, .45); }
+.obj .glow { background: linear-gradient(178deg, transparent 1%, rgba(255, 226, 74, .55) 3% 97%, transparent 99%); }
+.obj .spot { border-radius: 50%; background: var(--pencil); }
+.obj .spot.red { background: var(--red); }
+.obj .ask { display: grid; place-items: center; background: linear-gradient(180deg, rgba(20, 30, 48, .07), transparent 30%), #f7e27c; box-shadow: 0 1px 1px rgba(20, 30, 48, .35), calc(var(--u) * 1.5) calc(var(--u) * 4) calc(var(--u) * 7) rgba(20, 30, 48, .32); rotate: -2.4deg; }
+.obj .ask .hw { --red: #861806; font-size: calc(var(--u) * 25); }
+.obj .pin { border-radius: 50%; background: rgba(251, 251, 248, .97); }
+/* 電卓の紙テープ。上下がぎざぎざ */
+.obj .tape { --z: calc(var(--u) * 7); background: linear-gradient(90deg, rgba(20, 30, 48, .07), transparent 9% 90%, rgba(20, 30, 48, .09)) 0 var(--z)/100% calc(100% - 2 * var(--z)) no-repeat, linear-gradient(#fefefd, #fefefd) 0 var(--z)/100% calc(100% - 2 * var(--z)) no-repeat, conic-gradient(from 135deg at 50% 0, #fefefd 90deg, transparent 0) 0 100%/var(--z) var(--z) repeat-x, conic-gradient(from -45deg at 50% 100%, #fefefd 90deg, transparent 0) 0 0/var(--z) var(--z) repeat-x; filter: drop-shadow(0 calc(var(--u) * .6) calc(var(--u) * .5) rgba(12, 22, 40, .45)) drop-shadow(calc(var(--u) * 1) calc(var(--u) * 3) calc(var(--u) * 4) rgba(12, 22, 40, .28)); }
+/* 方眼 */
+.obj .grid { background: repeating-linear-gradient(90deg, rgba(54, 80, 111, .16) 0 1px, transparent 1px calc(var(--u) * 14)), repeating-linear-gradient(180deg, rgba(54, 80, 111, .16) 0 1px, transparent 1px calc(var(--u) * 14)); }
+/* 刷った目盛りと、書いた針 */
+.obj .dial { fill: none; overflow: visible; }
+.obj .dial .band { stroke: rgba(36, 83, 140, .2); stroke-width: 8; }
+.obj .dial .face { stroke: var(--pl2); stroke-width: .8; }
+.obj .dial .hand { stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; transform-origin: 60px 60px; }
+.obj .dial circle { fill: var(--blue); }
+.obj .dial.x .hand { stroke: var(--red); }
+.obj .dial.x circle { fill: var(--red); }
+/* 地図の地 */
+.obj .ground { fill: none; overflow: hidden; stroke-linejoin: round; }
+.obj .ground path { vector-effect: non-scaling-stroke; }
+.obj .ground .block { fill: rgba(60, 68, 80, .12); stroke: rgba(60, 68, 80, .5); stroke-width: 1px; }
+.obj .ground .river { stroke: rgba(60, 68, 80, .16); stroke-width: calc(var(--u) * 20); }
+.obj .ground .road { stroke: rgba(60, 68, 80, .55); stroke-width: calc(var(--u) * 11); }
+.obj .ground .lane { stroke: #f8f8f5; stroke-width: calc(var(--u) * 9); }
+.obj .ground .ground { stroke: rgba(60, 68, 80, .5); stroke-width: 1px; fill: rgba(60, 68, 80, .08); }
+
+/* ==== 紙の種類 ==== */
+.obj .lt { position: absolute; inset: 0; opacity: .72; mix-blend-mode: multiply; pointer-events: none; background-size: 100% 100%; }
+.obj .lt[data-l='flat'] { background-image: url(../../../assets/dxmap/paper/lightflat.webp); }
+.obj .lt[data-l='fold'] { background-image: url(../../../assets/dxmap/paper/light4.webp); }
+.obj .lt[data-l='page'] { background-image: url(../../../assets/dxmap/paper/lightpage.webp); }
+/* 白板 */
+.obj[data-stock='wb'] { --pp: #f1f4f7; --pen: #23272f; --blue: #1d4db4; --red: #c5301c; --pl: rgba(38, 44, 56, .72); }
+.obj[data-stock='wb'] .leaf { overflow: visible; background: linear-gradient(112deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .95) 38%, rgba(255, 255, 255, .2) 47%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .55) 66%, rgba(255, 255, 255, 0) 72%), linear-gradient(180deg, #f3f6f8, #e9eef2); border-radius: 4px; box-shadow: 0 calc(var(--u) * 5) calc(var(--u) * 14) rgba(3, 9, 20, .5); }
+.obj[data-stock='wb'] .leaf::after { content: ""; position: absolute; inset: calc(var(--u) * -7); border: calc(var(--u) * 9) solid #c4cad3; border-radius: calc(var(--u) * 6); box-shadow: inset 0 0 0 1px rgba(40, 52, 72, .55), inset calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 7) rgba(20, 30, 48, .32), 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(3, 9, 20, .6); pointer-events: none; border-image: linear-gradient(135deg, #f0f3f7, #aab2be 24%, #dfe4ea 46%, #9aa3b1 72%, #cfd5dd) 1; }
+.obj[data-stock='wb'] :is(.ink, .say) { filter: url(#dxm-marker-s); }
+.obj[data-stock='wb'] :is(.ttl, .say) { filter: url(#dxm-marker); }
+.obj[data-stock='wb'] .hw { font-size: 1.2em; -webkit-text-stroke-width: .052em; }
+.obj[data-stock='wb'] :is(.ttl, .say, .big) .hw { -webkit-text-stroke-width: .075em; }
+.obj[data-stock='wb'] .st { stroke-width: calc(var(--u) * 2.6); }
+.obj[data-stock='wb'] .st.thin { stroke-width: calc(var(--u) * 1.8); stroke: #3a404b; }
+.obj[data-stock='wb'] .cl .red { stroke-width: calc(var(--u) * 3.2); }
+.obj .plate { border-radius: calc(var(--u) * 3); border-left: calc(var(--u) * 5) solid #3a63b8; background: linear-gradient(180deg, #fff, #eef1f4); box-shadow: 0 0 0 .5px rgba(20, 30, 48, .35), calc(var(--u) * 1) calc(var(--u) * 2.5) calc(var(--u) * 4) rgba(20, 30, 48, .38); }
+.obj[data-stock='wb'] .bar { background: rgba(245, 247, 249, .93); }
+.obj[data-mag] .bar { border-radius: calc(var(--u) * 3); background: linear-gradient(180deg, #fff, #e9edf1); box-shadow: 0 0 0 .5px rgba(20, 30, 48, .35), calc(var(--u) * 1) calc(var(--u) * 3) calc(var(--u) * 5) rgba(20, 30, 48, .42); }
+.obj[data-mag] .bar .st { display: none; }
+.obj[data-mag] .bar.now { background: linear-gradient(180deg, #cfe0fb, #b7cdf3); }
+.obj[data-mag] .bar.done { background: linear-gradient(180deg, #e2e5ea, #cdd3dc); }
+.obj[data-mag] .warn, .obj[data-mag] .hw.red { --red: #a3230f; }
+.obj[data-kind='sensor'] { --red: #a8240f; }
+.obj[data-mag] .bar.warn { background: linear-gradient(180deg, #ffe3dd, #f8c9bf); }
+.obj .pens { position: absolute; right: calc(var(--u) * 18); bottom: calc(var(--u) * -19); width: calc(var(--u) * 436); height: calc(var(--u) * 47); background: url(../../../assets/dxmap/paper/pens.webp) center/100% 100% no-repeat; }
+/* ノート */
+.obj[data-stock='note'] { --pp: #f6f6f0; --pl: rgba(66, 112, 168, .5); --pr: #3f6591; }
+.obj .spine { position: absolute; left: calc(var(--u) * -12); top: 0; bottom: 0; width: calc(var(--u) * 20); z-index: 1; border-radius: calc(var(--u) * 3) 0 0 calc(var(--u) * 3); background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 2.5px), repeating-linear-gradient(0deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 2.5px), linear-gradient(90deg, #15233d, #294169 45%, #1c2f50); box-shadow: 0 calc(var(--u) * 5) calc(var(--u) * 12) rgba(3, 9, 20, .45); }
+.obj[data-stock='note'] .leaf { border-radius: 0 calc(var(--u) * 6) calc(var(--u) * 6) 0; box-shadow: calc(var(--u) * 1.5) calc(var(--u) * 1.5) 0 #e2e3dc, calc(var(--u) * 3) calc(var(--u) * 3) 0 #f1f1eb, calc(var(--u) * 4.5) calc(var(--u) * 4.5) 0 #d5d7d0, calc(var(--u) * 6) calc(var(--u) * 9) calc(var(--u) * 14) rgba(3, 9, 20, .5); }
+/* 用箋ばさみ */
+.obj .plank { position: absolute; inset: calc(var(--u) * -9) calc(var(--u) * -9) calc(var(--u) * -12); border-radius: calc(var(--u) * 8); background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 3px), linear-gradient(160deg, #33435f, #1b2740); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 calc(var(--u) * 6) calc(var(--u) * 16) rgba(3, 9, 20, .55); }
+.obj .clasp { position: absolute; left: 50%; top: calc(var(--u) * -23); width: calc(var(--u) * 320); height: calc(var(--u) * 100); margin-left: calc(var(--u) * -160); background: url(../../../assets/dxmap/paper/clip.webp) center/100% 100% no-repeat; }
+/* 複写の伝票 */
+.obj[data-stock='carbon'] { --pp: #f7faf8; --pr: #1f6468; --pl: rgba(31, 100, 104, .45); --pl2: rgba(31, 100, 104, .85); --blue: #24459c; }
+.obj .ply { position: absolute; inset: 0; border-radius: 2px; box-shadow: 0 1px 2px rgba(3, 9, 20, .45); }
+.obj .ply.a { background: #f3dbe0; transform: translate(calc(var(--u) * 8), calc(var(--u) * 8)) rotate(.25deg); }
+.obj .ply.b { background: #f6edc4; transform: translate(calc(var(--u) * 4), calc(var(--u) * 4)) rotate(-.12deg); }
+.obj[data-stock='carbon'] .leaf::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 9); background: linear-gradient(180deg, rgba(31, 100, 104, .2), rgba(31, 100, 104, .12)), radial-gradient(circle at calc(var(--u) * 3) 100%, rgba(31, 100, 104, .75) 0 calc(var(--u) * 1), transparent calc(var(--u) * 1.2)) 0 0/calc(var(--u) * 7) 100%; }
+/* 暦 */
+.obj[data-stock='cal'] { --pp: #fbfbf9; --pr: #26456f; }
+.obj .rings { position: absolute; left: calc(var(--u) * 12); right: calc(var(--u) * 12); top: calc(var(--u) * -16); height: calc(var(--u) * 38); background: url(../../../assets/dxmap/paper/ring.webp) 0 0/calc(var(--u) * 42.5) calc(var(--u) * 38) repeat-x; }
+/* つづり */
+.obj .cord { position: absolute; left: 50%; top: calc(var(--u) * 16); width: calc(var(--u) * 70); height: calc(var(--u) * 360); margin: calc(var(--u) * -180) calc(var(--u) * -35); transform: rotate(90deg); background: url(../../../assets/dxmap/paper/cord.webp) center/100% 100% no-repeat; }
+/* 机の上 */
+.obj[data-stock='desk'] .leaf { background: linear-gradient(160deg, #c6ccd5, #b3bac5); border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.obj[data-stock='desk'] .ttl { padding: calc(var(--u) * 5) calc(var(--u) * 16) calc(var(--u) * 5) calc(var(--u) * 14); margin-left: calc(var(--u) * -6); background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0)), #f0ead2; clip-path: polygon(0 0, 100% 3%, 99.2% 22%, 100% 40%, 99.3% 62%, 100% 80%, 99.4% 100%, .6% 98%, 0 78%, .8% 58%, 0 38%, .7% 18%); }
+.obj[data-stock='desk'] .fic { color: #2f3947; }
+/* スマホ: 金具は字に掛からない大きさに */
+:where(.dxm-pocket) {
+  .obj .clasp { top: -26px; width: 230px; height: 72px; margin-left: -115px; }
+  .obj .pens { width: 230px; height: 25px; bottom: -19px; }
+  .obj .spine { width: 11px; }
+  .obj .ci[data-big] .st.ring { inset: -1px -14px; width: calc(100% + 28px); height: calc(100% + 2px); }
+  .obj .say { line-height: 1.25; }
+  .obj .say.slip-n { padding: 2px 14px 3px; }
+}
+.dxm-pens { position: absolute; }

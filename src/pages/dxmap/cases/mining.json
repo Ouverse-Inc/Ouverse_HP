@@ -1,0 +1,1260 @@
+{
+ "id": "mining",
+ "page": {
+  "title": "採石場・砕石会社の計量伝票・在庫・採算の画面の例",
+  "desc": "測る人によって数が変わる製品の山、本社で打ち直す計量伝票、1t売るごとに赤字になる砕砂。採石場で毎日使う野帳や複写の伝票が、どんな画面になるかを、架空の砕石工場のデータで見られます。",
+  "lead": "切羽から計量台まで、採石場の数字は野帳と伝票と、操作室にいる人の記憶に分かれています。残壁の見回り、プラントの運転、山の残り、1tごとの採算が、手元の画面でどうつながるかをご覧ください。"
+ },
+ "flow": [
+  {
+   "name": "採掘計画",
+   "sub": "切羽の測量、残壁の見回り",
+   "pain": "雨のあと残壁に近づけない"
+  },
+  {
+   "name": "採取・運搬",
+   "sub": "発破、積込、重ダンプ運搬",
+   "pain": "積込機の前でダンプが並ぶ"
+  },
+  {
+   "name": "破砕・選別",
+   "sub": "プラントの運転と点検",
+   "pain": "詰まりに気づくのは操作室だけ"
+  },
+  {
+   "name": "在庫・品質",
+   "sub": "製品の山の量と粒度",
+   "pain": "山の量が測る人で変わる"
+  },
+  {
+   "name": "受注・出荷",
+   "sub": "配車、計量、伝票",
+   "pain": "計量伝票を本社で入れ直す"
+  }
+ ],
+ "core": {
+  "name": "採算管理",
+  "sub": "取引先と製品ごとの単価と原価",
+  "pain": "売るほど損な品に気づかない"
+ },
+ "screens": [
+  {
+   "id": "mining-1",
+   "job": "採掘計画",
+   "title": "残壁の見回り経路",
+   "kind": "map",
+   "trouble": [
+    "残壁の見回りは",
+    "足場が悪く、",
+    "雨のあとほど",
+    "人が",
+    "近づけない"
+   ],
+   "change": [
+    "離れた所から",
+    "ドローンを",
+    "決めた順に飛ばし、",
+    "段ごとの写真が",
+    "残る"
+   ],
+   "users": "工場長・採石業務管理者",
+   "touch": "立入禁止を知らせる",
+   "pains": [
+    "点検と見回り",
+    "紙と手書き"
+   ],
+   "paper": "場内図のコピーに赤ペン",
+   "idle": "残壁の中段に、浮石が1か所見つかりました",
+   "mock": {
+    "route": true,
+    "points": [
+     {
+      "name": "操作室前",
+      "x": 10,
+      "y": 82,
+      "state": "done",
+      "note": "8:10 離陸"
+     },
+     {
+      "name": "残壁・上段",
+      "x": 18,
+      "y": 46,
+      "state": "done",
+      "note": "変わりなし"
+     },
+     {
+      "name": "残壁・中段",
+      "x": 38,
+      "y": 18,
+      "state": "warn",
+      "note": "浮石あり"
+     },
+     {
+      "name": "残壁・下段",
+      "x": 64,
+      "y": 24,
+      "state": "done",
+      "note": "変わりなし"
+     },
+     {
+      "name": "切羽",
+      "x": 86,
+      "y": 44,
+      "state": "now",
+      "note": "撮影中"
+     },
+     {
+      "name": "沈砂池",
+      "x": 70,
+      "y": 74,
+      "state": "plan",
+      "note": "水位と濁り"
+     },
+     {
+      "name": "排水路",
+      "x": 42,
+      "y": 66,
+      "state": "plan",
+      "note": "土砂の詰まり"
+     }
+    ],
+    "ground": "pit"
+   },
+   "result": "notify",
+   "after": {
+    "say": "残壁の下段を立入禁止にし、重機の全員に知らせました",
+    "mock": {
+     "route": true,
+     "points": [
+      {
+       "name": "操作室前",
+       "x": 10,
+       "y": 82,
+       "state": "done",
+       "note": "8:10 離陸"
+      },
+      {
+       "name": "残壁・上段",
+       "x": 18,
+       "y": 46,
+       "state": "done",
+       "note": "変わりなし"
+      },
+      {
+       "name": "残壁・中段",
+       "x": 38,
+       "y": 18,
+       "state": "warn",
+       "note": "浮石あり"
+      },
+      {
+       "name": "残壁・下段",
+       "x": 64,
+       "y": 24,
+       "state": "warn",
+       "note": "立入禁止"
+      },
+      {
+       "name": "切羽",
+       "x": 86,
+       "y": 44,
+       "state": "now",
+       "note": "撮影中"
+      },
+      {
+       "name": "沈砂池",
+       "x": 70,
+       "y": 74,
+       "state": "plan",
+       "note": "水位と濁り"
+      },
+      {
+       "name": "排水路",
+       "x": 42,
+       "y": 66,
+       "state": "plan",
+       "note": "土砂の詰まり"
+      }
+     ],
+     "ground": "pit"
+    },
+    "notice": {
+     "to": "重機の全員",
+     "text": "残壁の中段に浮石があります。下段の積込は止めて、離れてください",
+     "button": "離れます",
+     "back": "積込の高橋が離れました 8:31"
+    }
+   },
+   "next": {
+    "job": "破砕・選別",
+    "what": "積込を止めて減る原石の量"
+   },
+   "rule": {
+    "text": "目視外の飛行や、人や物から30m未満の飛行などは、原則、国の承認が要ります",
+    "source": "国土交通省『飛行許可・承認申請』",
+    "url": "https://www.mlit.go.jp/koku/permitapproval/index.html"
+   },
+   "sources": [
+    {
+     "title": "山あいの集積場をドローンで点検した技術実証の報告",
+     "publisher": "デジタル庁（デジタル臨時行政調査会事務局）",
+     "url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/5f4629f9-be6b-4377-bc04-311009ee5897/bd8ae06a/20240329_policies_committeetechnology-verificationtype11_1_summary_02.pdf"
+    },
+    {
+     "title": "砕石場の作業環境の改善を発表した会社の資料",
+     "publisher": "福原産業株式会社",
+     "url": "http://fukuhara-gg.jp/pdf/saiseki2025.pdf"
+    }
+   ],
+   "stock": "map"
+  },
+  {
+   "id": "mining-2",
+   "job": "破砕・選別",
+   "title": "プラントの運転状況",
+   "kind": "sensor",
+   "trouble": [
+    "プラントの",
+    "詰まりや過負荷に",
+    "気づけるのは",
+    "操作室にいる",
+    "人だけ"
+   ],
+   "change": [
+    "操作室を",
+    "離れていても、",
+    "電流や油温の",
+    "異変が",
+    "タブレットに",
+    "出る"
+   ],
+   "users": "プラント係・工場長",
+   "touch": "投入を絞る",
+   "pains": [
+    "点検と見回り",
+    "担当者まかせ"
+   ],
+   "paper": "操作室の運転日報",
+   "idle": "コーンの電流が、上限まであと8Aです",
+   "mock": {
+    "gauges": [
+     {
+      "name": "コーンの電流",
+      "value": 252,
+      "unit": "A",
+      "low": 140,
+      "high": 260
+     },
+     {
+      "name": "コーンの油温",
+      "value": 47,
+      "unit": "℃",
+      "low": 20,
+      "high": 55
+     },
+     {
+      "name": "原石の投入量",
+      "value": 188,
+      "unit": "t/h",
+      "low": 120,
+      "high": 230
+     },
+     {
+      "name": "製品ビンの残り",
+      "value": 62,
+      "unit": "%",
+      "low": 10,
+      "high": 90
+     }
+    ],
+    "trend": [
+     205,
+     208,
+     206,
+     211,
+     214,
+     213,
+     220,
+     227,
+     233,
+     240,
+     247,
+     252
+    ],
+    "alert": "コーンの電流が上限の 260A に近い"
+   },
+   "result": "screen",
+   "after": {
+    "say": "原石の投入を絞り、毎時160tに落としました",
+    "mock": {
+     "gauges": [
+      {
+       "name": "コーンの電流",
+       "value": 221,
+       "unit": "A",
+       "low": 140,
+       "high": 260
+      },
+      {
+       "name": "コーンの油温",
+       "value": 47,
+       "unit": "℃",
+       "low": 20,
+       "high": 55
+      },
+      {
+       "name": "原石の投入量",
+       "value": 160,
+       "unit": "t/h",
+       "low": 120,
+       "high": 230
+      },
+      {
+       "name": "製品ビンの残り",
+       "value": 62,
+       "unit": "%",
+       "low": 10,
+       "high": 90
+      }
+     ],
+     "trend": [
+      211,
+      214,
+      213,
+      220,
+      227,
+      233,
+      240,
+      247,
+      252,
+      243,
+      231,
+      221
+     ],
+     "alert": "コーンの電流が 221A まで下がりました"
+    }
+   },
+   "next": {
+    "job": "在庫・品質",
+    "what": "今日つくった製品の量"
+   },
+   "sources": [
+    {
+     "title": "「産業機械」2017年2月号 鉱山機械のIoT活用事例",
+     "publisher": "一般社団法人日本産業機械工業会（執筆は中山鉄工所）",
+     "url": "https://www.jsim.or.jp/pdf/publication/journal/a-1-55-01-00-00-p25.pdf"
+    },
+    {
+     "title": "砕石場の作業環境の改善を発表した会社の資料",
+     "publisher": "福原産業株式会社",
+     "url": "http://fukuhara-gg.jp/pdf/saiseki2025.pdf"
+    },
+    {
+     "title": "離れた本社からプラントを見る砕石会社の紹介ページ",
+     "publisher": "熊本礦業株式会社",
+     "url": "https://www.kumakoh.jp/crushed_stone/"
+    }
+   ],
+   "stock": "clip"
+  },
+  {
+   "id": "mining-3",
+   "job": "在庫・品質",
+   "title": "製品の山の残り",
+   "kind": "stock",
+   "trouble": [
+    "山の量を",
+    "巻尺と目見当で",
+    "はかるので、",
+    "人によって",
+    "数が変わる"
+   ],
+   "change": [
+    "ドローンで",
+    "山をはかり、",
+    "製品ごとの残りが",
+    "その日のうちに",
+    "出る"
+   ],
+   "users": "工場長・出荷係",
+   "touch": "6号の増産を頼む",
+   "pains": [
+    "在庫と発注",
+    "担当者まかせ"
+   ],
+   "paper": "巻尺の数を書いた野帳",
+   "idle": "6号が目安の900tを切り、あと7日分です",
+   "mock": {
+    "rows": [
+     {
+      "name": "C-40（下層路盤）",
+      "now": 7850,
+      "min": 1600,
+      "unit": "t",
+      "out": "あと49日"
+     },
+     {
+      "name": "M-30（上層路盤）",
+      "now": 2580,
+      "min": 600,
+      "unit": "t",
+      "out": "あと43日"
+     },
+     {
+      "name": "単粒度 5号",
+      "now": 1840,
+      "min": 500,
+      "unit": "t",
+      "out": "あと36日"
+     },
+     {
+      "name": "単粒度 6号",
+      "now": 640,
+      "min": 900,
+      "unit": "t",
+      "out": "あと7日"
+     },
+     {
+      "name": "単粒度 7号",
+      "now": 1450,
+      "min": 600,
+      "unit": "t",
+      "out": "あと24日"
+     },
+     {
+      "name": "砕砂",
+      "now": 2910,
+      "min": 1200,
+      "unit": "t",
+      "out": "あと24日"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "6号を多めに作るよう、プラント係に頼みました",
+    "mock": {
+     "rows": [
+      {
+       "name": "C-40（下層路盤）",
+       "now": 7850,
+       "min": 1600,
+       "unit": "t",
+       "out": "あと49日"
+      },
+      {
+       "name": "M-30（上層路盤）",
+       "now": 2580,
+       "min": 600,
+       "unit": "t",
+       "out": "あと43日"
+      },
+      {
+       "name": "単粒度 5号",
+       "now": 1840,
+       "min": 500,
+       "unit": "t",
+       "out": "あと36日"
+      },
+      {
+       "name": "単粒度 6号",
+       "now": 640,
+       "min": 900,
+       "unit": "t",
+       "out": "あすから増産"
+      },
+      {
+       "name": "単粒度 7号",
+       "now": 1450,
+       "min": 600,
+       "unit": "t",
+       "out": "あと24日"
+      },
+      {
+       "name": "砕砂",
+       "now": 2910,
+       "min": 1200,
+       "unit": "t",
+       "out": "あと24日"
+      }
+     ]
+    },
+    "notice": {
+     "to": "プラント係",
+     "text": "6号があと7日分です。あすの朝から、6号を多めに作ってください",
+     "button": "切り替える",
+     "back": "プラント係があす7時から増産"
+    }
+   },
+   "next": {
+    "job": "受注・出荷",
+    "what": "6号を出せる残りの日数"
+   },
+   "rule": {
+    "text": "屋外で飛ばす100g以上のドローンは、機体の登録をしないと飛ばせません",
+    "source": "国土交通省『無人航空機登録』",
+    "url": "https://www.mlit.go.jp/koku/drone/"
+   },
+   "sources": [
+    {
+     "title": "製品の山をドローンの写真ではかる砕石会社の事例",
+     "publisher": "GEOINT JOURNAL（株式会社スカイマティクス）",
+     "url": "https://geoint-journal.com/usecase-nishimurasaisekisyo.html"
+    },
+    {
+     "title": "石の量をドローンではかる採石現場の棚卸しの事例",
+     "publisher": "GEOINT JOURNAL（株式会社スカイマティクス）",
+     "url": "https://geoint-journal.com/usecase-dosekikaihatu.html"
+    },
+    {
+     "title": "傾斜や壁のある置き場の山をはかる砕石業者の事例",
+     "publisher": "株式会社スカイマティクス",
+     "url": "https://kumiki.com/usecase2/"
+    },
+    {
+     "title": "原石と製品の山をカメラで見る砕石工場の事例",
+     "publisher": "ハイテクインター株式会社",
+     "url": "https://hytec.co.jp/solution/video/video15/23541.html"
+    }
+   ],
+   "stock": "note"
+  },
+  {
+   "id": "mining-4",
+   "job": "受注・出荷",
+   "title": "計量伝票の発行",
+   "kind": "sheet",
+   "trouble": [
+    "計量台で",
+    "品名と現場を",
+    "手で打ち、",
+    "本社でも",
+    "請求のために",
+    "同じ伝票を",
+    "入れ直す"
+   ],
+   "change": [
+    "はかりに乗ると",
+    "車番から",
+    "伝票ができ、",
+    "本社の請求にも",
+    "同じ量が入る"
+   ],
+   "users": "計量係・事務員",
+   "touch": "伝票を出す",
+   "pains": [
+    "二重入力",
+    "紙と手書き"
+   ],
+   "paper": "複写の計量伝票",
+   "idle": "27-41の車が、はかりに乗りました",
+   "mock": {
+    "doc": "計量伝票",
+    "fields": [
+     {
+      "label": "車番",
+      "value": "27-41（10t車）"
+     },
+     {
+      "label": "納入先",
+      "value": "A建設・第2工区"
+     },
+     {
+      "label": "品名",
+      "value": "C-40（下層路盤）"
+     },
+     {
+      "label": "総重量",
+      "value": "19,640kg"
+     },
+     {
+      "label": "空車重量",
+      "value": "9,960kg"
+     },
+     {
+      "label": "正味重量",
+      "value": "9,680kg"
+     }
+    ]
+   },
+   "result": "paper",
+   "after": {
+    "say": "9.68tの伝票を出し、本社の請求にも同じ量が入りました",
+    "doc": {
+     "title": "計量伝票",
+     "lines": [
+      {
+       "label": "番号",
+       "value": "0723-041"
+      },
+      {
+       "label": "納入先",
+       "value": "A建設・第2工区",
+       "as": "main"
+      },
+      {
+       "label": "品名",
+       "value": "C-40（下層路盤）"
+      },
+      {
+       "label": "正味重量",
+       "value": "9.68t"
+      },
+      {
+       "label": "計量",
+       "value": "7/23 9:12"
+      },
+      {
+       "label": "車番",
+       "value": "27-41（10t車）"
+      }
+     ],
+     "form": "slip"
+    }
+   },
+   "next": {
+    "job": "採算管理",
+    "what": "C-40を9.68t、A建設へ"
+   },
+   "rule": {
+    "text": "取引に使うはかりは、原則2年に1度の定期検査に合格したものしか使えません",
+    "source": "北海道『はかりの定期検査』",
+    "url": "https://www.pref.hokkaido.lg.jp/kz/krk/R3teikikensa.html"
+   },
+   "sources": [
+    {
+     "title": "計量の窓口と本社の売上をつないだ砕石会社の事例",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/10.html"
+    },
+    {
+     "title": "計量伝票の打ち直しをなくした砕石会社の事例",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/02.html"
+    },
+    {
+     "title": "お客様が自分で伝票を出す砕石場の紹介ページ",
+     "publisher": "山本グループ",
+     "url": "https://www.yamamoto-gp.com/aboutus"
+    }
+   ],
+   "stock": "carbon"
+  },
+  {
+   "id": "mining-5",
+   "job": "採算管理",
+   "title": "取引先別の採算表",
+   "kind": "margin",
+   "trouble": [
+    "取引先と",
+    "現場と製品で",
+    "違う単価を、",
+    "伝票1枚ずつ",
+    "手で",
+    "当てはめている"
+   ],
+   "change": [
+    "はかりの数に",
+    "現場ごとの単価が",
+    "自動で付き、",
+    "採算の悪い品が",
+    "見つかる"
+   ],
+   "users": "社長・工場長",
+   "touch": "単価を見直す",
+   "pains": [
+    "もうけが見えない",
+    "二重入力"
+   ],
+   "paper": "得意先ごとの単価帳",
+   "idle": "砕砂は、1t売るごとに70円の赤字です",
+   "mock": {
+    "unit": "円/t",
+    "parts": [
+     "採掘と運搬",
+     "破砕と選別",
+     "積込と経費"
+    ],
+    "rows": [
+     {
+      "name": "A建設 C-40",
+      "sales": 1450,
+      "costs": [
+       520,
+       410,
+       230
+      ],
+      "note": "月1,240t"
+     },
+     {
+      "name": "B道路 M-30",
+      "sales": 1600,
+      "costs": [
+       520,
+       520,
+       230
+      ],
+      "note": "月860t"
+     },
+     {
+      "name": "C生コン 砕石2005",
+      "sales": 1750,
+      "costs": [
+       520,
+       680,
+       230
+      ],
+      "note": "月1,100t"
+     },
+     {
+      "name": "C生コン 砕砂",
+      "sales": 1550,
+      "costs": [
+       520,
+       870,
+       230
+      ],
+      "note": "月1,980t"
+     },
+     {
+      "name": "D組 C-40",
+      "sales": 1190,
+      "costs": [
+       520,
+       410,
+       230
+      ],
+      "note": "月640t"
+     },
+     {
+      "name": "E合材 単粒度7号",
+      "sales": 1950,
+      "costs": [
+       520,
+       770,
+       230
+      ],
+      "note": "月920t"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "砕砂の単価を1,800円に見直すと、180円残ります",
+    "mock": {
+     "unit": "円/t",
+     "parts": [
+      "採掘と運搬",
+      "破砕と選別",
+      "積込と経費"
+     ],
+     "rows": [
+      {
+       "name": "A建設 C-40",
+       "sales": 1450,
+       "costs": [
+        520,
+        410,
+        230
+       ],
+       "note": "月1,240t"
+      },
+      {
+       "name": "B道路 M-30",
+       "sales": 1600,
+       "costs": [
+        520,
+        520,
+        230
+       ],
+       "note": "月860t"
+      },
+      {
+       "name": "C生コン 砕石2005",
+       "sales": 1750,
+       "costs": [
+        520,
+        680,
+        230
+       ],
+       "note": "月1,100t"
+      },
+      {
+       "name": "C生コン 砕砂",
+       "sales": 1800,
+       "costs": [
+        520,
+        870,
+        230
+       ],
+       "note": "値上げの案"
+      },
+      {
+       "name": "D組 C-40",
+       "sales": 1190,
+       "costs": [
+        520,
+        410,
+        230
+       ],
+       "note": "月640t"
+      },
+      {
+       "name": "E合材 単粒度7号",
+       "sales": 1950,
+       "costs": [
+        520,
+        770,
+        230
+       ],
+       "note": "月920t"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "請求・入金",
+    "what": "現場ごとの単価と数量"
+   },
+   "sources": [
+    {
+     "title": "計量伝票の打ち直しをなくした砕石会社の事例",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/02.html"
+    },
+    {
+     "title": "計量の窓口と本社の売上をつないだ砕石会社の事例",
+     "publisher": "株式会社あさかわシステムズ",
+     "url": "https://keiryo.jp/case/10.html"
+    }
+   ],
+   "stock": "note"
+  },
+  {
+   "id": "mining-6",
+   "job": "採取・運搬",
+   "title": "重機とダンプの動き",
+   "kind": "board",
+   "trouble": [
+    "切羽では",
+    "ダンプが並び、",
+    "表土の側では",
+    "積込機が",
+    "ダンプを",
+    "待っている"
+   ],
+   "change": [
+    "どの重機が",
+    "どこで",
+    "待っているかが",
+    "分かり、",
+    "手の空いた",
+    "ダンプを",
+    "すぐ回せる"
+   ],
+   "users": "工場長・重機オペレーター",
+   "touch": "3号を表土に回す",
+   "pains": [
+    "予定が組めない",
+    "紙と手書き"
+   ],
+   "paper": "朝礼のホワイトボード",
+   "idle": "3号は積込待ち、表土の側はダンプが来ません",
+   "mock": {
+    "unit": "時間",
+    "cols": [
+     "8時",
+     "9時",
+     "10時",
+     "11時",
+     "13時",
+     "14時",
+     "15時",
+     "16時"
+    ],
+    "rows": [
+     {
+      "name": "積込 高橋",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "浮石で中止",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 3,
+        "label": "切羽で積込",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "切羽で積込",
+        "state": "plan"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "点検・給油",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "積込 中村",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "表土はぎ",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "ダンプ待ち",
+        "state": "warn"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "表土はぎ",
+        "state": "plan"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "点検・給油",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "ダンプ1号",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "原石 3回",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "原石→投入口",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "原石→投入口",
+        "state": "plan"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "点検・給油",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "ダンプ2号",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "原石 3回",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 2,
+        "label": "原石→投入口",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "原石→投入口",
+        "state": "plan"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "点検・給油",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "ダンプ3号",
+      "bars": [
+       {
+        "from": 0,
+        "span": 2,
+        "label": "原石 2回",
+        "state": "done"
+       },
+       {
+        "from": 2,
+        "span": 1,
+        "label": "積込待ち",
+        "state": "warn"
+       },
+       {
+        "from": 3,
+        "span": 4,
+        "label": "原石→投入口",
+        "state": "plan"
+       },
+       {
+        "from": 7,
+        "span": 1,
+        "label": "点検・給油",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "散水車",
+      "bars": [
+       {
+        "from": 1,
+        "span": 1,
+        "label": "散水",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "散水",
+        "state": "plan"
+       },
+       {
+        "from": 6,
+        "span": 1,
+        "label": "散水",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "3号を11時から表土に回し、木村さんに知らせました",
+    "mock": {
+     "unit": "時間",
+     "cols": [
+      "8時",
+      "9時",
+      "10時",
+      "11時",
+      "13時",
+      "14時",
+      "15時",
+      "16時"
+     ],
+     "rows": [
+      {
+       "name": "積込 高橋",
+       "bars": [
+        {
+         "from": 0,
+         "span": 1,
+         "label": "浮石で中止",
+         "state": "done"
+        },
+        {
+         "from": 1,
+         "span": 3,
+         "label": "切羽で積込",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 3,
+         "label": "切羽で積込",
+         "state": "plan"
+        },
+        {
+         "from": 7,
+         "span": 1,
+         "label": "点検・給油",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "積込 中村",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "表土はぎ",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 1,
+         "label": "ダンプ待ち",
+         "state": "warn"
+        },
+        {
+         "from": 3,
+         "span": 4,
+         "label": "表土の積込",
+         "state": "plan",
+         "was": "表土はぎ"
+        },
+        {
+         "from": 7,
+         "span": 1,
+         "label": "点検・給油",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "ダンプ1号",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "原石 3回",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 2,
+         "label": "原石→投入口",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 3,
+         "label": "原石→投入口",
+         "state": "plan"
+        },
+        {
+         "from": 7,
+         "span": 1,
+         "label": "点検・給油",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "ダンプ2号",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "原石 3回",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 2,
+         "label": "原石→投入口",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 3,
+         "label": "原石→投入口",
+         "state": "plan"
+        },
+        {
+         "from": 7,
+         "span": 1,
+         "label": "点検・給油",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "ダンプ3号",
+       "bars": [
+        {
+         "from": 0,
+         "span": 2,
+         "label": "原石 2回",
+         "state": "done"
+        },
+        {
+         "from": 2,
+         "span": 1,
+         "label": "積込待ち",
+         "state": "warn"
+        },
+        {
+         "from": 3,
+         "span": 4,
+         "label": "表土→土捨場",
+         "state": "plan",
+         "was": "原石→投入口"
+        },
+        {
+         "from": 7,
+         "span": 1,
+         "label": "点検・給油",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "散水車",
+       "bars": [
+        {
+         "from": 1,
+         "span": 1,
+         "label": "散水",
+         "state": "done"
+        },
+        {
+         "from": 4,
+         "span": 1,
+         "label": "散水",
+         "state": "plan"
+        },
+        {
+         "from": 6,
+         "span": 1,
+         "label": "散水",
+         "state": "plan"
+        }
+       ]
+      }
+     ]
+    },
+    "notice": {
+     "to": "3号 木村",
+     "text": "切羽は2台で足ります。11時から中村さんの表土の積込へ回ってください",
+     "button": "回ります",
+     "back": "3号が表土へ出ました 10:52"
+    }
+   },
+   "next": {
+    "job": "破砕・選別",
+    "what": "投入口に入る原石の量"
+   },
+   "sources": [
+    {
+     "title": "石灰石の積込と運搬の位置を自動で記録した実証",
+     "publisher": "内閣府 みちびき（準天頂衛星システム）公式サイト",
+     "url": "https://qzss.go.jp/usage/userreport/core_210830.html"
+    },
+    {
+     "title": "データ活用による現場マネジメントの参考資料（積込待ち）",
+     "publisher": "国土交通省",
+     "url": "https://www.mlit.go.jp/tec/constplan/content/001993020.pdf"
+    }
+   ],
+   "stock": "wb"
+  }
+ ]
+}

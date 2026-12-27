@@ -1,0 +1,145 @@
+@import "../../assets/dxmap/sky.css";
+/* ---- 3D の版 ---- */
+/* 場面ごとの出し入れ。data-in に書いた場面でだけ見せる。--wait・--time 出るまでの間と長さ / --gone 消える長さ / --k（速さの倍率）と --late（盤が閉じるのを待つ時間）はエンジンが書く */
+.dxm-stage { --k: 1; --late: 0ms; }
+.dxm-io { --in: calc(var(--k) * (var(--wait, 0ms) + var(--late))); --out: calc(var(--k) * var(--gone, 90ms)); visibility: hidden; opacity: 0; transition: opacity var(--out) ease-out, transform 0s var(--out), visibility 0s var(--out), background-color .12s; }
+[data-view='sky'] [data-in~='sky'], [data-view='industry'] [data-in~='industry'], [data-view='screen'] [data-in~='screen'], [data-view='find'] [data-in~='find'], [data-view='mine'] [data-in~='mine'], [data-view='same'] [data-in~='same'] { visibility: visible; opacity: 1; transform: none; transition: opacity calc(var(--k) * var(--time, 200ms)) var(--in) ease-out, transform calc(var(--k) * var(--time, 200ms)) var(--in) ease-out, visibility 0s var(--in), background-color .12s; }
+.dxm-stage { position: fixed; inset: 0; overflow: clip; user-select: none; -webkit-user-select: none; }
+.dxm-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .2s linear; }
+.dxm-stage[data-ready] > canvas { opacity: 1; }
+html.prefers-still .dxm-stage > canvas { transition: opacity .2s linear !important; }
+/* 3D より先に業種へ入った間、盤の明かりだけを敷いておく */
+html[data-enter='link'] .dxm-stage:not([data-ready]), .dxm-stage:not([data-ready]):is([data-view='industry'], [data-view='screen']) { background: radial-gradient(ellipse calc(var(--u) * 640) calc(var(--u) * 330) at calc(50vw + var(--u) * 118) calc(50vh + var(--u) * 40), #14254a, rgba(20, 37, 74, 0)), var(--ink-0); }
+/* 画面の例は、3D を待たずに見せる。開き具合はエンジンが書くが、用意の途中は閉じた姿なので従わない */
+.dxm-stage:not([data-ready])[data-open] > .dxm-panel { visibility: visible !important; }
+/* 左の文字の後ろを暗くする */
+.dxm-stage::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgba(6, 16, 33, .82), rgba(6, 16, 33, .66) calc(var(--u) * 315), rgba(6, 16, 33, 0) calc(var(--u) * 490)); pointer-events: none; opacity: 0; transition: opacity calc(var(--k) * 240ms) ease-out; }
+.dxm-stage:is([data-view='sky'], [data-view='find'], [data-view='mine'], [data-view='same'])::before { opacity: 1; transition-delay: calc(var(--k) * (260ms + var(--late))); }
+.dxm-stage > :is(header, nav, div, section, .dxm-ring) { z-index: 1; }
+.dxm-stage :focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* ロゴと題字。ロゴの絵は左に 12.1 の余白があるので、その分だけ左へ出して字の左端とそろえる */
+.dxm-logo { position: absolute; left: calc(var(--u) * 44); top: calc(var(--u) * 42.7); display: flex; align-items: center; min-height: 44px; transform: translateY(-50%); color: #fff; border-radius: 4px; }
+.dxm-logo .logo { height: calc(var(--u) * 30.7); }
+.dxm-logo span + span { position: absolute; left: 100%; margin-left: calc(var(--u) * 14); padding-left: calc(var(--u) * 14); border-left: 1px solid rgba(238, 243, 250, .4); color: #dbe5f3; font: var(--t-group); line-height: calc(var(--u) * 18); letter-spacing: .06em; white-space: nowrap; }
+.dxm-head > *, .dxm-logo > span { --wait: 130ms; --time: 220ms; --gone: 120ms; }
+.dxm-title { transform: translateY(calc(var(--u) * -8)); position: absolute; left: calc(var(--u) * 38.73); top: calc(var(--u) * 80); font: 600 calc(var(--u) * 62)/1 var(--jp); white-space: nowrap; pointer-events: none; }
+/* 探す間は、題を少し下げて「全業種に戻る」の場所を空ける。画面を開いたら、題の所まで探す欄が上がる */
+[data-view='find'] .dxm-title { transform: translateY(calc(var(--u) * 8)); }
+[data-open] :is(.dxm-title, .dxm-head p, .dxm-tools > .dxm-cta) { visibility: hidden; opacity: 0; transition: none; }
+.dxm-title span { display: inline-block; }
+.dxm-title [data-latin] { position: relative; top: .0423em; font-family: var(--en); font-stretch: 125%; font-weight: 450; font-size: 1.111em; line-height: 0; }
+/* 子はそれぞれ画面の左上から置く */
+.dxm-head { position: absolute; left: 0; top: 0; }
+.dxm-head p { position: absolute; margin: 0; left: calc(var(--u) * 44); top: calc(var(--u) * 156); color: var(--sub); font: var(--t-sub); letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
+/* 業種の場面。画面を開くと、題を縮める */
+.dxm-back { --wait: 170ms; --time: 200ms; --gone: 90ms; position: absolute; left: calc(var(--u) * 134); top: calc(var(--u) * 28); display: flex; align-items: center; gap: calc(var(--u) * 7); height: max(44px, var(--u) * 44); padding: 0 calc(var(--u) * 20) 0 calc(var(--u) * 14); border: 1px solid var(--edge); border-radius: 99px; background: rgba(6, 16, 33, .6); color: var(--white); font: var(--t-btn); letter-spacing: .04em; white-space: nowrap; }
+.dxm-back:hover { border-color: rgba(220, 232, 250, .8); background: rgba(38, 56, 88, .7); }
+.dxm-back span { margin-left: calc(var(--u) * -7); }
+.dxm-back svg { width: calc(var(--u) * 16); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-name { --time: 240ms; --gone: 90ms; position: absolute; left: calc(var(--u) * 44 - .04em); top: calc(var(--u) * 84); font: 600 calc(var(--u) * 44)/1.1 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; pointer-events: none; transform: translateY(calc(var(--u) * 10)); transform-origin: 0 0; }
+/* 低い窓では戻るボタンが 44px のまま残るので、業種の名前をその下まで下げる */
+[data-view='industry'] .dxm-name { top: max(var(--u) * 86, var(--u) * 28 + 50px); transition: opacity calc(var(--k) * 240ms) calc(var(--k) * 130ms) ease-out, visibility 0s calc(var(--k) * 130ms), transform calc(var(--k) * 340ms) var(--ease-out); }
+[data-view='screen'] .dxm-name { transform: translateY(calc(var(--u) * 5)) scale(.716); transition: transform calc(var(--k) * 340ms) var(--ease-out); }
+[data-open] .dxm-head { z-index: 3; }
+
+/* 入れ物は、画面の例の「閉じる」に重なる。押せるのは中のボタンだけにする */
+.dxm-tools { position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 28); display: flex; align-items: center; gap: calc(var(--u) * 10); pointer-events: none; }
+.dxm-tools > * { pointer-events: auto; }
+.dxm-stage .dxm-cta:active { transform: scale(.97); }
+/* うちもこれの数。画面を開いている間は、盤の題の帯に入るように、旗と数だけにする */
+.dxm-trip { display: flex; align-items: center; gap: calc(var(--u) * 8); height: var(--b); padding: 0 calc(var(--u) * 18) 0 calc(var(--u) * 15); border-radius: 99px; background: rgba(8, 20, 40, .82); box-shadow: inset 0 0 0 2px var(--gold); color: #fff; font: 600 var(--t15)/1 var(--jp); letter-spacing: .03em; font-feature-settings: "palt"; white-space: nowrap; overflow: clip; animation: dxm-fade .2s; }
+.dxm-trip:hover { background: rgba(60, 50, 40, .9); }
+.dxm-trip svg { width: calc(var(--u) * 16); fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-trip b { font: 600 var(--t18)/1 var(--en); font-variant-numeric: tabular-nums; animation: dxm-count .28s var(--ease); }
+[data-open] .dxm-trip { padding: 0 calc(var(--u) * 14); }
+[data-open] .dxm-trip span { display: none; }
+@keyframes dxm-count { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes dxm-fade { from { opacity: 0; } }
+/* 盤より手前に出す（盤は後から置かれる） */
+[data-open] > .dxm-tools { z-index: 3; }
+/* 業種の一覧: 2 列 × 2 段。キーボードの順（上から下、左の列から右の列）と見た目の順をそろえる */
+.dxm-rail { position: absolute; left: calc(var(--u) * 44); top: calc(var(--u) * 250); display: grid; grid: auto auto / auto-flow auto; gap: calc(var(--u) * 22) calc(var(--u) * 26); --wait: 320ms; --time: 200ms; --gone: 140ms; transform: translateX(calc(var(--u) * -12)); }
+.dxm-rail section { padding-top: calc(var(--u) * 9); border-top: 1px solid var(--hair); }
+.dxm-rail h2 { margin-bottom: calc(var(--u) * 3); color: var(--sub); font: var(--t-group); letter-spacing: .05em; white-space: nowrap; }
+.dxm-rail button { position: relative; display: flex; align-items: center; width: 100%; height: calc(var(--u) * 35); border-radius: 4px; color: var(--white); font: var(--t-row); font-weight: 500; letter-spacing: .03em; font-feature-settings: "palt"; text-align: left; white-space: nowrap; }
+.dxm-rail i { width: calc(var(--u) * 28); color: var(--gold); font: var(--t-num); font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.dxm-rail button::before { content: ""; position: absolute; inset: 0 calc(var(--u) * -8) 0 calc(var(--u) * -10); z-index: -1; border-radius: 4px; background: var(--hot); box-shadow: inset 2px 0 0 var(--gold); opacity: 0; transition: opacity .12s; }
+.dxm-rail button[data-hot] { color: #fff; }
+.dxm-rail button[data-hot]::before { opacity: 1; }
+.dxm-rail button[data-down]::before { background: var(--down); }
+.dxm-rail button:focus-visible { box-shadow: none; }
+.dxm-rail button:focus-visible::after { content: ""; position: absolute; inset: 0 calc(var(--u) * -8) 0 calc(var(--u) * -10); border-radius: 4px; box-shadow: var(--focus); }
+
+/* 業種の印。球の印の場所はエンジンが書く。言葉は、一覧の下と、業種の名前の右 */
+.dxm-stage { --m: max(18px, var(--u) * 18); }
+.dxm-labels > .dxm-mark { --m: max(22px, var(--u) * 22.5); visibility: hidden; will-change: transform; }
+.dxm-stage .dxm-tag { font-size: max(12px, var(--u) * 11.25); }
+.dxm-stage .dxm-tag__note { margin-left: .4em; }
+.dxm-stage .dxm-legend { position: absolute; left: 0; top: 100%; margin-top: calc(var(--u) * 7); }
+.dxm-name > .dxm-tag { --wait: 130ms; --time: 240ms; position: absolute; left: 100%; top: calc(50% - var(--m) / 2); margin-left: calc(var(--u) * 12); /* 長い業種名では、山並みの線に重なる */ text-shadow: 0 1px 3px rgba(4, 11, 24, .95), 0 0 6px rgba(4, 11, 24, .95), 0 0 9px rgba(4, 11, 24, .95), 0 0 12px rgba(4, 11, 24, .9); }
+
+/* キーボードで選んでいる業種の球の枠。位置と大きさはエンジンが書く */
+.dxm-ring { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: var(--focus); pointer-events: none; }
+
+.dxm-labels { position: absolute; inset: 0; pointer-events: none; }
+/* 球より先に名前だけを浮かせない */
+html:not([data-enter='quiet']) .dxm-stage:not([data-ready]) > .dxm-labels { clip-path: inset(100%); }
+/* 動きを減らす設定では、球が出てから名前を出す */
+html.prefers-still .dxm-stage > .dxm-labels { transition: opacity .15s .15s linear !important; }
+html.prefers-still .dxm-stage:not([data-ready]) > .dxm-labels { opacity: 0; }
+.dxm-label { position: absolute; left: 0; top: 0; visibility: hidden; color: var(--white); font: var(--t-name); letter-spacing: .03em; font-feature-settings: "palt"; text-align: center; text-shadow: 0 1px 3px rgba(4, 11, 24, .95); white-space: nowrap; will-change: transform; }
+.dxm-label[data-hero] { font: var(--t-main); font-feature-settings: "palt"; }
+.dxm-label[data-side] { text-align: left; }
+.dxm-label > i { display: block; color: var(--gold); font: var(--t-num); line-height: 1.25; font-stretch: 118%; letter-spacing: .04em; }
+.dxm-label[data-hero] > i { font-size: calc(4px + 11 * var(--u)); }
+.dxm-label[data-hot]:not([data-small], .dxm-job)::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -4); height: 2px; background: var(--gold); }
+/* 小さい球は番号だけ。触れると、番号の所に名前の札が出る */
+.dxm-label[data-small] > i { font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
+.dxm-label[data-small] > span { display: none; }
+.dxm-label[data-small][data-hot] { z-index: 3; }
+.dxm-label[data-small][data-hot]::before { content: ""; position: absolute; inset: calc(var(--u) * -8) 0 calc(var(--u) * -8) calc(var(--u) * -9); z-index: -1; border-radius: 4px 0 0 4px; background: rgba(6, 16, 33, .92); }
+.dxm-label[data-small][data-hot] > span { position: absolute; left: 100%; top: calc(var(--u) * -8); bottom: calc(var(--u) * -8); display: flex; align-items: center; padding: 0 calc(var(--u) * 11) 0 calc(var(--u) * 8); border-radius: 0 4px 4px 0; background: rgba(6, 16, 33, .92); font: var(--t-row); font-weight: 500; font-feature-settings: "palt"; }
+/* 右の端の球は、名前を番号の左に出す */
+.dxm-label[data-flip][data-hot]::before { inset-inline: 0 calc(var(--u) * -9); border-radius: 0 4px 4px 0; }
+.dxm-label[data-flip][data-hot] > span { left: auto; right: 100%; padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 11); border-radius: 4px 0 0 4px; }
+
+/* 探した言葉に当てはまらない業種 */
+.dxm-label[data-off] { color: rgba(180, 196, 220, .42); }
+.dxm-label[data-off] > i { color: rgba(245, 180, 51, .38); }
+/* 24 業種の目盛り */
+.dxm-scale { --wait: 180ms; --time: 260ms; position: absolute; inset: auto 0 0; height: max(48px, var(--u) * 54); background: linear-gradient(0deg, rgba(4, 11, 24, .96) 55%, rgba(4, 11, 24, 0)); }
+/* 目盛りは、左から 16% の所を中心に両側へ伸びる */
+.dxm-scale > div { height: 100%; padding: 0 calc(var(--u) * 44); display: grid; grid-template-columns: repeat(4, 1fr); column-gap: calc(var(--u) * 18); clip-path: inset(-60px 84% 0 16%); transition: clip-path 0s calc(var(--k) * 90ms); }
+[data-view='industry'] .dxm-scale > div { clip-path: inset(-60px 0 0 0); transition: clip-path calc(var(--k) * 380ms) calc(var(--k) * (180ms + var(--late))) var(--ease); }
+.dxm-scale section { display: flex; align-items: stretch; min-width: 0; }
+.dxm-scale h2 { align-self: center; padding-right: calc(var(--u) * 8); color: var(--sub); font: var(--t-note); line-height: 1; font-feature-settings: "palt"; letter-spacing: .03em; white-space: nowrap; }
+.dxm-scale button { position: relative; flex: 1; color: #d8a748; font: var(--t-num); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.dxm-scale button::before { content: ""; position: absolute; left: 50%; top: calc(var(--u) * 8); width: 1px; height: calc(var(--u) * 6); background: currentColor; opacity: .7; }
+.dxm-scale button:hover { color: #ffd37a; }
+.dxm-scale button[aria-current] { color: #fff; }
+.dxm-scale button[aria-current]::before { width: calc(var(--u) * 3); height: calc(var(--u) * 14); top: 0; margin-left: calc(var(--u) * -1.5); background: var(--gold); opacity: 1; }
+.dxm-scale button:focus-visible { box-shadow: inset 0 0 0 2px #fff; }
+.dxm-scale button span { position: absolute; left: 50%; bottom: calc(100% + 2px); padding: calc(var(--u) * 8) calc(var(--u) * 13); border-radius: 4px; background: #eef3fa; color: var(--pill-ink); font: var(--t-btn); line-height: 1.2; font-feature-settings: "palt"; white-space: nowrap; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .1s; }
+.dxm-scale section:first-of-type button:nth-of-type(-n+2) span { left: 0; transform: none; }
+.dxm-scale section:last-of-type button:nth-last-of-type(-n+3) span { left: auto; right: 0; transform: none; }
+.dxm-scale button:is(:hover, :focus-visible) span { opacity: 1; }
+
+.dxm-notice { position: absolute; left: 50%; bottom: 28px; display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 22px; border: 1px solid var(--edge); border-radius: 14px; background: rgba(10, 24, 46, .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); white-space: nowrap; visibility: hidden; opacity: 0; transform: translate(-50%, 20px); transition: opacity .3s, transform .35s var(--ease-out), visibility 0s .3s; }
+.dxm-notice[data-on] { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity .3s, transform .35s var(--ease-out); }
+[data-open] > .dxm-notice { left: 15%; flex-direction: column; gap: 8px; padding: 12px 14px; }
+
+/* ---- 画面の例の盤（ScreenPanel.tsx）の置き場所と、開き具合 ---- */
+/* 盤の置き場所。開き具合はエンジン（engine.ts の posePanel）が、見せる窓（--window と濃さ --pane）と下の値で書く。大きさは最初から最後の大きさなので、文字はゆがまない。
+   --head 題の帯の濃さ / --sheet 紙の濃さ・--cut 紙の右から隠す幅・--rise 紙の下げ / --foot-0〜3 下の帯の各節の濃さ */
+.dxm-panel { position: absolute; left: calc(var(--u) * 432); right: calc(var(--u) * 22); top: calc(var(--u) * 20); bottom: calc(var(--u) * 20); visibility: hidden; }
+.dxm-rim { position: absolute; left: 0; top: 0; border: 1.5px solid #fff; visibility: hidden; pointer-events: none; }
+.dxm-panel .dxm-screen { clip-path: var(--window); opacity: var(--pane); }
+.dxm-panel .dxm-screen__head { opacity: var(--head); transform: translateY(calc((1 - var(--head)) * var(--u) * 6)); }
+/* 開き終わった後は、書類の右のはみ出し（10u）と影を切らない */
+.dxm-panel .res { opacity: var(--sheet); clip-path: inset(calc(var(--u) * -20) calc(var(--cut) * 1.1 - var(--u) * 60) calc(var(--u) * -80) calc(var(--u) * -20)); transform: translateY(var(--rise)); }
+.dxm-panel .dxm-facts > * { --p: var(--foot-3); opacity: var(--p); transform: translateY(calc((1 - var(--p)) * var(--u) * 8)); }
+.dxm-panel .dxm-facts > :nth-child(1) { --p: var(--foot-0); }
+.dxm-panel .dxm-facts > :nth-child(2) { --p: var(--foot-1); }
+.dxm-panel .dxm-facts > :nth-child(3) { --p: var(--foot-2); }
+.dxm-panel > .dxm-pair { height: 100%; }

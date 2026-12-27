@@ -1,0 +1,28 @@
+/* 左の業務の並び（JobRail.tsx）。名前・棒・留め具は盤（panel.css）より手前に置く。--x・--y は 1440×810 での位置で、縦は画面の高さの真ん中からの差。
+   エンジンが書く値: --k 速さの倍率 / --rod 棒の伸び（0〜1）・--rod-x・--rod-y・--rod-w / --clamp 留め具の濃さ・--clamp-x */
+.dxm-stage > nav.dxm-jobs { position: absolute; z-index: auto; inset: 0 auto 0 0; width: calc(var(--u) * 432); pointer-events: none; visibility: hidden; transition: visibility 0s calc(var(--k, 1) * 60ms); }
+.dxm-stage[data-view='screen'] > nav.dxm-jobs { visibility: inherit; transition: none; }
+.dxm-jobs > * { z-index: 2; }
+.dxm-jobs > ul { position: absolute; inset: 0; }
+/* 名前は、球が弧に着く頃に、選んだ業務に近い行から出る。閉じるときは先に消える */
+.dxm-jobs li { position: absolute; left: calc(var(--x) * var(--u) - var(--u) * 10); top: calc(50% + var(--y) * var(--u)); display: flex; align-items: center; height: max(44px, var(--u) * 50); transform: translateY(-50%); opacity: 0; transition: opacity calc(var(--k, 1) * 60ms) linear; }
+[data-view='screen'] > .dxm-jobs li { opacity: 1; transition: opacity calc(var(--k, 1) * 120ms) calc(var(--k, 1) * (390ms + var(--d) * 12ms)) ease-out, top calc(var(--k, 1) * 260ms) var(--ease), left calc(var(--k, 1) * 260ms) var(--ease); }
+.dxm-jobs button { position: relative; display: flex; align-items: center; height: 100%; padding: 0 calc(var(--u) * 10); border-radius: 4px; color: var(--sub); font: var(--t-td); letter-spacing: .03em; font-feature-settings: "palt"; text-shadow: 0 1px 3px rgba(4, 11, 24, .95), 0 0 10px rgba(6, 16, 33, .85); white-space: nowrap; pointer-events: auto; transition: color .12s; }
+/* 押せる範囲を、左の球まで広げる */
+.dxm-jobs button::before { content: ""; position: absolute; inset: 0 0 0 calc(var(--u) * -62); }
+.dxm-jobs button[data-lit] { color: var(--white); font: var(--t-name); font-feature-settings: "palt"; }
+.dxm-jobs button[aria-current] { color: #fff; font-weight: 600; }
+.dxm-jobs button:is(:hover, [data-hot]) { color: #fff; }
+.dxm-jobs span { position: relative; }
+.dxm-jobs button[data-lit]:not([aria-current]):is(:hover, [data-hot]) span::after { content: ""; position: absolute; inset: auto 0 calc(var(--u) * -3); height: 1px; background: #c6d4ea; }
+.dxm-jobs button:focus-visible { box-shadow: none; }
+.dxm-jobs button:focus-visible span { border-radius: 4px; box-shadow: var(--focus); }
+
+/* 台の上の輪。3D を描き直さないで済むように、DOM で球の足元に重ねる */
+.dxm-jobs__ring { position: absolute; left: calc(var(--x) * var(--u)); top: calc(50% + var(--y) * var(--u)); width: calc(var(--r) * var(--u) * 2.1); height: calc(var(--r) * var(--u) * .84); margin: calc(var(--r) * var(--u) * -.42) 0 0 calc(var(--r) * var(--u) * -1.05); border: 2px solid #d99a1c; border-radius: 50%; opacity: 0; pointer-events: none; }
+.dxm-jobs__ring[data-next] { border-color: #fff; opacity: 1; animation: dxm-ring .26s cubic-bezier(.16, .8, .24, 1) backwards; }
+@keyframes dxm-ring { from { opacity: 0; transform: scale(.4); } }
+.prefers-still .dxm-jobs__ring[data-next] { animation: none; }
+
+.dxm-jobs__rod { position: absolute; left: 0; top: 0; width: var(--rod-w, 0); height: max(3px, var(--u) * 4); margin-top: calc(var(--u) * -2); background: #dda53b; transform: translate(var(--rod-x, 0), var(--rod-y, 0)) scaleX(var(--rod, 0)); transform-origin: 0 50%; }
+.dxm-jobs__clamp { position: absolute; left: 0; top: calc(var(--u) * -28); width: calc(var(--u) * 44); height: calc(var(--u) * 56); overflow: visible; opacity: var(--clamp, 0); transform: translate(var(--clamp-x, 0), var(--rod-y, 0)); }

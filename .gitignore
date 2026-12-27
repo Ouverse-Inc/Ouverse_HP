@@ -38,3 +38,6 @@ design-proposals/final/*
 
 # Claude Code の手元の設定
 .claude/
+
+# DX マップのモデルの書き出し（build.mjs で作り直せる）
+design-proposals/_tools/dxmap-models/out/

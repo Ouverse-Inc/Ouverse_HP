@@ -1,0 +1,53 @@
+/* 順番に見せる（Show.tsx）。左 44〜302 に話、右 330〜1396 に紙と画面。大きさは calc(var(--u) * 1440×810 での px)。値は設計（stage4-sales）と同じ */
+.dxm-show { position: fixed; inset: 0; z-index: 20; overflow: clip; background: radial-gradient(ellipse 70% 60% at 62% 44%, #12305c, #0a1a35 60%, #061021); user-select: none; -webkit-user-select: none; animation: dxm-show .2s ease-out; }
+@keyframes dxm-show { from { opacity: 0; } }
+.prefers-still .dxm-show { animation: none; }
+.dxm-show > * { position: absolute; }
+.dxm-show > button, .dxm-show__head button, .dxm-show__run button { height: var(--b); font: 500 var(--t15)/1 var(--jp); letter-spacing: .03em; font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-show > :not(.dxm-show__well) :focus-visible, .dxm-show > button:focus-visible { outline: none; box-shadow: var(--focus); }
+.dxm-show svg { flex: none; }
+.dxm-show > button svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dxm-show > button { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); border-radius: 99px; transition: background-color .12s; }
+
+/* ---- 左: 番号と話 ---- */
+.dxm-show__no { left: calc(var(--u) * 44); top: calc(var(--u) * 30); font: 500 calc(var(--u) * 44)/1 var(--en); font-stretch: 112%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dxm-show__no b { font-weight: 500; }
+.dxm-show__no span { margin-left: calc(var(--u) * 4); color: var(--sub); font-size: var(--t18); }
+.dxm-show__talk { left: calc(var(--u) * 44); top: calc(var(--u) * 112); width: calc(var(--u) * 258); word-break: keep-all; letter-spacing: .02em; font-feature-settings: "palt"; }
+.dxm-show__talk > p { height: calc(var(--u) * 28); color: var(--sub); font: 400 var(--t16)/1.3 var(--jp); letter-spacing: .03em; white-space: nowrap; }
+.dxm-show__talk h2 { min-height: calc(var(--u) * 130); padding-bottom: calc(var(--u) * 16); font: 600 calc(var(--u) * 26)/1.45 var(--jp); text-wrap: balance; }
+.dxm-show__talk h3 { margin: 0; padding-top: calc(var(--u) * 14); border-top: 1px solid rgba(180, 200, 232, .3); color: var(--sub); font: 500 var(--t14)/1.5 var(--jp); letter-spacing: .04em; }
+.dxm-show__talk h3 + p { margin: calc(var(--u) * 6) 0 calc(var(--u) * 26); font: 400 var(--t18)/1.7 var(--jp); text-wrap: pretty; }
+
+/* ---- 上: 題と拍 ---- */
+.dxm-show__head { left: calc(var(--u) * 330); right: calc(var(--u) * 174); top: calc(var(--u) * 28); display: flex; align-items: center; justify-content: space-between; }
+.dxm-show__head h1 { font: 600 var(--t20)/1.3 var(--jp); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; }
+.dxm-show__head > div { display: flex; box-shadow: inset 0 -1px 0 rgba(180, 200, 235, .35); }
+.dxm-show__head button { position: relative; padding: 0 calc(var(--u) * 24); color: var(--sub); font-size: var(--t16); transition: color .12s; }
+.dxm-show__head button::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--gold); transform: scaleX(0); transition: transform .22s var(--ease); }
+.dxm-show__head button[aria-current]::after { transform: none; }
+.dxm-show :is(.dxm-show__head, .dxm-show__run) button:is(:hover, [aria-current]) { color: #fff; }
+.dxm-show > .dxm-show__end { right: calc(var(--u) * 44); top: calc(var(--u) * 28); width: calc(var(--u) * 110); min-width: 92px; }
+.dxm-show > :is(.dxm-show__end, .dxm-show__back) { border: 1px solid rgba(214, 226, 246, .6); }
+.dxm-show > :is(.dxm-show__end, .dxm-show__back):hover { background: rgba(150, 182, 236, .22); }
+
+/* ---- 台。盤の中と同じ紙と画面を、1.14 倍（Show.tsx の ZOOM）で出す ---- */
+.dxm-show > .dxm-show__well { --n: min(100vw / 1440, 100vh / 810); --u: calc(var(--n) * 1.14); left: calc(var(--n) * 330); right: calc(var(--n) * 44); top: calc(var(--n) * 92); bottom: calc(var(--n) * 102); background: none; }
+.dxm-show :is(.res, .cost, .bids) { --u: inherit; }
+.dxm-show__well > .dxm-pair { height: 100%; }
+.dxm-show__well .dxm-screen { padding: 0; }
+/* 次の業務のことは左の列に書いてある。つまみは出さず、替わる間の金の線だけを見せる */
+.dxm-show .res .next, .dxm-show .dxm-lever button { display: none; }
+.dxm-show .dxm-lever[data-end] { opacity: 0; }
+
+/* ---- 下: 戻る・見せる順・次へ ---- */
+.dxm-show > .dxm-show__back { left: calc(var(--u) * 44); bottom: calc(var(--u) * 28); width: calc(var(--u) * 112); }
+.dxm-show__run { left: calc(var(--u) * 330); right: calc(var(--u) * 400); bottom: calc(var(--u) * 28); display: flex; gap: calc(var(--u) * 2); }
+.dxm-show__run button { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 7); min-width: 44px; padding: 0 calc(var(--u) * 14) 0 0; color: var(--sub); font-size: var(--t14); }
+.dxm-show__run i { color: var(--gold); font: 500 var(--t15)/1 var(--en); font-stretch: 112%; }
+.dxm-show__run button[aria-current] { font-weight: 600; }
+.dxm-show__run[data-many] button { justify-content: center; padding: 0 calc(var(--u) * 6); }
+.dxm-show__run[data-many] button:not([aria-current]) span { display: none; }
+.dxm-show > .dxm-show__next { right: calc(var(--u) * 44); bottom: calc(var(--u) * 28); min-width: calc(var(--u) * 200); max-width: calc(var(--u) * 340); padding: 0 calc(var(--u) * 20); background: var(--gold); color: #10243f; font-weight: 600; }
+.dxm-show > .dxm-show__next:hover { background: #ffc552; }
+.dxm-show > .dxm-show__dark { inset: 0; z-index: 9; background: #061021; }

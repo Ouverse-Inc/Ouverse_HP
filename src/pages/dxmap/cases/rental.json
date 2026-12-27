@@ -1,0 +1,1047 @@
+{
+ "id": "rental",
+ "name": "リース・レンタル業",
+ "page": {
+  "title": "レンタル会社の予約・出庫・返却・稼働の画面の例",
+  "desc": "空きを聞かれても折り返し、現場で気づくケーブルの不足、言い出せない修理代。建機・イベント用品・福祉用具を貸す会社の紙が、予約から返却までどう画面に変わるかの例です。ボタンを押すと動きます。会社も数字も架空です。",
+  "lead": "受付のホワイトボード、出庫のチェック表、機械ごとの台帳。レンタル会社の紙に書いてある中身が、電話口で空きを答えられる表や、貸す前と返った後を見比べる画面に変わるところを、6つの業務で見られます。"
+ },
+ "flow": [
+  {
+   "name": "予約・見積",
+   "sub": "空きの確認、仮押さえ",
+   "pain": "空きを聞かれて即答できない"
+  },
+  {
+   "name": "出庫準備",
+   "sub": "機材と付属品、出庫前の点検",
+   "pain": "付属品が足りず現場で気づく"
+  },
+  {
+   "name": "配送・搬入",
+   "sub": "便の割り当て、据え付け",
+   "pain": "急ぎの便の車が見つからない"
+  },
+  {
+   "name": "貸出中の管理",
+   "sub": "延長、訪問点検、返却予定",
+   "pain": "前の訪問を担当しか知らない"
+  },
+  {
+   "name": "返却・整備",
+   "sub": "傷の確認、洗浄と消毒",
+   "pain": "傷が前からか分からない"
+  }
+ ],
+ "core": {
+  "name": "稼働管理",
+  "sub": "機材ごとの賃料と修理代",
+  "pain": "もうかる機材が分からない"
+ },
+ "screens": [
+  {
+   "id": "rental-1",
+   "job": "予約・見積",
+   "title": "空きと予約の表",
+   "kind": "board",
+   "trouble": [
+    "空きを",
+    "聞かれるたび、",
+    "ホワイトボードと",
+    "倉庫を見て、",
+    "折り返し",
+    "電話している"
+   ],
+   "change": [
+    "貸出中と",
+    "仮押さえが",
+    "1枚の表に出て、",
+    "電話口で空きを",
+    "伝えられる"
+   ],
+   "users": "受付・営業",
+   "touch": "空いた日を押さえる",
+   "pains": [
+    "予定が組めない",
+    "電話とFAX"
+   ],
+   "paper": "受付のホワイトボード",
+   "idle": "C造園から電話。ショベルを木曜から3日使いたい",
+   "mock": {
+    "unit": "日",
+    "cols": [
+     "月",
+     "火",
+     "水",
+     "木",
+     "金",
+     "土",
+     "日"
+    ],
+    "rows": [
+     {
+      "name": "ショベル 1号",
+      "bars": [
+       {
+        "from": 0,
+        "span": 4,
+        "label": "A建設",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 1,
+        "label": "洗浄と点検",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "ショベル 2号",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "B工務店",
+        "state": "done"
+       },
+       {
+        "from": 1,
+        "span": 1,
+        "label": "洗浄と点検",
+        "state": "now"
+       }
+      ]
+     },
+     {
+      "name": "高所車 9.9m",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "D電設",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 2,
+        "label": "仮 E塗装",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "発電機25kVA",
+      "bars": [
+       {
+        "from": 0,
+        "span": 3,
+        "label": "A建設",
+        "state": "now"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "秋まつり",
+        "state": "plan"
+       }
+      ]
+     },
+     {
+      "name": "テント2×3間",
+      "bars": [
+       {
+        "from": 0,
+        "span": 1,
+        "label": "運動会 6張",
+        "state": "done"
+       },
+       {
+        "from": 4,
+        "span": 3,
+        "label": "秋まつり 8張",
+        "state": "plan"
+       }
+      ]
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "ショベル2号を、C造園に木曜から3日押さえました",
+    "mock": {
+     "unit": "日",
+     "cols": [
+      "月",
+      "火",
+      "水",
+      "木",
+      "金",
+      "土",
+      "日"
+     ],
+     "rows": [
+      {
+       "name": "ショベル 1号",
+       "bars": [
+        {
+         "from": 0,
+         "span": 4,
+         "label": "A建設",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 1,
+         "label": "洗浄と点検",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "ショベル 2号",
+       "bars": [
+        {
+         "from": 0,
+         "span": 1,
+         "label": "B工務店",
+         "state": "done"
+        },
+        {
+         "from": 1,
+         "span": 1,
+         "label": "洗浄と点検",
+         "state": "now"
+        },
+        {
+         "from": 3,
+         "span": 3,
+         "label": "仮 C造園",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "高所車 9.9m",
+       "bars": [
+        {
+         "from": 0,
+         "span": 3,
+         "label": "D電設",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 2,
+         "label": "仮 E塗装",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "発電機25kVA",
+       "bars": [
+        {
+         "from": 0,
+         "span": 3,
+         "label": "A建設",
+         "state": "now"
+        },
+        {
+         "from": 4,
+         "span": 3,
+         "label": "秋まつり",
+         "state": "plan"
+        }
+       ]
+      },
+      {
+       "name": "テント2×3間",
+       "bars": [
+        {
+         "from": 0,
+         "span": 1,
+         "label": "運動会 6張",
+         "state": "done"
+        },
+        {
+         "from": 4,
+         "span": 3,
+         "label": "秋まつり 8張",
+         "state": "plan"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "出庫準備",
+    "what": "木曜に出すショベル2号"
+   },
+   "sources": [
+    {
+     "title": "中小機構 J-Net21 貸衣装店の予定と受注の事例",
+     "publisher": "中小企業基盤整備機構（J-Net21）",
+     "url": "https://j-net21.smrj.go.jp/special/summary/case10.html"
+    },
+    {
+     "title": "仮押さえまで予定表で見るイベント用品会社の事例",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/10/4b0a008d19450f7dfa0e3140bd8b3e2b.pdf"
+    },
+    {
+     "title": "予約のホワイトボードをやめたレンタカー店の記事",
+     "publisher": "Base44 日本公式（note）",
+     "url": "https://note.com/base44/n/n006cb3af0a64"
+    },
+    {
+     "title": "予約と車検の予定をまとめたレンタカー会社の記事",
+     "publisher": "船井総合研究所",
+     "url": "https://kuruma-biz.funaisoken.co.jp/blogs/column/column-21069"
+    }
+   ],
+   "stock": "wb"
+  },
+  {
+   "id": "rental-2",
+   "job": "出庫準備",
+   "title": "積み込みの照合",
+   "kind": "inspect",
+   "trouble": [
+    "本体は",
+    "積んだのに、",
+    "ケーブルなどの",
+    "付属品が足りず、",
+    "現場で気づく"
+   ],
+   "change": [
+    "バーコードを",
+    "読むと、",
+    "足りない",
+    "付属品が",
+    "積む前に分かる"
+   ],
+   "users": "倉庫担当・出庫担当",
+   "touch": "足りない物を積む",
+   "pains": [
+    "担当者まかせ",
+    "点検と見回り"
+   ],
+   "paper": "機材の出庫チェック表",
+   "idle": "電源コードが無く、このまま出ると音が出ません",
+   "mock": {
+    "target": "音響一式 Bホール 土曜",
+    "items": [
+     {
+      "name": "デジタルミキサー",
+      "value": "1 / 1台",
+      "result": "良"
+     },
+     {
+      "name": "ミキサーの電源コード",
+      "value": "0 / 1本",
+      "result": "不良"
+     },
+     {
+      "name": "パワードスピーカー",
+      "value": "4 / 4台",
+      "result": "良"
+     },
+     {
+      "name": "スピーカースタンド",
+      "value": "4 / 4本",
+      "result": "良"
+     },
+     {
+      "name": "ワイヤレスマイク",
+      "value": "6 / 6本",
+      "result": "良"
+     },
+     {
+      "name": "マイクケーブル 10m",
+      "value": "10 / 12本",
+      "result": "注意"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "電源コード1本とケーブル2本を積み、全部そろいました",
+    "mock": {
+     "target": "音響一式 Bホール 土曜",
+     "items": [
+      {
+       "name": "デジタルミキサー",
+       "value": "1 / 1台",
+       "result": "良"
+      },
+      {
+       "name": "ミキサーの電源コード",
+       "value": "1 / 1本",
+       "result": "良"
+      },
+      {
+       "name": "パワードスピーカー",
+       "value": "4 / 4台",
+       "result": "良"
+      },
+      {
+       "name": "スピーカースタンド",
+       "value": "4 / 4本",
+       "result": "良"
+      },
+      {
+       "name": "ワイヤレスマイク",
+       "value": "6 / 6本",
+       "result": "良"
+      },
+      {
+       "name": "マイクケーブル 10m",
+       "value": "12 / 12本",
+       "result": "良"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "返却・整備",
+    "what": "出した機材と付属品の数"
+   },
+   "sources": [
+    {
+     "title": "福祉用具貸与事業者の業務改善 事例集（計画書と出庫）",
+     "publisher": "日本福祉用具供給協会",
+     "url": "https://fukushiyogu.or.jp/guide/guide-pdf/2020_rouken_gaiyou.pdf?ver2="
+    },
+    {
+     "title": "付属品をバーコードで照らし合わせる機材会社の事例",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/05/397009fdf9c130a1ef25219eb02faf27.pdf"
+    },
+    {
+     "title": "貸出先と単価をまとめたイベント用品会社の事例",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2019/09/af0dfd4bcea5c3f830c3aca12578c683.pdf"
+    },
+    {
+     "title": "ICタグで棚卸しと検品をする福祉用具会社の記事",
+     "publisher": "IT Leaders（インプレス）",
+     "url": "https://it.impress.co.jp/articles/-/24007"
+    }
+   ],
+   "stock": "clip"
+  },
+  {
+   "id": "rental-3",
+   "job": "貸出中の管理",
+   "title": "貸した用具と訪問歴",
+   "kind": "timeline",
+   "trouble": [
+    "前の訪問で",
+    "聞いた話が",
+    "担当の手帳に",
+    "しかなく、",
+    "同じことを",
+    "また聞いて",
+    "しまう"
+   ],
+   "change": [
+    "電話を受けた",
+    "人が、",
+    "貸した用具と",
+    "前の訪問を見て、",
+    "すぐ",
+    "答えられる"
+   ],
+   "users": "相談員・事務・配送",
+   "touch": "お試しを案内する",
+   "pains": [
+    "担当者まかせ",
+    "紙と手書き"
+   ],
+   "paper": "手帳と利用者のファイル",
+   "idle": "C様のご家族から電話。玄関までの歩きが不安だそうです",
+   "mock": {
+    "subject": "C様 介護ベッドほか",
+    "events": [
+     {
+      "date": "5/14",
+      "title": "ご自宅で相談",
+      "detail": "起き上がりがつらい。寝室は6畳"
+     },
+     {
+      "date": "5/20",
+      "title": "納品と高さ合わせ",
+      "detail": "ベッドと手すり。使い方をご家族に説明"
+     },
+     {
+      "date": "6/19",
+      "title": "1か月後の訪問",
+      "detail": "夜に手すりがぐらつくとご家族から"
+     },
+     {
+      "date": "6/20",
+      "title": "手すりを交換",
+      "detail": "同じ型の新しい品に。写真 2枚"
+     },
+     {
+      "date": "10/8",
+      "title": "ご家族から電話",
+      "detail": "玄関までの歩きが不安とのこと"
+     }
+    ]
+   },
+   "result": "notify",
+   "after": {
+    "say": "C様のご家族に、車いすのお試しを案内しました",
+    "mock": {
+     "subject": "C様 介護ベッドほか",
+     "events": [
+      {
+       "date": "5/14",
+       "title": "ご自宅で相談",
+       "detail": "起き上がりがつらい。寝室は6畳"
+      },
+      {
+       "date": "5/20",
+       "title": "納品と高さ合わせ",
+       "detail": "ベッドと手すり。使い方をご家族に説明"
+      },
+      {
+       "date": "6/19",
+       "title": "1か月後の訪問",
+       "detail": "夜に手すりがぐらつくとご家族から"
+      },
+      {
+       "date": "6/20",
+       "title": "手すりを交換",
+       "detail": "同じ型の新しい品に。写真 2枚"
+      },
+      {
+       "date": "10/8",
+       "title": "ご家族から電話",
+       "detail": "玄関までの歩きが不安とのこと"
+      },
+      {
+       "date": "10/8",
+       "title": "車いすのお試しを案内",
+       "detail": "相談員が伺う日をご家族に聞いている"
+      }
+     ]
+    },
+    "notice": {
+     "to": "C様ご家族",
+     "text": "玄関までの歩きがご不安とのこと。相談員が車いすをお持ちしてよいですか",
+     "button": "お願いする",
+     "back": "ご家族が10/12を希望"
+    }
+   },
+   "next": {
+    "job": "予約・見積",
+    "what": "車いすのお試しと見積"
+   },
+   "rule": {
+    "text": "福祉用具を選び、使い方を助言するのは、福祉用具専門相談員の役目です",
+    "source": "厚生労働省『福祉用具・住宅改修』",
+    "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000212398.html"
+   },
+   "sources": [
+    {
+     "title": "堺市 DX推進事例集 介護用品レンタルの会社",
+     "publisher": "堺市",
+     "url": "https://www.city.sakai.lg.jp/sangyo/shienyuushi/dx_shien/sakaidxshindan.files/jireisyu.pdf"
+    },
+    {
+     "title": "福祉用具貸与事業者の業務改善 事例集（訪問の予定）",
+     "publisher": "日本福祉用具供給協会",
+     "url": "https://fukushiyogu.or.jp/guide/guide-pdf/2020_rouken_gaiyou.pdf?ver2="
+    },
+    {
+     "title": "福祉用具レンタルの在庫と訪問先の記録の事例",
+     "publisher": "ハイテックシステムズ",
+     "url": "https://hitecsys.co.jp/casestudies"
+    }
+   ],
+   "stock": "file"
+  },
+  {
+   "id": "rental-4",
+   "job": "返却・整備",
+   "title": "ショベルの返却確認",
+   "kind": "match",
+   "trouble": [
+    "返ってきた",
+    "機械の傷が、",
+    "前からなのか",
+    "分からず、",
+    "修理代を",
+    "言い出せない"
+   ],
+   "change": [
+    "出庫時の",
+    "写真と並べて",
+    "見比べ、",
+    "その場で",
+    "修理代を",
+    "相談できる"
+   ],
+   "users": "整備担当・受付",
+   "touch": "修理の見積を作る",
+   "pains": [
+    "点検と見回り",
+    "担当者まかせ"
+   ],
+   "paper": "出庫票と返却票の控え",
+   "idle": "爪と作業灯が、貸したときの写真と違います",
+   "mock": {
+    "left": "出庫 6/3",
+    "right": "返却 6/27",
+    "rows": [
+     {
+      "item": "バケットの爪",
+      "left": "4本そろう",
+      "right": "1本欠け"
+     },
+     {
+      "item": "ゴムクローラー",
+      "left": "切れなし",
+      "right": "切れなし"
+     },
+     {
+      "item": "作業灯",
+      "left": "割れなし",
+      "right": "レンズ割れ"
+     },
+     {
+      "item": "油もれ",
+      "left": "なし",
+      "right": "なし"
+     },
+     {
+      "item": "燃料",
+      "left": "満タン",
+      "right": "満タン"
+     },
+     {
+      "item": "鍵",
+      "left": "2本",
+      "right": "2本"
+     }
+    ]
+   },
+   "result": "paper",
+   "after": {
+    "say": "爪と作業灯の修理見積を、写真を付けて作りました",
+    "doc": {
+     "title": "修理のお見積書",
+     "lines": [
+      {
+       "label": "お客様",
+       "value": "B工務店 様",
+       "as": "to"
+      },
+      {
+       "label": "機械",
+       "value": "ミニショベル 2号"
+      },
+      {
+       "label": "爪の交換",
+       "value": "1本 6,500円"
+      },
+      {
+       "label": "作業灯",
+       "value": "レンズ交換 12,000円"
+      },
+      {
+       "label": "合計",
+       "value": "18,500円（税抜）",
+       "as": "sum"
+      },
+      {
+       "label": "付けた写真",
+       "value": "出庫 6/3 と 返却 6/27"
+      }
+     ],
+     "form": "letter"
+    }
+   },
+   "next": {
+    "job": "請求・入金",
+    "what": "了承後の修理代18,500円"
+   },
+   "sources": [
+    {
+     "title": "出庫と返却の写真を見比べる建機レンタルの発表",
+     "publisher": "SORABITO（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000174.000015533.html"
+    },
+    {
+     "title": "点検と修理の写真を機械ごとに残す建機会社の発表",
+     "publisher": "エキサイトニュース（SORABITO の発表）",
+     "url": "https://www.excite.co.jp/news/article/Prtimes_2025-11-09-15533-127/"
+    },
+    {
+     "title": "点検表と修理の履歴をスマホに移す会社の発表",
+     "publisher": "SORABITO（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000179.000015533.html"
+    },
+    {
+     "title": "整備の写真をどの拠点でも見る建機会社の発表",
+     "publisher": "SORABITO（PR TIMES）",
+     "url": "https://prtimes.com/main/html/rd/p/000000177.000015533.html"
+    }
+   ],
+   "stock": "docs"
+  },
+  {
+   "id": "rental-5",
+   "job": "稼働管理",
+   "title": "機材の稼ぎと修理代",
+   "kind": "margin",
+   "trouble": [
+    "どの機材が",
+    "稼ぎ、",
+    "どれが置き場で",
+    "眠っているか、",
+    "感覚でしか",
+    "分からない"
+   ],
+   "change": [
+    "1台ごとの",
+    "賃料と修理代が",
+    "並び、",
+    "買い替えや",
+    "売る時期を",
+    "決められる"
+   ],
+   "users": "社長・営業所長",
+   "touch": "売る機材を選ぶ",
+   "pains": [
+    "もうけが見えない"
+   ],
+   "paper": "機械ごとの台帳",
+   "idle": "旧型の発電機は、修理代が賃料より高くつきます",
+   "mock": {
+    "unit": "万円",
+    "parts": [
+     "償却費",
+     "修理代",
+     "税と保険"
+    ],
+    "rows": [
+     {
+      "name": "高所作業車 9.9m",
+      "sales": 157,
+      "costs": [
+       80,
+       18,
+       14
+      ],
+      "note": "稼働 82%"
+     },
+     {
+      "name": "ミニショベル 3t",
+      "sales": 94,
+      "costs": [
+       50,
+       12,
+       5
+      ],
+      "note": "稼働 71%"
+     },
+     {
+      "name": "発電機 25kVA",
+      "sales": 40,
+      "costs": [
+       18,
+       3,
+       1
+      ],
+      "note": "稼働 66%"
+     },
+     {
+      "name": "振動ローラー 4t",
+      "sales": 79,
+      "costs": [
+       38,
+       31,
+       4
+      ],
+      "note": "稼働 44%"
+     },
+     {
+      "name": "発電機 45kVA 旧型",
+      "sales": 16,
+      "costs": [
+       0,
+       28,
+       1
+      ],
+      "note": "稼働 17%"
+     }
+    ]
+   },
+   "result": "screen",
+   "after": {
+    "say": "旧型の発電機を、35万円で売る候補に選びました",
+    "mock": {
+     "unit": "万円",
+     "parts": [
+      "償却費",
+      "修理代",
+      "税と保険"
+     ],
+     "rows": [
+      {
+       "name": "高所作業車 9.9m",
+       "sales": 157,
+       "costs": [
+        80,
+        18,
+        14
+       ],
+       "note": "稼働 82%"
+      },
+      {
+       "name": "ミニショベル 3t",
+       "sales": 94,
+       "costs": [
+        50,
+        12,
+        5
+       ],
+       "note": "稼働 71%"
+      },
+      {
+       "name": "発電機 25kVA",
+       "sales": 40,
+       "costs": [
+        18,
+        3,
+        1
+       ],
+       "note": "稼働 66%"
+      },
+      {
+       "name": "振動ローラー 4t",
+       "sales": 79,
+       "costs": [
+        38,
+        31,
+        4
+       ],
+       "note": "稼働 44%"
+      },
+      {
+       "name": "発電機 45kVA 旧型",
+       "sales": 16,
+       "costs": [
+        0,
+        28,
+        1
+       ],
+       "note": "売る候補 35万円"
+      }
+     ]
+    }
+   },
+   "next": {
+    "job": "会計",
+    "what": "売った機械と売却代"
+   },
+   "sources": [
+    {
+     "title": "貸出先と単価をまとめたイベント用品会社の事例",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2019/09/af0dfd4bcea5c3f830c3aca12578c683.pdf"
+    },
+    {
+     "title": "仮押さえまで予定表で見るイベント用品会社の事例",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/10/4b0a008d19450f7dfa0e3140bd8b3e2b.pdf"
+    },
+    {
+     "title": "料金の決め方に根拠を残した撮影機材会社の事例",
+     "publisher": "キッセイコムテック",
+     "url": "https://www.kicnet.co.jp/wp-content/uploads/2020/01/368da9c967879d71cee3ae8127995f32.pdf"
+    },
+    {
+     "title": "トラックの居場所と費用を集めた足場会社の事例",
+     "publisher": "サイボウズ",
+     "url": "https://kintone-sol.cybozu.co.jp/cases/daiwa.html"
+    },
+    {
+     "title": "貸し出しの見込みにAIを使う建機レンタルの記事",
+     "publisher": "データ・マックス",
+     "url": "https://data-max.co.jp/article/73655"
+    }
+   ],
+   "stock": "note"
+  },
+  {
+   "id": "rental-6",
+   "job": "配送・搬入",
+   "title": "返却の延長と車の動き",
+   "kind": "map",
+   "trouble": [
+    "返却が",
+    "1日延びると、",
+    "次の予約も",
+    "引き取りの車も、",
+    "電話で",
+    "直して回る"
+   ],
+   "change": [
+    "延長を",
+    "入れると、",
+    "次の予約と",
+    "車の動きが",
+    "変わり、",
+    "1日分の料金も",
+    "請求に回る"
+   ],
+   "users": "配車担当・運転手",
+   "touch": "延長を入れて知らせる",
+   "pains": [
+    "予定が組めない",
+    "電話とFAX"
+   ],
+   "paper": "手書きの配車表",
+   "idle": "A建設から電話。ショベルの返却が1日延びます",
+   "mock": {
+    "route": false,
+    "points": [
+     {
+      "name": "1号車",
+      "x": 22,
+      "y": 66,
+      "state": "now",
+      "note": "C造園へ搬入中"
+     },
+     {
+      "name": "2号車",
+      "x": 16,
+      "y": 28,
+      "state": "now",
+      "note": "D電設で引き取り"
+     },
+     {
+      "name": "3号車",
+      "x": 50,
+      "y": 86,
+      "state": "plan",
+      "note": "A建設へ引き取り予定"
+     },
+     {
+      "name": "A建設",
+      "x": 80,
+      "y": 64,
+      "state": "warn",
+      "note": "ショベル1号 1日延長"
+     },
+     {
+      "name": "B工務店",
+      "x": 56,
+      "y": 24,
+      "state": "warn",
+      "note": "昼までにポンプ2台"
+     },
+     {
+      "name": "F土木",
+      "x": 86,
+      "y": 18,
+      "state": "plan",
+      "note": "月曜から ショベル1号"
+     }
+    ],
+    "ground": "town"
+   },
+   "result": "notify",
+   "after": {
+    "say": "延長を3号車に知らせ、次の予約は月曜のまま間に合います",
+    "mock": {
+     "route": false,
+     "points": [
+      {
+       "name": "1号車",
+       "x": 22,
+       "y": 66,
+       "state": "now",
+       "note": "C造園へ搬入中"
+      },
+      {
+       "name": "2号車",
+       "x": 16,
+       "y": 28,
+       "state": "now",
+       "note": "D電設で引き取り"
+      },
+      {
+       "name": "3号車",
+       "x": 50,
+       "y": 86,
+       "state": "now",
+       "note": "ポンプを積んで出発"
+      },
+      {
+       "name": "A建設",
+       "x": 80,
+       "y": 64,
+       "state": "plan",
+       "note": "引取は金曜 1日分追加"
+      },
+      {
+       "name": "B工務店",
+       "x": 56,
+       "y": 24,
+       "state": "plan",
+       "note": "11:20着 3号車"
+      },
+      {
+       "name": "F土木",
+       "x": 86,
+       "y": 18,
+       "state": "plan",
+       "note": "月曜のまま 点検は土曜"
+      }
+     ],
+     "ground": "town"
+    },
+    "notice": {
+     "to": "3号車 佐藤",
+     "text": "A建設の引き取りは金曜に延びました。先にポンプ2台をB工務店へ頼みます",
+     "button": "向かいます",
+     "back": "佐藤さんが出発 10:05"
+    }
+   },
+   "next": {
+    "job": "請求・入金",
+    "what": "A建設の延長1日分"
+   },
+   "sources": [
+    {
+     "title": "建機レンタル会社の返却予定と配送の取り組みの資料",
+     "publisher": "日本建設機械施工協会",
+     "url": "https://jcmanet.or.jp/jcm/wp-content/uploads/2024/03/545cf19c6ba7859c3d0a541c4190a208.pdf"
+    },
+    {
+     "title": "物流・配送会社のための物流DX導入事例集（急ぎの配送）",
+     "publisher": "国土交通省（山梨県のサイトに掲載）",
+     "url": "https://www.pref.yamanashi.jp/documents/112948/dx_zirei.pdf"
+    },
+    {
+     "title": "予約と車検の予定をまとめたレンタカー会社の記事",
+     "publisher": "船井総合研究所",
+     "url": "https://kuruma-biz.funaisoken.co.jp/blogs/column/column-21069"
+    },
+    {
+     "title": "トラックの居場所と費用を集めた足場会社の事例",
+     "publisher": "サイボウズ",
+     "url": "https://kintone-sol.cybozu.co.jp/cases/daiwa.html"
+    }
+   ],
+   "stock": "map"
+  }
+ ]
+}
