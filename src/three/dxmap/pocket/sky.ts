@@ -56,7 +56,7 @@ interface Options {
   modelUrl(i: number): string; atlasUrl: string;
   /** 業種の印。無い業種は null */ marks: readonly (HTMLElement | null)[];
   /** ファイルを読む */ read: Read;
-  /** 入口の始め方。wave: 盤だけを見せておき、arrive で波が広がって球が現れる / still: 球がそろった姿から */ first: 'wave' | 'still';
+  /** 入口の始め方（用意ができた時に聞く）。wave: 盤だけを見せておき、arrive で波が広がって球が現れる / still: 球がそろった姿から */ first(): 'wave' | 'still';
   /** 模型を待つのをやめる時 */ cut: Promise<void>;
   /** 手前に来ている番号（小数。24 を超えることも、負のこともある） */ onMove(position: number): void;
   /** 入口の波の先端の半径。0 は、波を待っている */ onFront(radius: number): void;
@@ -293,7 +293,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
       draw();
       warm.dispose();
       for (const s of slots) s.fade = 0;
-      if (first === 'wave' && !calm && !inside) { entry = 'held'; for (const g of [...gone, ...tags]) g.set(0, now); sunk.set(1, now); }
+      if (first() === 'wave' && !calm && !inside) { entry = 'held'; for (const g of [...gone, ...tags]) g.set(0, now); sunk.set(1, now); }
       pose(0);
       draw();
       ready = true;
@@ -308,7 +308,7 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
         gone.forEach((g, i) => { const p = place(wrap(i - position.at(now))), from = now + (Math.hypot(p.x - heroX, p.z - heroZ) / WAVE_SPEED) * 1000 * FIRST.each; spring(g, 1, FIRST.swell, from); tags[i].ease(1, from + MARK.wait, MARK.ms); });
         spring(sunk, 0, SPRING.sink, now + FIRST.sun);
         wake(FIRST.life);
-      } else if (first !== 'wave') emit(0, 0, 0.8);
+      } else if (first() !== 'wave') emit(0, 0, 0.8);
       spring(glow, 1, SPRING.glow);
       around(target);
       drift();

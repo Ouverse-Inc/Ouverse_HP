@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import balls from '../../../assets/dxmap/pocket/balls.webp';
+import stagePicture from '../../../assets/dxmap/pocket/stage.webp';
 import type { Sky, Tier } from '../../../three/dxmap/pocket/sky';
 import { INDUSTRIES } from '../data';
 import { heroOf, modelOf } from './art';
@@ -10,6 +11,9 @@ const N = INDUSTRIES.length;
 export const wrap = (i: number) => ((Math.round(i) % N) + N) % N;
 /** レールの幅（px）と、横の形で業務の並びの柱に着く所（台の左から） */
 const RAIL = 9, MAST = 72;
+/** 素材を待つのをやめてから、絵に替えると決めるまで・その絵を待つ一番長い時間（ms） */
+const LAG = 400, PICTURE = 4000;
+const after = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 
 type Device = Navigator & { deviceMemory?: number };
 function tierOf(): Tier {
@@ -95,6 +99,19 @@ export function useSky({ gate, root, stage, canvas, form, calm, inside, seen, at
     let gone = false, made: Sky | null = null;
     /** 3D をやめて、絵に戻す。用意の途中なら、この先へ進ませない */
     const lost = () => { if (gone) return; gone = true; made?.dispose(); made = null; sky.current = null; setLive(false); gate.fail(); };
+    /** 素材を待つのをやめる時から LAG たっても、3D の用意ができない。絵が届いてから盤をやめ、3D は後から静かに替える */
+    let begun = false, late = false;
+    const lag = async () => {
+      await gate.cut;
+      await after(LAG);
+      if (gone || begun) return;
+      // 絵も届かなければ、名前と一覧だけで開ける
+      await Promise.race([Promise.allSettled([stagePicture, heroOf(at.current)].map((src) => { const image = new Image(); image.src = src; return image.decode(); })), after(PICTURE)]);
+      if (gone || begun) return;
+      late = true;
+      gate.fail();
+    };
+    if (gate.enter === 'ring') void lag();
     const boot = async () => {
       // 業種に直に着いた人には、その業種の絵を先に出す。3D の部品と一緒に読むと、細い回線で絵が何秒も遅れる
       if (now.current.inside) { const image = new Image(); image.src = heroOf(at.current); await image.decode().catch(() => { /* 絵が無くても、3D で出す */ }); if (gone) return; }
@@ -102,12 +119,13 @@ export function useSky({ gate, root, stage, canvas, form, calm, inside, seen, at
       const { createSky } = await import('../../../three/dxmap/pocket/sky');
       if (gone) return;
       gate.coded();
-      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, marks: INDUSTRIES.map((_, i) => stage.current!.querySelector<HTMLElement>(`.pk-marks > [data-i='${i}']`)), read: gate.read, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : 'still', onMove: (p) => now.current.onMove(p), onFront: gate.front, onLost: lost });
+      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, marks: INDUSTRIES.map((_, i) => stage.current!.querySelector<HTMLElement>(`.pk-marks > [data-i='${i}']`)), read: gate.read, cut: gate.cut, first: () => (gate.enter === 'ring' && !late ? 'wave' : 'still'), onMove: (p) => now.current.onMove(p), onFront: gate.front, onLost: lost });
       if (gone) { made.dispose(); return; }
       sky.current = made;
       layout();
       await made.begin(now.current.inside);
       if (gone) return;
+      begun = true;
       if (made.target !== at.current) made.to(at.current, true);
       if (now.current.inside) { made.open(true); layout(); }
       show();

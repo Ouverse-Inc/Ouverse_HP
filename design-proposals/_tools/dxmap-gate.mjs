@@ -4,7 +4,7 @@
 //   align:  読み込みの盤（dial.ts）と 3D の盤の、軌道の線と十字のずれ（dial.ts の boxOf と、three/dxmap/view.ts の fitSky・pocket/sky.ts の frameTo が合っているか）。12 の大きさ
 //   ways:   読み直し・戻る・トップから来る・業種のリンク・画面の例の読み直し・動きを減らす設定・3D の無い端末・JS が来る前と、3D が盤を待っている間に一覧を押す
 //   direct: 24 業種・業態・画面の一覧のリンクと、画面の例の読み直し。見出しと「戻る」が 1 秒以内に最終の位置へ出る・入口の物と違う業種の球を 1 コマも出さない
-//   broken: JS や絵が届かない・遅れて届く・ほかのページへ移った後
+//   broken: JS や絵が届かない・止まる・遅れて届く・ほかのページへ移った後
 // 問題があれば終了コード 1。数字は GPU と CPU の速さで変わるので、機種の名前と一緒に書く
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
@@ -232,6 +232,14 @@ async function broken(size) {
       const [lit, fonts] = await v.page.evaluate(async () => { document.documentElement.style.setProperty('--lit', '999'); await fetch('/favicon.png?probe'); await new Promise((done) => setTimeout(done, 300)); return [document.documentElement.style.getPropertyValue('--lit'), document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis"]').length]; });
       ok('離れた後は、読んだ量を数えない。ほかのページの書体は 1 回だけ読む', lit === '999' && fonts === 1, `${lit} ${fonts}`); await v.context.close();
     },
+    // 返事の無いまま止まる・10 秒かかる。手のひらの版は 6 秒で絵に替え、届いたら 3D にする。惑星儀の版は 15 秒で手のひらの版の絵に替える
+    ...(phone ? [['3D の JS', /\/glass-[^/]*\.js/], ['手前の模型', /\/construction-[^/]*\.glbz/]] : [['3D の JS', /\/glass-[^/]*\.js/]]).flatMap(([what, re]) => (phone ? [0, 10000] : [0]).map((late) => async () => {
+      const v = await visit(size); await v.page.route(re, async (r) => { if (!late) return; await new Promise((done) => setTimeout(done, late)); await r.continue().catch(() => {}); }); await v.page.goto(url, { waitUntil: 'commit' }); await v.page.waitForTimeout(phone ? 7200 : 16500);
+      const a = await v.page.evaluate(state), shown = !a.gate && !a.dial && !a.live && /^1construction/.test(a.near) && (await v.page.evaluate(() => getComputedStyle(document.querySelector('.pk-act > .pk-gold')).pointerEvents)) !== 'none';
+      if (late) { await v.live(); await v.page.waitForTimeout(600); await v.page.screenshot({ path: join(out, `broken-late-${what === '3D の JS' ? 'js' : 'model'}.png`) }); }
+      const b = await v.page.evaluate(state), rings = (await v.seen()).ring.filter((x) => x[1] === 'on').length;
+      ok(`${what}が${late ? ' 10 秒かかっても' : '届かないまま止まっても'}、${phone ? 6 : 15} 秒で絵の入口が開く${late ? '。届いたら 3D に替わり、盤は二度出さない' : ''}`, shown && rings === 1 && (!late || (b.live && !b.gate)) && !v.errors.length, `${JSON.stringify([a, b])} 盤 ${rings} ${v.errors.join()}`); await v.context.close();
+    })),
     ...(phone ? [async () => { // 遠くの球の絵
       const v = await visit(size); await v.page.route(/balls-[^/]*\.webp/, (r) => r.fulfill({ status: 404, body: '' })); await v.page.goto(url, { waitUntil: 'commit' }); await v.page.waitForTimeout(3500); const a = await v.page.evaluate(state); await v.page.locator('.pk-step[data-to="next"]').click(); await v.page.waitForTimeout(700);
       const b = await v.page.evaluate(state), frames = await v.page.evaluate(() => new Promise((done) => { let n = 0; const real = requestAnimationFrame; window.requestAnimationFrame = (f) => { n++; return real(f); }; setTimeout(() => done(n), 600); }));

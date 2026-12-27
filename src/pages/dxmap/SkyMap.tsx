@@ -224,7 +224,8 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
     if (!gate) return;
     let cancelled = false, made: Engine | null = null;
     const snd = sound.current = createSound();
-    const giveUp = () => { if (!cancelled) handlers.current.onUnavailable(); };
+    // 盤をやめてから替わる（手のひらの版が、盤を待たずに絵を出す）
+    const giveUp = () => { if (cancelled) return; gate.fail(); handlers.current.onUnavailable(); };
     let timer = 0, started = false;
     // 業種を早く選ぶと、模型がそろう前に始まる。その後に届いた模型で、見切りの時計を掛け直さない
     const wait = () => { clearTimeout(timer); if (!started) timer = window.setTimeout(giveUp, GIVE_UP_MS); };
