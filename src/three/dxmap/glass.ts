@@ -12,6 +12,16 @@ export const WINDOW_GLSL = `float win(vec3 p, vec3 d, vec3 c, vec3 X, vec3 Y, ve
   float s = length(max(a, 0.)) + min(max(a.x, a.y), 0.) - rd, e = clamp(fwidth(s) * 1.3, .3, 4.);
   return t < 0. ? 0. : smoothstep(e, -e, s) * (.62 + .38 * smoothstep(-hs.y, hs.y, u.y));
 }`;
+/** 写り込む金の球と、ガラスの球の外の縁。どちらも式で切り分けるので、1 画素の幅でなめらかにする */
+export const EDGE_GLSL = `uniform vec4 uSun;
+vec3 sunIn(vec3 c, vec3 p, vec3 d) {
+  vec3 o = p - uSun.xyz; float b = dot(o, d), h = b * b - dot(o, o) + uSun.w * uSun.w, e = clamp(fwidth(h), 1e-4, .5);
+  if (h < -e || b > 0.) return c;
+  vec3 n = normalize(o + d * (-b - sqrt(max(h, 0.)))); float up = n.y * .5 + .5;
+  return mix(c, mix(vec3(.34, .22, .04), vec3(2.1, 1.5, .42), up * up) + vec3(5., 4.6, 3.6) * pow(max(0., dot(n, normalize(vec3(-.32, .8, .5)))), 60.), smoothstep(-e, e, h));
+}
+/** ct: 面と視線の向きの近さ。縁で 0 */
+float rimFade(float ct) { float q = ct * ct; return smoothstep(0., 1.5, q / max(fwidth(q), 1e-5)); }`;
 
 /** sun: 金の球の中心と半径 */
 export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMaterial({
@@ -23,8 +33,9 @@ export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMa
       vP = w.xyz; vC = m[3].xyz; vR = length(m[0].xyz); vN = normalize(mat3(m) * normal); vHot = aHot; vMir = step(modelMatrix[1][1], 0.);
       gl_Position = projectionMatrix * viewMatrix * w;
     }`,
-  fragmentShader: `varying vec3 vP, vN, vC; varying float vR, vMir; varying vec2 vHot; uniform vec4 uSun;
+  fragmentShader: `varying vec3 vP, vN, vC; varying float vR, vMir; varying vec2 vHot;
     ${WINDOW_GLSL}
+    ${EDGE_GLSL}
     vec3 room(vec3 p, vec3 d, float key) {
       vec3 c = vec3(.012, .022, .05) + vec3(.05, .085, .17) * smoothstep(.35, -.05, abs(d.y));
       c += vec3(1., 1.02, 1.08) * 3.5 * key * win(p, d, vec3(-10.7, 11., -4.6), vec3(.395, 0., -.919), vec3(.631, .727, .271), vec2(3.9, 4.5), 1.7);
@@ -33,9 +44,7 @@ export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMa
       float t0 = -p.y / min(d.y, -.02); vec2 q0 = p.xz + d.xz * t0; float r = length(q0 * vec2(${S}, 1.)), fr = clamp(fwidth(r), .02, 1.5);
       if (d.y < -.02) { float ln = ${ORBITS.map((o) => `smoothstep(fr + .035, 0., abs(r - ${o.toFixed(2)}))`).join(' + ')}; c += vec3(.02, .045, .1) + vec3(.95, .6, .24) * (.4 * exp(-r * r * .35) + ln * .10); }
       // 中央の金の球
-      vec3 o = p - uSun.xyz; float b = dot(o, d), h = b * b - dot(o, o) + uSun.w * uSun.w;
-      if (h > 0. && b < 0.) { vec3 n = normalize(o + d * (-b - sqrt(h))); float up = n.y * .5 + .5; c = mix(vec3(.34, .22, .04), vec3(2.1, 1.5, .42), up * up) + vec3(5., 4.6, 3.6) * pow(max(0., dot(n, normalize(vec3(-.32, .8, .5)))), 60.); }
-      return c;
+      return sunIn(c, p, d);
     }
     void main() {
       vec3 v = normalize(vP - cameraPosition), n = normalize(vN); float ct = clamp(-dot(n, v), 0., 1.), e = 1. - ct, ro = sqrt(max(0., 1. - ct * ct));
@@ -48,7 +57,7 @@ export const createGlass = (sun: { value: THREE.Vector4 }) => new THREE.ShaderMa
       // 上の弧の細い光
       c += vec3(.75, .86, 1.) * smoothstep(.930, .952, ro) * smoothstep(.985, .962, ro) * smoothstep(.55, .95, n.y) * .55;
       c = min(c, vec3(2.2)) * (1. - .52 * vHot.y);
-      gl_FragColor = vec4(c, clamp(rim * .55, 0., 1.)) * mix(1., .34 * exp(min(0., vP.y) * 1.5), vMir);
+      gl_FragColor = vec4(c, clamp(rim * .55, 0., 1.)) * rimFade(ct) * mix(1., .34 * exp(min(0., vP.y) * 1.5), vMir);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,

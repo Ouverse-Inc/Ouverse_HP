@@ -36,8 +36,8 @@ const OPEN = { fly: 1020, wait: 60, sink: 20, base: 140, rail: 300, grow: 620, l
 const GOLD = { tilt: 10, veil: ['.046, .023, .003', '.068, .047, .008'] } as const;
 /** 触っていない間も動かす時間と、動きが収まるのを待つ時間（ms） */
 const IDLE = 6000, REST = 1200;
-/** 動く間・止まった後の細かさ */
-const DPR = { high: [2, 3], mid: [1.5, 2], low: [1, 1.5] } as const;
+/** 動く間・止まった後の細かさの上限と、遅いときに下げてよい所（動く間）。mid・low は、記憶の少ない端末 */
+const DPR = { high: { move: 3, still: 3, least: 1.5 }, mid: { move: 1.5, still: 2, least: 1 }, low: { move: 1, still: 1.5, least: 1 } } as const;
 const inOut = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2), outCubic = (x: number) => 1 - (1 - clamp(x)) ** 3;
 
 export type Tier = keyof typeof DPR;
@@ -110,11 +110,11 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
   turn.to(0, 0, 0);
   const spring = (t: Track, to: number, [k, c]: readonly [number, number], at = now, kick = 0) => { if (calm) t.set(to, at); else t.spring(to, at, k, c, kick); };
 
-  const density: [number, number] = [...DPR[tier]];
-  function size() { if (!box) return; renderer.setPixelRatio(Math.min(devicePixelRatio, density[still ? 1 : 0])); renderer.setSize(box.width, box.height, false); }
+  const density = { ...DPR[tier] } as { move: number; still: number; least: number }, ratio = () => Math.min(devicePixelRatio, still ? density.still : density.move);
+  function size() { if (!box) return; renderer.setPixelRatio(ratio()); renderer.setSize(box.width, box.height, false); }
   function wake(ms: number) {
     until = Math.max(until, now + ms);
-    if (still) { still = false; size(); }
+    if (still) { still = false; if (ratio() !== renderer.getPixelRatio()) size(); }
     if (!frame && ready && !hidden && !disposed) { last = 0; frame = requestAnimationFrame(tick); }
   }
   /** 触っていない間のゆっくりした動きを、あと少し続ける */
@@ -191,10 +191,10 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
     seen.longest = Math.max(seen.longest, raw);
     // 遅い状態が続いたら、細かさを 1 段下げる。動きの途中では変えない
     slow = raw > 1000 / 42 && now <= until ? slow + raw : Math.max(0, slow - raw * 2);
-    if (slow < 800 || density[0] <= 1 || dragging || Math.abs(position.at(now) - target) > 0.01 || Math.abs(fly.at(now) - fly.to) > 0.001) return;
+    if (slow < 800 || ratio() <= density.least || dragging || Math.abs(position.at(now) - target) > 0.01 || Math.abs(fly.at(now) - fly.to) > 0.001) return;
     slow = 0;
-    density[0] = Math.max(1, density[0] - 0.5);
-    density[1] = Math.max(1.5, density[1] - 0.5);
+    density.move = Math.max(density.least, ratio() - 0.5);
+    density.still = Math.max(1.5, Math.min(devicePixelRatio, density.still) - 0.5);
     size();
   }
   /** 描く輪は 1 本だけ。描いている間は frame を -1 にして、途中の wake() がもう 1 本始めないようにする */
@@ -213,8 +213,9 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
     onMove(position.at(now));
     draw();
     if (dragging || now <= Math.max(until, idle + REST)) { frame = requestAnimationFrame(tick); return; }
-    // 動きが終わったら、細かく 1 枚描いて止まる
-    if (!still) { still = true; size(); draw(); }
+    // 動きが終わったら止まる。止まった絵の方を細かくする端末では、描き直す
+    still = true;
+    if (ratio() !== renderer.getPixelRatio()) { size(); draw(); }
     frame = last = 0;
   }
 

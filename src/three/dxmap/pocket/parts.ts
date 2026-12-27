@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { WINDOW_GLSL } from '../glass';
+import { EDGE_GLSL, WINDOW_GLSL } from '../glass';
 import type { Model } from '../loader';
 import type { Metals } from '../metals';
 import { SPACE } from '../palette';
@@ -47,8 +47,9 @@ function modelMaterial(clear: boolean, lift: { value: number }) {
 
 /* ---- ガラスの球。写り込みの式は glass.ts と同じで、窓と縁の光は、いつも球から見た同じ所に置く（手前へ出た球にも同じ光が乗る） ---- */
 const glassFragment = (rings: readonly number[]) => `
-varying vec3 vP, vN; uniform vec4 uSun; uniform vec3 uC; uniform float uR, uHot, uMir;
+varying vec3 vP, vN; uniform vec3 uC; uniform float uR, uHot, uMir;
 ${WINDOW_GLSL}
+${EDGE_GLSL}
 vec3 room(vec3 p, vec3 d, float key) {
   vec3 c = vec3(.012, .022, .05) + vec3(.05, .085, .17) * smoothstep(.35, -.05, abs(d.y)), o0 = vec3(uC.x, 0., uC.z);
   c += vec3(1., 1.02, 1.08) * 3.5 * key * win(p, d, o0 + vec3(-10.7, 11., -4.6), vec3(.395, 0., -.919), vec3(.631, .727, .271), vec2(3.9, 4.5), 1.7);
@@ -58,9 +59,7 @@ vec3 room(vec3 p, vec3 d, float key) {
     c += vec3(.02, .045, .1) + vec3(.95, .6, .24) * (.4 * exp(-r * r * .35) + ln * .10);
   }
   // 金の球
-  vec3 o = p - uSun.xyz; float b = dot(o, d), h = b * b - dot(o, o) + uSun.w * uSun.w;
-  if (h > 0. && b < 0.) { vec3 n = normalize(o + d * (-b - sqrt(h))); float up = n.y * .5 + .5; c = mix(vec3(.34, .22, .04), vec3(2.1, 1.5, .42), up * up) + vec3(5., 4.6, 3.6) * pow(max(0., dot(n, normalize(vec3(-.32, .8, .5)))), 60.); }
-  return c;
+  return sunIn(c, p, d);
 }
 void main() {
   vec3 v = normalize(vP - cameraPosition), n = normalize(vN); float ct = clamp(-dot(n, v), 0., 1.), e = 1. - ct, ro = sqrt(max(0., 1. - ct * ct));
@@ -71,7 +70,7 @@ void main() {
   c += vec3(.24, .4, .78) * rim * (.40 + .34 * uHot) + vec3(1., .74, .32) * (pow(e, 2.2) * .55) * uHot;
   c += vec3(.75, .86, 1.) * smoothstep(.930, .952, ro) * smoothstep(.985, .962, ro) * smoothstep(.55, .95, n.y) * .55;
   c = min(c, vec3(2.2));
-  gl_FragColor = vec4(c, clamp(rim * .55, 0., 1.)) * mix(1., .34 * exp(min(0., vP.y) * 1.5), uMir);
+  gl_FragColor = vec4(c, clamp(rim * .55, 0., 1.)) * rimFade(ct) * mix(1., .34 * exp(min(0., vP.y) * 1.5), uMir);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -95,7 +94,7 @@ function seatShape() {
   return mergeGeometries(parts)!.rotateX(-Math.PI / 2);
 }
 export const createShapes = () => ({
-  ball: new THREE.SphereGeometry(1, 56, 36), cup: new THREE.SphereGeometry(0.985, 48, 14, 0, Math.PI * 2, CUT, Math.PI - CUT),
+  ball: new THREE.SphereGeometry(1, 112, 72), cup: new THREE.SphereGeometry(0.985, 48, 14, 0, Math.PI * 2, CUT, Math.PI - CUT),
   band: new THREE.TorusGeometry(0.62, 0.022, 8, 64).rotateX(Math.PI / 2), stem: new THREE.CylinderGeometry(0.025, 0.025, 1, 12).translate(0, 0.5, 0),
   foot: new THREE.CylinderGeometry(0.163, 0.188, 0.035, 36).translate(0, 0.0175, 0), seat: seatShape(),
 });

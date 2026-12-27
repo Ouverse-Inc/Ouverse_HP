@@ -212,7 +212,8 @@ design-proposals/          … 刷新の作業用フォルダ（試作、設計�
 | `dxmap-check.mjs` | `node design-proposals/_tools/dxmap-check.mjs <url> <出力フォルダ> [1280x720 1440x900 1920x1080 mobile modes sky:1440x810 jobs:1440x810]` | `/dx-map` の文字の重なり・切れ・大きさ、押せる高さ、fps、何も無い画面が出ないこと。`sky:` は入口の、`jobs:` は 24 業種すべての業務の置き方だけを速く測る。問題があれば終了コード 1 |
 | `dxmap-results.mjs` | `node design-proposals/_tools/dxmap-results.mjs <url> <出力フォルダ> [layout:1440x810 contrast:1440x810 pace:1440x810 keys] [--only=業種名の一部]` | `/dx-map` の全部の画面の例を開き、押す前・押した後・返事・書類・元に戻すまでの文字の切れ・重なり・明るさの比・読めるまでの時間・キーボードの操作。問題があれば終了コード 1 |
 | `dxmap-paper.mjs` | `node design-proposals/_tools/dxmap-paper.mjs <url> <出力フォルダ> [layout:1440x810 contrast:1440x810 keys pace] [--only=業種名の一部]` | `/dx-map` の全部のいまの紙の、字の切れ・重なり・明るさの比、つまみの操作、飛ぶ間のコマ落ち。問題があれば終了コード 1（`dxmap-results.mjs` と共通の部分は `dxmap-tour.mjs`） |
-| `dxmap-poster.mjs` | `node design-proposals/_tools/dxmap-poster.mjs <開発サーバーの /dx-map の URL>` | 3D が描けるまで敷く入口の絵 |
+| `dxmap-sharp.mjs` | `node design-proposals/_tools/dxmap-sharp.mjs <url> <出力フォルダ> [1920x1080@1 2560x1440@2 390x844@3] [--slow=4]` | `/dx-map` の 3D の細かさ（最初のコマからの移り変わり）と、待機・一覧をなぞる・業種へ入る・画面を開くときのコマ数、実寸の画面。`--slow=4` は CPU を 4 倍遅くする |
+| `dxmap-poster.mjs` | `node design-proposals/_tools/dxmap-poster.mjs <本番ビルドの preview の /dx-map の URL>` | 3D が描けるまで敷く入口の絵 |
 | `gif-metal.mjs` | `node design-proposals/_tools/gif-metal.mjs <url> <出力gif> [幅] [高さ]` | 動きの GIF |
 
 - 道具は Playwright を `~/.npm/_npx/` から探します。無いときは先に `npx -y playwright@1.51.1 --version` を実行します。
