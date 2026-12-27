@@ -55,7 +55,7 @@ export async function atlas(urls: string[], cell: number, tilt: number) {
 export async function still(what: 'hero' | 'empty' | 'rest', picks: number[], modelUrls: string[], atlasUrl: string, width: number, height: number, spot: { x: number; foot: number; R: number }) {
   const shots: string[] = [];
   for (const i of picks) {
-    const canvas = document.createElement('canvas'), sky = await createSky({ canvas, count: 24, start: i, tier: 'high', calm: true, modelUrl: (n) => modelUrls[n], atlasUrl, read, first: () => 'still', cut: new Promise(() => {}), onMove() {}, onFront() {}, onLost() {} });
+    const canvas = document.createElement('canvas'), sky = await createSky({ canvas, count: 24, start: i, tier: 'high', calm: true, modelUrl: (n) => modelUrls[n], atlasUrl, marks: [], read, first: () => 'still', cut: new Promise(() => {}), onMove() {}, onFront() {}, onLost() {} });
     sky.layout({ width, height, sky: spot, industry: spot, rail: null });
     await Promise.all([sky.ready(i - 1), sky.ready(i), sky.ready(i + 1)]);
     await sky.begin(false);
