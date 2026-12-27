@@ -163,7 +163,7 @@ const linked = () => { if (typeof location === 'undefined') return null; const [
 /** covered: いま、画面の例が一覧を隠すか。いつも同じ関数を渡す */
 export function useMapState(covered: () => boolean) {
   const [state, dispatch] = useReducer(reduce, { ...SKY, home: null, showing: false, notice: null, visits: 0, styles: {}, money: false, about: false });
-  const [link] = useState(linked), [arriving] = useState(() => !!link || (typeof location !== 'undefined' && (!!saved()?.depth || listInUrl(location.search).length > 0)));
+  const [link] = useState(linked), [inside] = useState(() => !!link || (typeof location !== 'undefined' && !!saved()?.depth && !saved()!.list)), [arriving] = useState(() => !!link || (typeof location !== 'undefined' && (!!saved()?.depth || listInUrl(location.search).length > 0)));
   /** いま読んでいるもの。読むたびに新しい物を置き、読んでいる間に同じ業種でも選び直したら、後の方だけを開く。back: 履歴の場所を読んでいる */
   const wanted = useRef<{ back: boolean } | null>(null);
   useEffect(() => () => { wanted.current = null; }, []);
@@ -254,6 +254,8 @@ export function useMapState(covered: () => boolean) {
     linked: !!link,
     /** 住所か履歴から、入口でない所へ直に着くところ */
     arriving,
+    /** そのうち、業種か画面へ着くところ */
+    inside,
     pickIndustry: useCallback((index: number) => {
       const { id, name } = INDUSTRIES[index], closed = () => dispatch({ type: 'closed', name });
       if (hasContent(id)) load(index, (content) => dispatch({ type: 'enter', content }), closed); else { wanted.current = null; closed(); }

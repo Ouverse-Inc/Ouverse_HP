@@ -65,12 +65,16 @@ button:active > .pk-ball { transform: scale(.95); }
 
 /* ---- 3D と、3D の前の絵 ---- */
 .pk-stage { position: absolute; isolation: isolate; left: 0; right: 0; top: 0; height: 100svh; overflow: hidden; pointer-events: none; background: var(--ground); }
-.pk-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s linear; }
+.pk-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .2s linear; }
 [data-live] > .pk-stage canvas { opacity: 1; }
 .pk-far, .pk-near { position: absolute; background: no-repeat 0 0 / 100% auto; }
 .pk-far { width: calc(var(--R) * 6.6667); height: calc(var(--R) * 5.63); left: calc(var(--x) - var(--R) * 3.3333); top: calc(var(--foot) - var(--R) * 4.4444); background-image: url(../../../assets/dxmap/pocket/stage.webp); }
 .pk-near { width: calc(var(--R) * 3.1); height: calc(var(--R) * 3.32); left: calc(var(--x) - var(--R) * 1.55); top: calc(var(--foot) - var(--R) * 2.68); }
-[data-live] > .pk-stage :is(.pk-far, .pk-near) { opacity: 0; transition: opacity .2s .35s linear; }
+[data-live] > .pk-stage :is(.pk-far, .pk-near) { opacity: 0; transition: opacity .1s .2s linear; }
+/* 読み込みの輪を出すときは、絵を読まない。手前の業種の名前と目盛りは、球と一緒に出す */
+html[data-enter='ring'] [data-at='sky'] > .pk-stage :is(.pk-far, .pk-near), html[data-gate] .pk-ball { background-image: none !important; }
+.pk-who, .pk-act > .pk-gold, .pk-dial { transition: opacity .24s .12s linear, transform .09s var(--soft), filter .09s; }
+html[data-gate] .dxm-pocket :is(.pk-who, .pk-act > .pk-gold, .pk-dial) { opacity: 0; pointer-events: none; }
 .pk-stage::before, .pk-stage::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; }
 .pk-stage::before { top: 0; height: 150px; background: linear-gradient(rgba(6, 16, 33, .72) 30%, rgba(6, 16, 33, 0)); }
 .pk-stage::after { bottom: 0; height: calc(var(--below) - 26px); background: linear-gradient(rgba(6, 16, 33, 0), rgba(6, 16, 33, .82) 42%, var(--ground) 86%); }
@@ -83,7 +87,7 @@ button:active > .pk-ball { transform: scale(.95); }
 .pk-bend { display: none; }
 [data-at='industry'] .pk-far { display: none; }
 [data-at='industry'] .pk-near { width: calc(var(--R2) * 3.1); height: calc(var(--R2) * 3.32); left: calc(var(--x2) - var(--R2) * 1.55); top: calc(var(--foot2) - var(--R2) * 2.68); -webkit-mask: linear-gradient(#000 88%, transparent 98%); mask: linear-gradient(#000 88%, transparent 98%); }
-[data-at='industry']:not([data-live]) > .pk-stage { background: radial-gradient(ellipse calc(var(--R2) * 3.4) calc(var(--R2) * 1.9) at var(--x2) calc(var(--foot2) - var(--R2) * .5), #1d3058, rgba(29, 48, 88, 0)), var(--ground); }
+[data-at='industry']:not([data-live]) > .pk-stage, html[data-enter='link'] [data-wait] > .pk-stage { background: radial-gradient(ellipse calc(var(--R2) * 3.4) calc(var(--R2) * 1.9) at var(--x2) calc(var(--foot2) - var(--R2) * .5), #1d3058, rgba(29, 48, 88, 0)), var(--ground); }
 [data-form='tall'][data-at='industry']:not([data-live]) .pk-bend { display: block; position: absolute; left: calc(var(--rx) - 4.5px); top: calc(var(--foot2) + var(--R2) * .06 - 4.5px); width: calc(var(--x2) - var(--R2) * .84 - var(--rx)); height: calc(var(--rt) - var(--foot2) - var(--R2) * .06 + 5px); border: 9px double var(--brass); border-width: 9px 0 0 9px; border-top-left-radius: 44px; animation: pk-seen .3s .4s backwards; }
 @keyframes pk-seen { from { opacity: 0; } }
 /** 球の置き場所を、useSky.ts が読む */

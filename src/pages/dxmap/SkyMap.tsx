@@ -10,10 +10,12 @@ import { JOB_KINDS, findScreen, industryOf, jobAt, lookOf, nextJob, type Industr
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from './data';
 import { Field } from './find/Field';
 import { useFind } from './find/useFind';
+import type { Gate } from './gate';
 import { trip } from './go/trip';
 import { JobRail, type RailHandle } from './JobRail';
 import type { Route } from './paper/flight';
 import { SHELL_ID } from './page';
+import { Ring } from './Ring';
 import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
 import { createSound, type Sound } from './sound';
@@ -29,6 +31,8 @@ const JOB_SIDE = ['below', 'below', 'below', 'below', 'below', 'left', 'left', '
 const TIP_AT = ['below-end', 'side-up', 'over', 'side', 'below', 'over-ball', 'left-end', 'over-end', 'right', 'under-start', 'under', 'under', 'under', 'above', 'above-start', 'above-start', 'under'];
 /** 3D の読み込みがこの時間進まなければ、一覧の版に切り替える */
 const GIVE_UP_MS = 15000;
+/** 住所や履歴の業種を読み終えるまで、入口の字を見せずに待つ一番長い時間 */
+const WAIT_MS = 3000;
 
 const ICONS = {
   soundOff: 'M2.5 7v4h2.8L9 14.2V3.8L5.3 7zM12 6.6l4 4.8M16 6.6l-4 4.8',
@@ -59,7 +63,8 @@ function RoundButton({ icon, label, pressed, onClick }: { icon: keyof typeof ICO
   );
 }
 
-export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable(): void }) {
+/** gate: HTML に書き込むときは無い */
+export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Gate; onUnavailable(): void }) {
   useLayoutEffect(() => { document.getElementById(SHELL_ID)?.remove(); }, []);
   const { prefersStill } = useMotion();
   const { view, list, scene, notice, visits, styles, money, about, linked, pickIndustry: enter, pickJob, pickStyle, turnMoney, showAbout, pickScreen, openScreen, showList, mark, goNext, back, toSky, hush } = map;
@@ -68,6 +73,9 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   /** 3D の台。左に一覧を出している間は、開いている画面と別のことがある */
   const base: View['at'] = !scene ? 'sky' : scene.job < 0 ? 'industry' : 'screen';
   const [ready, setReady] = useState(false);
+  const [wait, setWait] = useState(map.inside);
+  if (wait && (view.at !== 'sky' || list)) setWait(false);
+  useEffect(() => { if (!wait) return; const t = window.setTimeout(() => setWait(false), WAIT_MS); return () => clearTimeout(t); }, [wait]);
   const [loaded, setLoaded] = useState(false);
   /** 触れている業種か業務（球・名前・一覧のどれでも）。場所が変われば、触れていないことにする */
   const [touch, setTouch] = useState<{ at: typeof base; i: number }>({ at: 'sky', i: -1 });
@@ -144,6 +152,10 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
     return () => { for (const e of events) removeEventListener(e, stopAsk); };
   }, [stopAsk]);
   const pickIndustry = useCallback((i: number) => { stopAsk(); enter(i); }, [stopAsk, enter]);
+  // React が始まる前に押された業種へ入る
+  useEffect(() => { if (!gate || gate.pick < 0) return; pickIndustry(gate.pick); gate.pick = -1; }, [gate, pickIndustry]);
+  // 読み終える前に入口を離れたら、輪をやめる
+  useEffect(() => { if (view.at !== 'sky') gate?.leave(); }, [gate, view.at]);
   /** 一覧: 上下で前後の業種、左右で隣の列 */
   const onRailKey = (e: KeyboardEventOf<HTMLElement>, i: number) => {
     const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 2 * PER_GROUP, ArrowLeft: -2 * PER_GROUP }[e.key];
@@ -207,7 +219,9 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   const handlers = useRef({ pickIndustry, chooseJob, back, onUnavailable, turnPage });
   useEffect(() => { handlers.current = { pickIndustry, chooseJob, back, onUnavailable, turnPage }; });
 
+  const { inside } = map;
   useEffect(() => {
+    if (!gate) return;
     let cancelled = false, made: Engine | null = null;
     const snd = sound.current = createSound();
     const giveUp = () => { if (!cancelled) handlers.current.onUnavailable(); };
@@ -227,14 +241,16 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
         onHover: setActive,
         onAway: () => handlers.current.back(),
         onFaded: () => handlers.current.turnPage(),
+        read: gate.read, slow: gate.slow, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : inside ? 'inside' : 'still',
         onProgress: wait,
-        onReady: () => { started = true; clearTimeout(timer); setReady(true); },
+        onReady: () => { started = true; clearTimeout(timer); void gate.open(() => { if (!cancelled) setReady(true); }).then(() => { if (!cancelled) made!.arrive(); }); },
         onLost: giveUp,
         onWave: snd.wave,
         onHush: snd.hush,
       });
       if (!made) { giveUp(); return; }
       engine.current = made;
+      gate.coded();
       wait();
       setLoaded(true);
     }).catch(giveUp);
@@ -247,7 +263,7 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
       setReady(false);
       setLoaded(false);
     };
-  }, [prefersStill]);
+  }, [prefersStill, gate, inside]);
 
   /** 左に一覧を出したまま開いている画面の、開いた回 */
   const visit = list && open ? open.visit : undefined;
@@ -325,7 +341,8 @@ export function SkyMap({ map, onUnavailable }: { map: MapHandle; onUnavailable()
   }, [notice, hush]);
 
   return (
-    <main className="dxm dxm-stage" data-view={list?.at ?? view.at} data-open={open ? '' : undefined} data-money={money ? '' : undefined} data-about={about ? '' : undefined} data-ready={ready || undefined} ref={stageRef}>
+    <main className="dxm dxm-stage" data-view={wait ? 'wait' : list?.at ?? view.at} data-open={open ? '' : undefined} data-money={money ? '' : undefined} data-about={about ? '' : undefined} data-ready={ready || undefined} ref={stageRef}>
+      <Ring which="orrery" />
       <header className="dxm-head" ref={headRef}>
         {/* 入口と業種の見出しを両方置き、場面に合わせて出し入れする（sky-map.css の .dxm-io） */}
         <Link className="dxm-logo" to="/" aria-label="株式会社オウバースのトップページ"><Logo /><span className="dxm-io" data-in="sky">株式会社オウバース</span></Link>

@@ -8,10 +8,10 @@
 // canonical と今の URL は末尾の / なしなので、.html のファイルにして /ai-future のまま 200 で返す。
 // 値は src/seo/pages.js（SEO.tsx と同じもの）。public/_redirects が各パスにこの HTML を返し、存在しないパスは 404 にする。
 // 使い方: node scripts/prerender-meta.mjs（vite build のあと）
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'vite';
+import { build, transformWithEsbuild } from 'vite';
 import { PAGES, pageMeta } from '../src/seo/pages.js';
 
 const BUILD = fileURLToPath(new URL('../build/', import.meta.url));
@@ -26,26 +26,47 @@ function setMeta(html, attr, key, value) {
   return html.replace(re, `$1${esc(value)}$2`);
 }
 
-/** 最初の絵（題字と一覧）を HTML に書き込むページ。JS と 3D を待たずに出す。src のファイルが head・body・chunk と、端末で読み分ける either を返す */
+/** 最初の画面（題字と一覧と読み込みの輪）を HTML に書き込むページ。JS と 3D を待たずに出す。src のファイルが sources・early・body を返す */
 const SHELLS = { '/dx-map': 'src/pages/dxmap/shell.tsx' };
+const manifest = JSON.parse(await readFile(`${BUILD}.vite/manifest.json`, 'utf8'));
+await rm(`${BUILD}.vite`, { recursive: true });
+/** 元のファイルが使う JS と CSS（static import の先まで） */
+function partsOf(sources) {
+  const js = new Set(), css = new Set(), seen = new Set();
+  const walk = (key) => {
+    const chunk = manifest[key];
+    if (!chunk) throw new Error(`${key} が、ビルドした部品にありません`);
+    if (seen.has(key)) return;
+    seen.add(key);
+    js.add(`/${chunk.file}`);
+    for (const next of chunk.imports ?? []) walk(next);
+    // CSS は、使われる部品の物を先に並べる（Vite が読む順と同じ。逆にすると、共通の決まりがページの決まりを上書きする）
+    for (const file of chunk.css ?? []) css.add(`/${file}`);
+  };
+  // ほかの部品と共用になった物は、元のファイルの名前でなく、部品の名前で載る
+  for (const s of sources) walk(s === 'src/main.tsx' ? 'index.html' : manifest[s] ? s : Object.keys(manifest).find((k) => k.endsWith('.js') && manifest[k].name === basename(s, extname(s))) ?? s);
+  return { js: [...js], css: [...css] };
+}
+const small = async (code) => `<script>${(await transformWithEsbuild(code, 'inline.js', { minify: true, target: 'es2022' })).code.trim().replace(/<\/(script)/g, '<\\/$1')}</script>`;
 async function addShell(html, entry) {
   const outDir = fileURLToPath(new URL('../node_modules/.cache/shell/', import.meta.url));
-  await build({ logLevel: 'error', build: { ssr: entry, outDir, emptyOutDir: true, copyPublicDir: false } });
-  const { head, body, chunk, either } = await import(pathToFileURL(`${outDir}shell.js`).href);
-  const files = await readdir(`${BUILD}assets`), one = (chunk, ext) => {
-    const found = files.filter((f) => f.startsWith(`${chunk}-`) && f.endsWith(ext));
-    if (found.length !== 1) throw new Error(`${chunk}-*${ext} が 1 つに決まりません: ${found}`);
-    return `/assets/${found[0]}`;
-  }, parts = (chunk) => [`<link rel="stylesheet" crossorigin href="${one(chunk, '.css')}" />`, `<link rel="modulepreload" crossorigin href="${one(chunk, '.js')}" />`];
-  // 使う方だけを読むために、窓を見てから書き込む（media を付けた <link> は、使わない方も読まれる）
-  const pick = `<script>document.write(${either.test}?${[either.yes, either.no].map((e) => JSON.stringify(parts(e).join(''))).join(':')})</script>`;
-  // ほかのページの書体は、最初の描画を待たせずに読む（このページでは使わないが、ほかのページへ移ったときに要る）
-  const fonts = /<link (href="https:\/\/fonts\.googleapis\.com[^"]*") rel="stylesheet" \/>/;
-  if (!fonts.test(html) || !html.includes('<div id="root"></div>')) throw new Error('index.html の形が変わっています');
+  await build({ logLevel: 'error', build: { ssr: entry, outDir, emptyOutDir: true, copyPublicDir: false, manifest: false } });
+  const { sources, early, body } = await import(pathToFileURL(`${outDir}shell.js`).href), shared = partsOf(sources.shared);
+  const side = ([page, solid]) => {
+    const flat = partsOf([page]), all = partsOf([page, solid]), extra = (list, had) => list.filter((f) => !had.includes(f));
+    return { js: [...shared.js.slice(1), ...extra(flat.js, shared.js)], solid: extra(all.js, [...shared.js, ...flat.js]), css: [...shared.css, ...extra(all.css, shared.css)] };
+  };
+  // CSS は端末に合う方だけを early が書き込む。ほかのページの書体と、ページの JS は、最初の画面が出てから読む（shell.tsx の start）
+  const fonts = /<link href="(https:\/\/fonts\.googleapis\.com[^"]*)" rel="stylesheet" \/>/, main = `<script type="module" crossorigin src="${shared.js[0]}"></script>`, sheet = /<link rel="stylesheet" crossorigin href="[^"]*">/;
+  if (!fonts.test(html) || !html.includes(main) || !sheet.test(html) || !html.includes('<div id="root"></div>')) throw new Error('index.html の形が変わっています');
+  const built = { entry: shared.js[0], orrery: side(sources.orrery), palm: side(sources.palm), fonts: html.match(fonts)[1].replace(/&amp;/g, '&') };
+  const top = early(built), first = body(built);
+  const [wake, start] = await Promise.all([small(top.script), small(first.script)]);
   return html
-    .replace(fonts, `<link $1 rel="stylesheet" media="print" onload="this.media='all'" />`)
-    .replace('</head>', () => `  ${[...head, ...parts(chunk), pick].join('\n    ')}\n  </head>`)
-    .replace('<div id="root"></div>', () => `${body}\n    <div id="root"></div>`);
+    .replace(fonts, '')
+    .replace(sheet, '')
+    .replace(main, () => `${top.html}\n    ${wake}`)
+    .replace('<div id="root"></div>', () => `${first.html}${start}\n    <div id="root"></div>`);
 }
 
 for (const path of Object.keys(PAGES)) {

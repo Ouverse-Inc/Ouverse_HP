@@ -6,9 +6,11 @@ import { lookOf } from '../content';
 import { INDUSTRIES } from '../data';
 import { Field } from '../find/Field';
 import { useFind } from '../find/useFind';
+import type { Gate } from '../gate';
 import { trip } from '../go/trip';
 import { SHELL_ID, Well } from '../page';
 import { useReadAhead } from '../paper/load';
+import { Ring } from '../Ring';
 import { prefetchIndustry, type MapHandle, type ScreenView } from '../useMapState';
 import { heroOf } from './art';
 import { Bar } from './Bar';
@@ -42,7 +44,7 @@ const wellOf = (form: Form) => (form === 'wide' ? innerWidth - Math.min(640, Mat
 
 /** スマホ・タブレット・低い窓の版。入口・業種・画面の例が 1 つずつ重なり、「戻る」で 1 段ずつ上がる。
     3D は後から足す飾りで、使えない端末でも、絵のまま最後まで使える */
-export function Pocket({ map }: { map: MapHandle }) {
+export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込むときは無い */ gate?: Gate }) {
   const { view, list, notice, styles, arriving, pickIndustry, pickJob, pickStyle, pickScreen, openScreen, showList, mark, goNext, back, hush } = map;
   const { prefersStill: calm } = useMotion(), form = useForm(), wide = form === 'wide';
   const root = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), near = useRef<HTMLElement>(null), dial = useRef<DialHandle>(null), enter = useRef<HTMLButtonElement>(null), inBox = useRef<HTMLElement>(null), pane = useRef<HTMLElement>(null), scroll = useRef<HTMLDivElement>(null), side = useRef<HTMLElement>(null), field = useRef<HTMLInputElement>(null);
@@ -66,9 +68,13 @@ export function Pocket({ map }: { map: MapHandle }) {
 
   /* ---- 手前の業種と 3D ---- */
   const at = useRef(content?.index ?? FIRST), [shown, setShown] = useState(at.current), turned = useRef({ shown, by: 1, position: shown });
-  const inside = !!content, seen = !settled && !(wide && page.view && !page.phase) && (wide || under === 'sky' || inside);
+  const inside = !!content, seen = !wait && !settled && !(wide && page.view && !page.phase) && (wide || under === 'sky' || inside);
   const name = useCallback((i: number, by: number) => { if (turned.current.shown === i) return; turned.current.shown = i; turned.current.by = by; setShown(i); }, []);
-  const { sky, live, layout, show } = useSky({ root, stage, canvas, form, calm, inside, seen, at, onMove: (p) => { dial.current?.put(p); if (!inside) name(wrap(p), Math.sign(p - turned.current.position)); turned.current.position = p; } });
+  const { sky, live, layout, show } = useSky({ gate, root, stage, canvas, form, calm, inside, seen, at, onMove: (p) => { dial.current?.put(p); if (!inside) name(wrap(p), Math.sign(p - turned.current.position)); turned.current.position = p; } });
+  // React が始まる前に押された業種へ入る
+  useEffect(() => { if (!gate || gate.pick < 0) return; pickIndustry(gate.pick); gate.pick = -1; }, [gate, pickIndustry]);
+  // 読み終える前に入口を離れたら、輪をやめる
+  useEffect(() => { if (under !== 'sky') gate?.leave(); }, [gate, under]);
   /** i 番を手前へ。3D が無ければ、絵を替える */
   const turn = useCallback((to: number, jump = false) => {
     const i = wrap(to), by = wrap(i - at.current + 12) - 12;
@@ -92,7 +98,9 @@ export function Pocket({ map }: { map: MapHandle }) {
     return () => { off = true; };
   }, [hero, picture, live, calm, inside]);
   // 手前の業種の中身を、手が空いたときに読んでおく
-  useEffect(() => { const t = window.setTimeout(() => { prefetchIndustry(at.current)?.catch(() => { /* 押したときにもう一度読む */ }); }, 2500); return () => clearTimeout(t); }, []);
+  // 輪を見せている間は、入口に要る物だけを読む
+  const begun = live || gate?.enter !== 'ring';
+  useEffect(() => { if (!begun) return; const t = window.setTimeout(() => { prefetchIndustry(at.current)?.catch(() => { /* 押したときにもう一度読む */ }); }, 2500); return () => clearTimeout(t); }, [begun]);
 
   /* ---- 探す・うちもこれ ---- */
   const { kit, chosen, text, answer, said, say, search, undo, take, show: showing, openShow, endShow } = useFind(map, view.at !== 'sky');
@@ -214,6 +222,7 @@ export function Pocket({ map }: { map: MapHandle }) {
       <Before step={step} read={read} />
       <div className="pk-stage" aria-hidden="true" ref={stage}>
         <canvas key={String(calm)} ref={canvas} />
+        <Ring which="palm" />
         <i className="pk-far" /><i className="pk-near" ref={near} style={{ backgroundImage: `url(${heroOf(picture)})` }} /><i className="pk-bend" />
       </div>
       <i className="pk-spot" /><i className="pk-spot" data-in />

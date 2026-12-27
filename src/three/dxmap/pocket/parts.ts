@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EDGE_GLSL, WINDOW_GLSL } from '../glass';
+import { HERO } from '../gate';
 import type { Model } from '../loader';
 import type { Metals } from '../metals';
 import { SPACE } from '../palette';
@@ -84,7 +85,7 @@ const makeGlass = (rings: readonly number[], sun: SunSpot, mirrored: boolean) =>
 
 /* ---- 球 1 つ ---- */
 /** 足の長さと、球の下の受け皿の始まる角度 */
-const STEM = 0.32, CUT = Math.acos(-0.42);
+const STEM = HERO.stem, CUT = Math.acos(-0.42);
 /** 盤に立った球の、中心の高さ */
 export const standing = (r: number) => STEM * Math.min(1, r * 2.2) + r;
 /** 足元の目盛りの輪（球の半径を 1 として） */

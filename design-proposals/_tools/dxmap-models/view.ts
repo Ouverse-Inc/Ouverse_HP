@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { createUniforms } from '../../../src/three/dxmap/field';
 import { createMetals } from '../../../src/three/dxmap/metals';
-import { Holder, createLoader } from '../../../src/three/dxmap/models';
+import { createLoader } from '../../../src/three/dxmap/loader';
+import { Holder } from '../../../src/three/dxmap/models';
 import { TOUCH } from '../../../src/three/dxmap/score';
 import { LAYER, setUpStudio } from '../../../src/three/dxmap/studio';
 import { createBalls } from '../../../src/three/dxmap/swarm';
@@ -19,7 +20,7 @@ renderer.shadowMap.autoUpdate = true;
 renderer.setScissorTest(true);
 camera.layers.enable(LAYER.models);
 // 金の球は、ここには無い
-const balls = createBalls(world, camera, createMetals(), createUniforms(), { value: new THREE.Vector4(0, -9, 0, 0) }), loader = createLoader(new AbortController().signal);
+const balls = createBalls(world, camera, createMetals(), createUniforms(), { value: new THREE.Vector4(0, -9, 0, 0) }), loader = createLoader((url) => fetch(url).then((r) => r.arrayBuffer()));
 
 async function planet(url: string) {
   const model = await loader.load(url), holder = new Holder(world);

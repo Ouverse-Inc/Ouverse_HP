@@ -2,19 +2,18 @@
 
 import * as THREE from 'three';
 import type { Box } from './field';
+import { EYES } from './gate';
 
-const FOV = 24;
+const { fov: FOV, look: LOOK, at: SKY_AT } = EYES.orrery;
 /** 画角から決まる、奥行き 1 での大きさ */
 const FOCAL = 1 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-/** 見る所は、どの段でも同じ */
-const LOOK = [0, 0.35, 0.1] as const;
 
-/** x・y・z: カメラの位置 / scale: 正方形の画面の半分が何 px か / left・top: 正面が画面のどこに来るか（px） */
+/** 見る所は、どの段でも同じ。x・y・z: カメラの位置 / scale: 正方形の画面の半分が何 px か / left・top: 正面が画面のどこに来るか（px） */
 export interface Shot { x: number; y: number; z: number; scale: number; left: number; top: number }
 export const SHOT_KEYS = ['x', 'y', 'z', 'scale', 'left', 'top'] as const satisfies readonly (keyof Shot)[];
 
 /** 1440×810 の 1px（unit）で決めた、業種と画面の例の構図。入口は fitSky が測って決める */
-export const SKY_EYE = { x: -0.6, y: 11.35, z: 19.153 };
+export const SKY_EYE = { x: SKY_AT[0], y: SKY_AT[1], z: SKY_AT[2] };
 export const shots = {
   /** 盤を右へ寄せて、左の欄（問い・業態）の場所を空ける */
   industry: (w: number, h: number, u: number): Shot => ({ x: 0, y: 10.9, z: 19.3, scale: 372 * u, left: w / 2 + 118 * u, top: h / 2 + 14 * u }),

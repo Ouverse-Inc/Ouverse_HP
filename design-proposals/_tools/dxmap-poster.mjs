@@ -1,4 +1,4 @@
-// 3D が描けるまで敷く入口の絵（src/assets/dxmap/sky.webp）を撮り直す。球の配置・模型・光を変えたら動かす。
+// 同じタブで戻ってきたときに、3D が描けるまで敷く入口の絵（src/assets/dxmap/sky.webp）を撮り直す。球の配置・模型・光を変えたら動かす。
 // 使い方: node design-proposals/_tools/dxmap-poster.mjs <開発サーバーの /dx-map の URL>
 // 「視差効果を減らす」で開くと、動き出す前（波なし）の入口になる。縦に長めに撮り、16:9 から 4:3 近くまでの画面を端まで覆う。
 // 敷く位置と大きさは、エンジンの画面合わせ（view.ts の fitSky）と同じになるように計算して、sky.css に書く
@@ -43,10 +43,10 @@ const at = (grow) => {
 };
 // ぼかした絵は少し大きく敷いて、絵の端と画面の端のすき間を埋める
 const layers = `url(./sky.webp) ${at(1)}, url(./sky.tiny.webp) ${at(1.06)} #061021`;
-writeFileSync(out.replace('sky.webp', 'sky.css'), `/* 自動で作ったファイル（design-proposals/_tools/dxmap-poster.mjs）。手で直さない。3D が描けるまで敷く、入口の絵 */
-.dxm.dxm-stage { background: ${layers}; }
+writeFileSync(out.replace('sky.webp', 'sky.css'), `/* 自動で作ったファイル（design-proposals/_tools/dxmap-poster.mjs）。手で直さない。同じタブで戻ってきたときに、3D が描けるまで敷く入口の絵 */
+html[data-enter='quiet'] .dxm.dxm-stage { background: ${layers}; }
 /* 横に長い画面では、絵の左右の端を空の色になじませる */
-@media (min-aspect-ratio: 18/10) { .dxm.dxm-stage { background: linear-gradient(90deg, #061021 1%, transparent 14%, transparent 86%, #061021 99%) ${at(1.06)}, ${layers}; } }
+@media (min-aspect-ratio: 18/10) { html[data-enter='quiet'] .dxm.dxm-stage { background: linear-gradient(90deg, #061021 1%, transparent 14%, transparent 86%, #061021 99%) ${at(1.06)}, ${layers}; } }
 `);
 console.log(`${out}  ${(size / 1024).toFixed(0)} KB`);
 await browser.close();
