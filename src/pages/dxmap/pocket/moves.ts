@@ -17,7 +17,7 @@ export const fade = (el: Element | null | undefined, delay: number, duration: nu
 /** 業種の段が出る動き。k: 長さの倍率（2 回目からは短くする） */
 export function unfold(box: HTMLElement, form: Form, k: number) {
   const one = (q: string) => box.querySelector(q), all = (q: string) => [...box.querySelectorAll(q)], grow = (q: string, duration: number, delay: number) => one(q)?.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: duration * k, delay: delay * k, easing: EASE, fill: 'backwards' });
-  rise(one('.pk-crumb'), 260 * k, 0);
+  for (const el of all('.pk-crumb, .pk-head > .dxm-tag')) rise(el, 260 * k, 0);
   rise(one('.pk-ask'), 560 * k);
   grow('.pk-rail', 760, 420);
   if (form !== 'tall') { rise(one('.pk-tee'), 520 * k, 0); grow('.pk-mast', 420, 620); }

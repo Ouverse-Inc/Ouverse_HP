@@ -1,4 +1,5 @@
 // /dx-map のスマホ・タブレットの版（src/pages/dxmap/pocket）の段を確かめる。使い方: node design-proposals/_tools/dxmap-small.mjs <url> <出力フォルダ> [layout:390x844 contrast:390x844 touch:390x844 keys:390x844 flat] [--only=業種名の一部]
+//   marks:<大きさ>     24 業種を 1 つずつ手前へ出し、業種の印・札・読み上げがそろうか、字やボタンに重ならないか
 //   layout:<大きさ>    入口・24 業種の一覧・24 業種の段（すべての業務と、業態を 1 つずつ選んだ姿。目的と測り方は開く）で、切れ・はみ出し・重なり・語の途中の改行・44px 未満の押す所。写しも残す
 //   contrast:<大きさ>  同じ段で、文字と地の明るさの比（4.5 未満を出す）。画面の例が開いた姿の、頭と下の説明も
 //   touch:<大きさ>     指で払う = 回る・縦に払う = ページが送られる・球を押す = 1 段だけ進む・横の球を押す = 手前へ・目盛り
@@ -12,7 +13,7 @@ import { join } from 'node:path';
 import { READY, asked, browser, fail, flush, isBad, measure, only, open, out, ratios, report, tapOn, url, views } from './dxmap-tour.mjs';
 
 const SIZES = ['390x844', '360x640', '320x568', '640x960', '744x1133', '768x1024', '1180x820', '1366x625', '844x390'];
-const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'quick:390x844', 'quick:1180x820', 'flat', 'fps'];
+const runs = asked.length ? asked : [...SIZES.map((s) => `layout:${s}`), ...['390x844', '360x640', '844x390', '1180x820'].map((s) => `marks:${s}`), 'contrast:390x844', 'contrast:1180x820', 'contrast:844x390', 'touch:390x844', 'touch:1180x820', 'touch:844x390', 'keys:390x844', 'keys:1180x820', 'quick:390x844', 'quick:1180x820', 'flat', 'fps'];
 mkdirSync(out, { recursive: true });
 const wait = (page, ms) => page.waitForTimeout(ms), at = (page) => page.locator('main.dxm').getAttribute('data-view');
 
@@ -207,7 +208,35 @@ async function fps() {
   end();
 }
 
-const RUN = { layout, contrast, touch, keys, quick, flat, fps };
+/** 業種の印（開発案件のある業種）。24 業種を 1 つずつ手前へ出し、印・札・読み上げがそろうか、印が字やボタンに、札がまとまりの名前に重ならないか */
+async function marks(size) {
+  const { page, errors } = await open(size, true), { ok, end } = sheet(`業種の印 ${size}`), bad = [];
+  await page.waitForSelector('main[data-live]', { timeout: 20000 });
+  await wait(page, 1500);
+  let shown = 0, gap = 99;
+  for (let k = 0; k < 24; k++) {
+    const r = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), on = (e) => getComputedStyle(e).visibility === 'visible' && Number(e.style.opacity || 1) > 0.02, i = Number(document.querySelector('.pk-who b').textContent) - 1, dev = [...document.querySelectorAll('.pk-orb')].flatMap((e, n) => (e.querySelector('.dxm-mark') ? [n] : []));
+      const seen = [...document.querySelectorAll('.pk-marks > .dxm-mark')].filter(on), tag = document.querySelector('.pk-dial__tag > .dxm-tag'), hit = [];
+      for (const m of seen) for (const q of ['.pk-ttl h1', '.pk-ttl p', '.pk-who h2', '.pk-who b', '.pk-gold', '.pk-line']) for (const e of document.querySelectorAll(q)) { const a = box(m), range = document.createRange(); range.selectNodeContents(e); for (const b of q.includes('ttl') ? range.getClientRects() : [box(e)]) if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hit.push(`印 ${Number(m.dataset.i) + 1} × ${q}`); }
+      return { i, dev, seen: seen.map((m) => Number(m.dataset.i)), front: seen.some((m) => Number(m.dataset.i) === i), size: Math.round(box(seen.find((m) => Number(m.dataset.i) === i) ?? document.body).width), tag: getComputedStyle(tag).visibility === 'visible', gap: box(tag).left - box(document.querySelector('.pk-dial > span')).right, told: document.querySelector('.pk-dial').getAttribute('aria-valuetext').includes('開発案件あり'), rows: [...document.querySelectorAll('.pk-orb')].flatMap((e, n) => (/開発案件あり/.test(e.getAttribute('aria-label')) ? [n] : [])), hit };
+    });
+    const dev = r.dev.includes(r.i);
+    shown += r.front;
+    if (r.dev.length !== 9 || r.rows.join() !== r.dev.join()) bad.push(`一覧の印 ${r.dev.length}・読み上げ ${r.rows.length}`);
+    if (r.front !== dev || r.tag !== dev || r.told !== dev || (dev && r.size !== 34)) bad.push(`${r.i + 1} 番: 印 ${r.front}（${r.size}px）・札 ${r.tag}・読み上げ ${r.told}`);
+    if (r.seen.some((n) => !r.dev.includes(n))) bad.push(`${r.i + 1} 番: 違う業種に印`);
+    if (dev) { gap = Math.min(gap, r.gap); if (r.gap < 3) bad.push(`${r.i + 1} 番: 札 × まとまりの名前（${r.gap.toFixed(1)}px）`); }
+    bad.push(...r.hit.map((h) => `${r.i + 1} 番: ${h}`));
+    await page.locator('.pk-step[data-to=next]').evaluate((e) => e.click());
+    await wait(page, 750);
+  }
+  ok(`手前の印 ${shown} つ・札とまとまりの名前の間 ${gap.toFixed(1)}px 以上`, !bad.length && !errors.length, [...new Set(bad), ...errors].join(' / '));
+  end();
+  await page.close();
+}
+
+const RUN = { marks, layout, contrast, touch, keys, quick, flat, fps };
 for (const x of runs) { const [what, size] = x.split(':'), t0 = Date.now(); await RUN[what](size); console.log(`  … ${x} ${Math.round((Date.now() - t0) / 1000)} 秒`); }
 await browser.close();
 process.exit(isBad() ? 1 : 0);

@@ -52,7 +52,7 @@ function wake(query: string, orrery: readonly string[], palm: readonly string[],
 
 /** 最初の画面のすぐ後で動く。使わない版と、A4 の 1 枚（?sheet）を消し、字の書体がそろったら JS、その後に模型を読み始める。
     細い回線では、同時に読むと字も JS も遅れる */
-function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: number, seats: readonly (readonly [string, string, number])[], near: readonly string[], logo: string, built: Built, seat: typeof seatOf, names: readonly (readonly [short: string, formal: string])[], empty: string) {
+function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: number, seats: readonly (readonly [string, string, number])[], near: readonly string[], logo: string, built: Built, seat: typeof seatOf, names: readonly (readonly [short: string, formal: string, dev?: boolean])[], empty: string) {
   const shell = document.getElementById(id)!, wide = window.dxmWide, gate: Gate | undefined = window.dxmGate, orrery = shell.firstElementChild as HTMLElement, palm = shell.lastElementChild as HTMLElement, bound = gate?.bound, late = !!bound || new URLSearchParams(location.search).has('go');
   const add = (tag: 'link' | 'script', set: Record<string, string>) => new Promise<boolean>((done) => { const el = document.createElement(tag); for (const k in set) el.setAttribute(k, set[k]); el.onload = () => done(true); el.onerror = () => done(false); document.head.append(el); });
   /** ページの部品が届かない。輪をやめ、書き込んだ絵と一覧を残す */
@@ -87,8 +87,9 @@ function start(id: string, form: typeof formOf, zoom: typeof zoomOf, close: numb
       if (place.at !== 'list' || shape !== 'wide') for (const el of all('.pk-top, .pk-all')) el.remove();
     }
     if (bound.index >= 0) {
-      const [short, formal] = names[bound.index], name = bound.at === 'screen' && !(place?.at === 'industry') ? short : formal;
-      for (const el of all('.dxm-name')) el.textContent = name;
+      const [short, formal, dev] = names[bound.index], name = bound.at === 'screen' && !(place?.at === 'industry') ? short : formal;
+      for (const el of all('.dxm-name > span:first-child')) el.textContent = name;
+      if (!dev) for (const el of all(':is(.dxm-name, .pk-head) > .dxm-tag')) el.remove();
       for (const el of all('.pk-head h1 b')) el.textContent = String(bound.index + 1).padStart(2, '0');
       // 中黒の後だけで折り返す（pocket/parts.tsx の Name と同じ形）
       for (const el of all('.pk-head h1 > span, .pk-job small')) el.innerHTML = name.replace(/・(?=.)/g, '・</span><wbr><span>').replace(/^|$/g, (_, at: number) => (at ? '</span>' : '<span>'));
@@ -115,4 +116,4 @@ const call = (f: (...args: never[]) => unknown, ...args: unknown[]) => `(${f.toS
 /** <head> の始めに入れる書体と、スクリプト */
 export const early = (built: Built) => ({ html: [title, archivo, medium].filter((f) => !f.startsWith('data:')).map((f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin />`).join('\n    '), script: call(wake, ORRERY, built.orrery.css, built.palm.css, [heads, regular, logo], INDUSTRIES.map((d) => d.id), ANY, boundOf, openGate) });
 /** 最初の画面と、そのすぐ後のスクリプト */
-export const body = (built: Built) => ({ html: `<div id="${SHELL_ID}"><div hidden>${draw(Orrery)}</div><div hidden>${draw(Palm)}</div></div>`, script: call(start, SHELL_ID, formOf, zoomOf, CLOSE, seats, [...[0, 1, -1].map((d) => modelOf(FIRST + d)), balls], logo, built, seatOf, INDUSTRIES.map((d, i) => [d.name, formalName(i)]), heroOf(-1)) });
+export const body = (built: Built) => ({ html: `<div id="${SHELL_ID}"><div hidden>${draw(Orrery)}</div><div hidden>${draw(Palm)}</div></div>`, script: call(start, SHELL_ID, formOf, zoomOf, CLOSE, seats, [...[0, 1, -1].map((d) => modelOf(FIRST + d)), balls], logo, built, seatOf, INDUSTRIES.map((d, i) => [d.name, formalName(i), d.dev]), heroOf(-1)) });

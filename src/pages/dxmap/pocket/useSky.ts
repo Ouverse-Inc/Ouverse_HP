@@ -101,7 +101,7 @@ export function useSky({ gate, root, stage, canvas, form, calm, inside, seen, at
       const { createSky } = await import('../../../three/dxmap/pocket/sky');
       if (gone) return;
       gate.coded();
-      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, read: gate.read, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : 'still', onMove: (p) => now.current.onMove(p), onLost: lost });
+      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, marks: INDUSTRIES.map((_, i) => stage.current!.querySelector<HTMLElement>(`.pk-marks > [data-i='${i}']`)), read: gate.read, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : 'still', onMove: (p) => now.current.onMove(p), onLost: lost });
       if (gone) { made.dispose(); return; }
       sky.current = made;
       layout();

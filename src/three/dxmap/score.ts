@@ -24,8 +24,8 @@ export const LIT = { ms: 260, ring: 0.92, lift: 0.08, sink: [0.3, 0.38] as Pair 
 /** 「うちもこれ」の小旗。棒の長さ（足す, 球の半径に掛ける）は、球の上と、名前が球の上に出る業務（台座の右手前）で変える */
 export const FLAG = { up: [260, 17] as Pair, down: 160, tall: { top: [0.34, 0.26] as Pair, side: [0.42, 0.62] as Pair }, wide: [0.72, 0.42] as Pair };
 
-/** 入口が現れる。波が金の球の台から広がり、先端が着いた球から上がる。wave: 波の強さ / sun: 金の球がせり上がる / name: 着いてから名前が出るまで / late: 後から届いた模型を薄く替える時間 */
-export const FIRST = { wave: 0.9, sun: [0, 120, 20.5] as Bounce, stand: [0, 200] as Wait, lamp: [0, 300] as Wait, planet: [190, 20] as Pair, name: [140, 150] as Wait, late: 300 };
+/** 入口が現れる。波が金の球の台から広がり、先端が着いた球から上がる。wave: 波の強さ / sun: 金の球がせり上がる / name: 着いてから名前が出るまで / tag: 同じく、印が出るまで / late: 後から届いた模型を薄く替える時間 */
+export const FIRST = { wave: 0.9, sun: [0, 120, 20.5] as Bounce, stand: [0, 200] as Wait, lamp: [0, 300] as Wait, planet: [190, 20] as Pair, name: [140, 150] as Wait, tag: [300, 240] as Wait, late: 300 };
 /** 入口 → 業種 */
 export const ENTER = {
   camera: [80, 49, 14] as Bounce, drive: [70, 62, 15] as Bounce, hop: 0.42,   // 選んだ球: 座を離れ、中央へ移り、台に収まる
@@ -67,7 +67,7 @@ export const SHUT_DOWN = {
 /** 全業種に戻る */
 export const HOME = {
   gather: 520, camera: [30, 60, 15.5] as Bounce, drive: [20, 78, 17.2] as Bounce, sun: [230, 120, 20.5] as Bounce, base: [60, 170] as Wait, arm: [0, 120] as Wait, planet: [190, 20] as Pair, job: 150,
-  names: [0, 70] as Wait, entryNames: [570, 150] as Wait, seat: [200, 240, 24] as Bounce, hills: [0, 500] as Wait,
+  names: [0, 70] as Wait, entryNames: [570, 150] as Wait, entryTags: [680, 240] as Wait, seat: [200, 240, 24] as Bounce, hills: [0, 500] as Wait,
 };
 /** 業態を選ぶ。光が関わる業務を順に回り、関わらない業務は沈んで色が抜ける。
     enter: 業種に入ってから、前に選んでいた業態の光を出すまで / leg: 1 区間 [足す時間, 1 秒に進む長さ] / tail: 尾の長さ / trace: 残る跡の明るさ */

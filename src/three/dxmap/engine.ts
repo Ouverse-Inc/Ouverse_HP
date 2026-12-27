@@ -8,6 +8,7 @@ import { Current, type Run } from './current';
 import { Ferry } from './ferry';
 import { Field, TextMask, WAVES, type Box, type Wave } from './field';
 import { buildMechanism } from './mechanism';
+import { popped, rimOf } from './mark';
 import { createMetals } from './metals';
 import { CLOSE } from './gate';
 import { buildGateRing } from './gateRing';
@@ -36,7 +37,7 @@ export type EngineView =
 /** 盤の左にある物。盤が開いていなければ null */
 const besideOf = (v: EngineView) => (v.at === 'industry' || (v.at === 'sky' && v.page === undefined) ? null : v.page === undefined ? 'rail' : 'list');
 
-export interface EngineIndustry { /** 置き場所の表（placement.ts の PLACES）の名前 */ id: string; /** 入口の小さい球で使う模型と、大きく見える球・業種に入ったときに使う細かい模型 */ model: string; fine: string; label: HTMLElement }
+export interface EngineIndustry { /** 置き場所の表（placement.ts の PLACES）の名前 */ id: string; /** 入口の小さい球で使う模型と、大きく見える球・業種に入ったときに使う細かい模型 */ model: string; fine: string; label: HTMLElement; /** 球に付ける印。無い業種は null */ mark: HTMLElement | null }
 export interface EngineJob { kind: 'step' | 'cost' | 'core' | 'common'; label: HTMLElement }
 
 export interface EngineOptions {
@@ -121,7 +122,7 @@ export interface Engine {
 
 /** 業種と業務の球に共通の物 */
 interface Node { label: HTMLElement; holder: Holder; press: Track; hover: Track; /** 名前の濃さ */ name: Track; /** 小旗の立ち上がり */ flag: Track; /** いまの姿 */ x: number; y: number; z: number; r: number; shown: boolean; at: Seen; /** 後から届いた模型の濃さ */ fresh: Track }
-interface Planet extends Node { def: EngineIndustry; index: number; ring: number; seat: { x: number; z: number }; radius: number; big: boolean; side: boolean; gap: number; yaw: number; front: number; sink: Track; drive: Track; stand: Track; /** 探した言葉に当てはまる */ lit: Track; /** 細かい模型を読んでいる・読み終えた */ fine: Promise<void> | null; /** 触れたときの名前の大きさ */ grow: number }
+interface Planet extends Node { def: EngineIndustry; index: number; ring: number; seat: { x: number; z: number }; radius: number; big: boolean; side: boolean; gap: number; yaw: number; front: number; sink: Track; drive: Track; stand: Track; /** 探した言葉に当てはまる */ lit: Track; /** 細かい模型を読んでいる・読み終えた */ fine: Promise<void> | null; /** 触れたときの名前の大きさ */ grow: number; /** 印の濃さ */ tag: Track }
 interface Job extends Node { index: number; kind: EngineJob['kind']; place: JobPlace; radius: number; dark: boolean; rise: Track; cart: Track; arc: Track; flash: Track; chosen: Track; /** 左の並びでの y（1440×810） */ row: Track; /** 選んだ業態に関わる・関わらない */ lit: Track; dim: Track }
 
 /** 業種に入ったときに、中央へ来る球の半径と、台の井戸を通るときの半径 */
@@ -171,7 +172,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     const p = PLACES[def.id], ring = Math.floor(index / 6), orbit = ORBITS[ring];
     def.label.toggleAttribute('data-side', p.label === 'side');
     def.label.toggleAttribute('data-small', p.label === 'number');
-    return { ...newNode(def.label), name: new Track(1), def, index, ring, seat: { x: Math.cos(p.angle) * orbit * STRETCH, z: Math.sin(p.angle) * orbit }, radius: p.radius, big: p.label !== 'number', side: p.label === 'side', gap: GAP[p.label], yaw: p.yaw, front: p.front, sink: new Track(), drive: new Track(), stand: new Track(1), lit: new Track(), fine: null, grow: 1 };
+    return { ...newNode(def.label), name: new Track(1), def, index, ring, seat: { x: Math.cos(p.angle) * orbit * STRETCH, z: Math.sin(p.angle) * orbit }, radius: p.radius, big: p.label !== 'number', side: p.label === 'side', gap: GAP[p.label], yaw: p.yaw, front: p.front, sink: new Track(), drive: new Track(), stand: new Track(1), lit: new Track(), fine: null, grow: 1, tag: new Track(1) };
   });
   const biggest = planets.reduce((a, b) => (b.radius > a.radius ? b : a));
   const count = { step: 0, cost: 0, core: 0, common: 0 }, kinds = o.jobs.map((j) => j.kind), firstCommon = kinds.indexOf('common');
@@ -343,7 +344,7 @@ export function createEngine(o: EngineOptions): Engine | null {
   /** 入口の球と名前と金の球を、盤の下へ引いておく */
   function hold(t: number) {
     entry = 'held';
-    for (const p of planets) { p.sink.free(t).set(1, t); p.stand.free(t).set(0, t); p.name.free(t).set(0, t); }
+    for (const p of planets) { p.sink.free(t).set(1, t); p.stand.free(t).set(0, t); p.name.free(t).set(0, t); p.tag.free(t).set(0, t); }
     for (const k of ['sun', 'pedestal', 'lamp'] as const) T[k].free(t).set(1, t);
   }
   /** 引いておいた物を、中心からの波が届いた順に出す */
@@ -359,6 +360,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       bounce(p.sink, 0, at, ...E.planet);
       bounce(p.stand, 1, at, ...E.planet);
       p.name.ease(1, at + E.name[0], E.name[1]);
+      p.tag.ease(1, at + E.tag[0], E.tag[1]);
     }
   }
   /** 業務を、波 front が届いた順にせり上げる */
@@ -397,6 +399,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     bounce(next.sink, 0, t, ...HOME.planet);
     ease(next.stand, 0, t, E.seat, DROP);
     ease(next.name, 0, t, E.pressedName);
+    ease(next.tag, 0, t, E.pressedName);
     ease(T.sun, 1, t, E.sun, FALL);
     ease(T.pedestal, 1, t, E.pedestal, FALL);
     ease(T.lamp, 1, t, E.lamp);
@@ -414,6 +417,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       p.stand.free(t).ease(0, at, (p.big ? E.leave : E.leaveSmall) * K, DROP);
       p.drive.free(t).ease(0, t, 200 * K);
       ease(p.name, 0, t, E.oldNames);
+      ease(p.tag, 0, t, E.oldNames);
     }
     raiseJobs(pulse, seat, t, gone);
     openArms(t, E.arm, E.compass);
@@ -491,6 +495,7 @@ export function createEngine(o: EngineOptions): Engine | null {
         bounce(p.stand.free(t), 1, at, ...E.planet, k);
       }
       p.name.free(t).ease(1, t + (E.entryNames[0] + late) * k, E.entryNames[1] * k);
+      p.tag.free(t).ease(1, t + (E.entryTags[0] + late) * k, E.entryTags[1] * k);
     }
     for (const j of jobs) {
       const at = Math.min(Math.max(t, pulse.when(far(j.place, seat))), t + 330 * k);
@@ -814,14 +819,24 @@ export function createEngine(o: EngineOptions): Engine | null {
   const styled = new Map<HTMLElement, Record<string, string>>();
   /** 変わったときだけ書く */
   const css = (el: HTMLElement, key: string, value: string) => { let m = styled.get(el); if (!m) styled.set(el, m = {}); if (m[key] === value) return; m[key] = value; el.style.setProperty(key, value); };
+  /** 止まっているときは、px にそろえる */
+  const spotOf = () => { const still = calm || now - lastAct > 1500; return (v: number) => (still ? Math.round(v) : v.toFixed(2)); };
   const showLabel = (el: HTMLElement, b: Box, opacity: number, scale = 1) => {
     const on = opacity > SEEN;
     css(el, 'visibility', on ? 'visible' : 'hidden');
     css(el, 'pointer-events', opacity > 0.4 ? 'auto' : 'none');
     if (!on) return;
     css(el, 'opacity', opacity > 0.995 ? '1' : opacity.toFixed(3));
-    const still = calm || now - lastAct > 1500, at = (v: number) => (still ? Math.round(v) : v.toFixed(2));
+    const at = spotOf();
     css(el, 'transform', `translate(${at(b[0])}px, ${at(b[1])}px)${scale > 1.001 ? ` scale(${scale.toFixed(3)})` : ''}`);
+  };
+  /** 印を、球のガラスの縁に置く。k: 出ている割合 / dim: 濃さ */
+  const showMark = (el: HTMLElement, ball: Seen, k: number, dim: number) => {
+    const on = k > SEEN, { x, y } = rimOf(ball), at = spotOf();
+    css(el, 'visibility', on ? 'visible' : 'hidden');
+    if (!on) return;
+    css(el, 'opacity', (k * dim).toFixed(3));
+    css(el, 'transform', `translate(${at(x)}px, ${at(y)}px) scale(${popped(k, calm).toFixed(3)})`);
   };
   const right = new THREE.Vector3(), up = new THREE.Vector3(), back = new THREE.Vector3(), eye = new THREE.Vector3(), spot = new THREE.Vector3();
   const turnOf = (i: number, [angle, period]: readonly [number, number], step: number, s: number) => Math.sin((s * Math.PI * 2) / (period + (i % 5) * step)) * angle * (i % 2 ? -1 : 1);
@@ -917,6 +932,7 @@ export function createEngine(o: EngineOptions): Engine | null {
       const show = p.name.at(t), spotNow = planetSpot(p, { ...px(p === hero ? p.x : seat.x, p === hero ? y : standing(p.radius), p === hero ? p.z : seat.z, mix(p.radius, HEART, p === hero ? d : 0)) }, px(p === hero ? p.x : seat.x, 0, p === hero ? p.z : seat.z)), b = boxOf(sizeOf(p.label), spotNow);
       showLabel(p.label, b, show * mix(1, hidden.has(p) ? TOUCH.hit : TOUCH.dim, any * (1 - hot)), mix(1, p.grow, hot));
       texts.add(b, show);
+      if (p.def.mark) showMark(p.def.mark, p.at, p.tag.at(t), mix(1, LIT.sink[1], lost));
     }
 
     /* 業務 */

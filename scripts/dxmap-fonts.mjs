@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), PAGE = join(ROOT, 'src/pages/dxmap'), OUT = join(ROOT, 'src/assets/dxmap/fonts');
 /** 入口に出る文のあるファイル */
-const CORE = ['data.ts', 'SkyMap.tsx', 'Ring.tsx', 'ConsultLink.tsx', 'find/Field.tsx', 'pocket/Top.tsx', 'pocket/Bar.tsx'];
+const CORE = ['data.ts', 'Mark.tsx', 'SkyMap.tsx', 'Ring.tsx', 'ConsultLink.tsx', 'find/Field.tsx', 'pocket/Top.tsx', 'pocket/Bar.tsx'];
 const TITLE = '中小企業DXマップ';
 /** 業種や画面のリンクで来た人に、最初に見せる見出し（業種の名前と「うちもこれ」）の字。その人だけが読む */
 const HEADS = [...['data.ts', 'formal.ts'].flatMap((f) => readFileSync(join(PAGE, f), 'utf8').match(/(?<=')[^']+業(?=')/g)), 'うちもこれ'].join('');

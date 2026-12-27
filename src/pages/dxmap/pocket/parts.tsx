@@ -1,4 +1,6 @@
 import type { CSSProperties, HTMLAttributes } from 'react';
+import { INDUSTRIES } from '../data';
+import { Mark } from '../Mark';
 import { industryCell, jobCell } from './art';
 
 const PATHS = {
@@ -11,7 +13,7 @@ type BallProps = HTMLAttributes<HTMLElement> & ({ industry: number } | { kind: s
 /** 小さな球。業種か、業務の模型 */
 export function Ball(props: BallProps) {
   const job = 'kind' in props;
-  return <i className="pk-ball" data-job={job || undefined} style={(job ? jobCell(props.kind) : industryCell(props.industry)) as CSSProperties} aria-hidden="true" />;
+  return <i className="pk-ball" data-job={job || undefined} style={(job ? jobCell(props.kind) : industryCell(props.industry)) as CSSProperties} aria-hidden="true">{!job && INDUSTRIES[props.industry].dev && <Mark />}</i>;
 }
 /** 中黒の後だけで折り返す名前（業種名） */
 export const Name = ({ children }: { children: string }) => <>{children.split(/(?<=・)/).map((s, i) => <span key={i}>{i > 0 && <wbr />}{s}</span>)}</>;

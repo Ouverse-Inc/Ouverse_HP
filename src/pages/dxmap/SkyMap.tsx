@@ -16,6 +16,7 @@ import { trip } from './go/trip';
 import { JobRail, type RailHandle } from './JobRail';
 import type { Route } from './paper/flight';
 import { SHELL_ID } from './page';
+import { Legend, Tag, spoken } from './Mark';
 import { Ring } from './Ring';
 import { readAhead, useReadAhead } from './paper/load';
 import { industryModels, jobModel, loadEngine } from './loadEngine';
@@ -91,7 +92,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
   /** 左の列（探す欄と一覧） */
   const columnRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const industryLabels = useRef<(HTMLButtonElement | null)[]>([]);
+  const industryLabels = useRef<(HTMLButtonElement | null)[]>([]), industryMarks = useRef<(HTMLElement | null)[]>([]);
   const jobLabels = useRef<(HTMLButtonElement | null)[]>([]);
   const captions = useRef<(HTMLButtonElement | null)[]>([]);
   const aboutRef = useRef<HTMLElement>(null), aboutButton = useRef<HTMLButtonElement>(null), moneyButton = useRef<HTMLButtonElement>(null);
@@ -232,7 +233,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
       if (cancelled) return;
       made = createEngine({
         stage: stageRef.current!, list: railRef.current!, head: headRef.current!, column: columnRef.current!, ring: ringRef.current!, panel: panelRef.current!, side: sideRef.current!, calm: prefersStill,
-        industries: INDUSTRIES.map((d, i) => ({ id: d.id, ...industryModels(d.id), label: industryLabels.current[i]! })),
+        industries: INDUSTRIES.map((d, i) => ({ id: d.id, ...industryModels(d.id), label: industryLabels.current[i]!, mark: industryMarks.current[i] ?? null })),
         jobs: JOB_KINDS.map((kind, i) => ({ kind, label: jobLabels.current[i]! })),
         captions: captions.current as HTMLElement[],
         onPick: (i) => handlers.current.pickIndustry(i),
@@ -349,7 +350,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
         <p className="dxm-io" data-in="sky find">業種を選ぶと、業務ごとの画面の例が見られます</p>
         <button ref={backRef} type="button" className="dxm-back dxm-io" data-in="industry screen find mine same" onClick={toSky}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.4 5.2 8l4.6 4.6" /></svg>全業種<span>に戻る</span></button>
         {/* 画面を開いている間は、幅が狭いので短い名前にする */}
-        <h1 className="dxm-name dxm-io" data-in="industry screen">{last ? (open ? INDUSTRIES[last.index].name : last.name) : bound && bound.index >= 0 && (where === 'screen' ? INDUSTRIES[bound.index].name : formalName(bound.index))}</h1>
+        <h1 className="dxm-name dxm-io" data-in="industry screen"><span>{last ? (open ? INDUSTRIES[last.index].name : last.name) : bound && bound.index >= 0 && (where === 'screen' ? INDUSTRIES[bound.index].name : formalName(bound.index))}</span>{(draft || INDUSTRIES[(last ?? bound)?.index ?? -1]?.dev) && <Tag when="industry" />}</h1>
       </header>
       <div className="dxm-tools">
         {chosen.length > 0 && list?.at !== 'mine' && <button type="button" className="dxm-trip" aria-label={`うちもこれに入れた画面 ${chosen.length}つ`} onClick={() => showList({ at: 'mine' })}><svg viewBox="0 0 16 16" aria-hidden="true"><path d={FLAG} /></svg><span>うちもこれ</span><b key={chosen.length}>{chosen.length}</b></button>}
@@ -372,7 +373,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
             {INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
               const i = k * PER_GROUP + j;
               return (
-                <button key={d.id} ref={(el) => { railButtons.current[i] = el; }} type="button" data-hot={(base === 'sky' && active === i) || undefined} data-down={pressed === i || undefined}
+                <button key={d.id} ref={(el) => { railButtons.current[i] = el; }} type="button" aria-label={spoken(numberOf(i), i)} data-hot={(base === 'sky' && active === i) || undefined} data-down={pressed === i || undefined}
                   onClick={() => pickIndustry(i)} onPointerEnter={() => point(i)} onPointerLeave={() => { point(-1); if (pressed === i) press(i, false); }}
                   onPointerDown={() => press(i, true)} onPointerUp={() => press(i, false)} onKeyDown={(e) => onRailKey(e, i)}
                   onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(i, true); }} onBlur={() => point(-1)}>
@@ -382,12 +383,14 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
             })}
           </section>
         ))}
+        <Legend />
       </nav>
 
       {worn && stage && <stage.Side {...worn} money={money} about={about} no={styleNo} onPoint={point} onOpen={chooseJob} onStyle={pickStyle} onMoney={turnMoney} onAbout={() => showAbout(true)} onAsk={onAsk} asking={asking} aboutButton={aboutButton} moneyButton={moneyButton} />}
       <span className="dxm-ring" ref={ringRef} hidden />
       {/* 球の名前。位置はエンジンが決める。業種は左の一覧からキーボードで選べるので、Tab では回さない */}
       <div className="dxm-labels">
+        {INDUSTRIES.map((d, i) => d.dev && <span key={d.id} ref={(el) => { industryMarks.current[i] = el; }} className="dxm-mark" />)}
         {INDUSTRIES.map((d, i) => (
           <button key={d.id} ref={(el) => { industryLabels.current[i] = el; }} type="button" tabIndex={-1} aria-hidden="true" className="dxm-label" data-hero={d.id === 'construction' || undefined} data-hot={(base === 'sky' && active === i) || undefined}
             onClick={() => pickIndustry(i)} onPointerEnter={() => point(i)} onPointerLeave={() => { point(-1); if (pressed === i) press(i, false); }}
@@ -426,7 +429,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
               <h2>{g}</h2>
               {INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
                 const i = k * PER_GROUP + j;
-                return <button key={d.id} type="button" aria-current={i === (last ?? bound)?.index || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prepare(i)}>{numberOf(i)}<span>{d.name}</span></button>;
+                return <button key={d.id} type="button" aria-label={spoken(numberOf(i), i)} aria-current={i === (last ?? bound)?.index || undefined} onClick={() => pickIndustry(i)} onPointerEnter={() => prepare(i)}>{numberOf(i)}<span>{d.name}</span></button>;
               })}
             </section>
           ))}

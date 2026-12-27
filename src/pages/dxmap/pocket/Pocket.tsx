@@ -6,6 +6,7 @@ import { formalName, lookOf } from '../content';
 import { INDUSTRIES } from '../data';
 import { Field } from '../find/Field';
 import { MineHead } from '../find/MineHead';
+import { Mark } from '../Mark';
 import { useFind } from '../find/useFind';
 import type { Gate } from '../gate';
 import { trip } from '../go/trip';
@@ -221,13 +222,15 @@ export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込む
       <div className="pk-stage" aria-hidden="true" ref={stage}>
         <canvas key={String(calm)} ref={canvas} />
         <Ring which="palm" />
-        <i className="pk-far" /><i className="pk-near" ref={near} style={{ backgroundImage: `url(${heroOf(glass)})` }} /><i className="pk-bend" />
+        <i className="pk-far" /><i className="pk-near" ref={near} style={{ backgroundImage: `url(${heroOf(glass)})` }}>{INDUSTRIES[glass]?.dev && <Mark />}</i><i className="pk-bend" />
+        {/* 球の印。3D が、球に付けて動かす */}
+        <div className="pk-marks">{INDUSTRIES.map((d, i) => d.dev && <span key={d.id} data-i={i} className="dxm-mark" />)}</div>
       </div>
       <i className="pk-spot" /><i className="pk-spot" data-in />
       <Bar at={draft ? ['industry', 'screen', 'listed', 'mine', 'find', 'same'] : key ? [key] : []} name={open?.content.name} onBack={back} chosen={list?.at === 'mine' && !open ? 0 : chosen.length} onChosen={() => showList({ at: 'mine' })} onFind={open || finding || seat?.at === 'screen' || seat?.head === 'find' ? undefined : find} />
       <Top shown={shown} hidden={settled || (seat ? !(wide && seat.at === 'list') : under !== 'sky' && !(wide && list))} hover={wide && under === 'sky'} sky={sky} stage={stage} near={near} at={at} dial={dial} enter={enter} onTurn={turn} onEnter={pickIndustry} onFind={find} />
       {/* 直に着いた人に、中身を読む前に出す見出し。HTML に書き込むときは全部を入れ、shell.tsx が 1 つだけ残して、業種の名前を入れる */}
-      {(draft || seat?.head === 'industry' && ahead >= 0) && <section className="pk-in" data-for="industry"><Head index={Math.max(0, ahead)} name={formalName(Math.max(0, ahead))} /></section>}
+      {(draft || seat?.head === 'industry' && ahead >= 0) && <section className="pk-in" data-for="industry"><Head index={Math.max(0, ahead)} name={formalName(Math.max(0, ahead))} dev={draft || undefined} /></section>}
       {(draft || seat?.at === 'screen') && <section className="pk-pane" data-for="screen listed"><div className="pk-scroll"><header className="pk-job"><i className="pk-ball" style={{ visibility: 'hidden' }} /><div><small>{ahead >= 0 && <Name>{INDUSTRIES[ahead].name}</Name>}</small><h1>{'\u00a0'}</h1></div></header></div></section>}
       {(draft || seat?.head === 'mine') && <section className="pk-side" data-for="mine"><MineHead /></section>}
       {last && look && <Industry key={last.index} content={last} look={look} no={styles[last.index] ?? 0} current={open && !list ? open.job : -1} hidden={settled || !inside} box={inBox} onStyle={pickStyle} onOpen={openJob} onIndustry={pickIndustry} />}

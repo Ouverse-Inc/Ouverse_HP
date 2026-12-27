@@ -2,6 +2,7 @@ import { memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, type Mut
 import type { Sky } from '../../../three/dxmap/pocket/sky';
 import { GROUPS, INDUSTRIES, PER_GROUP, numberOf } from '../data';
 import { prefetchIndustry } from '../useMapState';
+import { DEV, Legend, Tag, spoken } from '../Mark';
 import { swallow } from './moves';
 import { Ball, Icon, Name } from './parts';
 import { wrap } from './useSky';
@@ -94,6 +95,7 @@ export function Top({ shown, hidden, hover, sky, stage, near, at, dial, enter, o
       </section>
       <section className="pk-all" tabIndex={-1} aria-labelledby="pk-all" ref={list} hidden={hidden}>
         <h2 id="pk-all">24業種の一覧</h2>
+        <Legend />
         <button type="button" className="pk-seek" onClick={onFind}><Icon is="find" />困りごと・業種・業務で探す</button>
         <Rows shown={shown} latest={latest} />
       </section>
@@ -106,7 +108,7 @@ const Rows = memo(function Rows({ shown, latest }: { shown: number; latest: Muta
       <h3>{g}</h3>
       <ul>{INDUSTRIES.slice(k * PER_GROUP, (k + 1) * PER_GROUP).map((d, j) => {
         const i = k * PER_GROUP + j;
-        return <li key={d.id}><button type="button" className="pk-orb" data-i={i} aria-current={i === shown || undefined} onPointerDown={() => { prefetchIndustry(i)?.catch(() => { /* 押したときにもう一度読む */ }); }} onClick={() => latest.current.onEnter(i)}><Ball industry={i} /><span><b>{numberOf(i)}</b><span><Name>{d.name}</Name></span></span></button></li>;
+        return <li key={d.id}><button type="button" className="pk-orb" data-i={i} aria-label={spoken(numberOf(i), i)} aria-current={i === shown || undefined} onPointerDown={() => { prefetchIndustry(i)?.catch(() => { /* 押したときにもう一度読む */ }); }} onClick={() => latest.current.onEnter(i)}><Ball industry={i} /><span><b>{numberOf(i)}</b><span><Name>{d.name}</Name></span></span></button></li>;
       })}</ul>
     </section>
   ));
@@ -115,14 +117,16 @@ const Rows = memo(function Rows({ shown, latest }: { shown: number; latest: Muta
 export interface DialHandle { /** 針を、手前に来ている番号（小数）へ */ put(position: number): void }
 /** 24 目の目盛り。なぞると、離れた業種へ回る */
 function Dial({ shown, handle, sky, at, onTurn, onEnter }: Pick<TopProps, 'shown' | 'sky' | 'at' | 'onTurn' | 'onEnter'> & { handle: Ref<DialHandle> }) {
-  const box = useRef<HTMLDivElement>(null), needle = useRef<HTMLElement>(null), name = useRef<HTMLSpanElement>(null), last = useRef(shown), held = useRef(false);
+  const box = useRef<HTMLDivElement>(null), needle = useRef<HTMLElement>(null), name = useRef<HTMLSpanElement>(null), tag = useRef<HTMLElement>(null), last = useRef(shown), held = useRef(false);
   const put = (p: number) => {
     last.current = p;
     const v = ((p % N) + N) % N, wide = box.current!.offsetWidth, x = ((Math.min(v, N - 0.51) + 0.5) / N) * wide, label = name.current!, g = GROUPS[Math.floor((Math.round(v) % N) / PER_GROUP)];
     if (!wide) return;
     if (label.textContent !== g) label.textContent = g;
     needle.current!.style.transform = `translateX(${x}px)`;
-    label.style.transform = `translateX(${clamp(x - label.offsetWidth / 2, 0, wide - label.offsetWidth)}px)`;
+    // 右の端に札が出ている間は、その左に収める
+    const room = wide - label.offsetWidth - (INDUSTRIES[Math.round(v) % N].dev ? tag.current!.offsetWidth + 6 : 0);
+    label.style.transform = `translateX(${clamp(x - label.offsetWidth / 2, 0, Math.max(0, room))}px)`;
   };
   useImperativeHandle(handle, () => ({ put }), []);
   useLayoutEffect(() => { const o = new ResizeObserver(() => put(last.current)); o.observe(box.current!); return () => o.disconnect(); }, []);
@@ -130,7 +134,7 @@ function Dial({ shown, handle, sky, at, onTurn, onEnter }: Pick<TopProps, 'shown
   const scrub = (v: number) => { if (sky.current) sky.current.scrub(v); else if (Math.round(v) !== at.current) onTurn(Math.round(v)); };
   const off = (e: PointerEventOf) => { if (!held.current) return; held.current = false; const i = Math.round(read(e)); at.current = i; if (sky.current) sky.current.scrubEnd(i); else onTurn(i); };
   return (
-    <div className="pk-dial" role="slider" tabIndex={0} aria-label="業種を回して選ぶ" aria-valuemin={1} aria-valuemax={N} aria-valuenow={shown + 1} aria-valuetext={`${shown + 1}番 ${INDUSTRIES[shown].name}`} ref={box}
+    <div className="pk-dial" role="slider" tabIndex={0} aria-label="業種を回して選ぶ" aria-valuemin={1} aria-valuemax={N} aria-valuenow={shown + 1} aria-valuetext={`${shown + 1}番 ${INDUSTRIES[shown].name}${INDUSTRIES[shown].dev ? ` ${DEV}` : ''}`} ref={box}
       onPointerDown={(e) => { if (e.button) return; held.current = true; box.current!.setPointerCapture(e.pointerId); scrub(read(e)); }} onPointerMove={(e) => { if (held.current) scrub(read(e)); }} onPointerUp={off} onPointerCancel={off}
       onKeyDown={(e) => {
         const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: PER_GROUP, PageDown: -PER_GROUP }[e.key];
@@ -138,6 +142,7 @@ function Dial({ shown, handle, sky, at, onTurn, onEnter }: Pick<TopProps, 'shown
         e.preventDefault();
       }}>
       <span ref={name}>{GROUPS[Math.floor(shown / PER_GROUP)]}</span>
+      <i className="pk-dial__tag" ref={tag}><Tag off={!INDUSTRIES[shown].dev} /></i>
       <div>{INDUSTRIES.map((d, i) => <i key={d.id} data-first={i % PER_GROUP === 0 || undefined} />)}</div>
       <u ref={needle} style={{ transform: `translateX(calc((min(100vw - 40px, 460px)) * ${(wrap(shown) + 0.5) / N}))` }} />
     </div>
