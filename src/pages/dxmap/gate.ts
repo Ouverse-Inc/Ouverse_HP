@@ -96,9 +96,9 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
   /** 先に読む物を、順番の列に並べる。JS を読み終えた時か、3D が最初の物を頼んだ時の、早い方に 1 回だけ */
   let list = () => {};
   const relax = () => { if (left && !busy && !line.length) { const rest = gate.rest; gate.rest = undefined; rest?.(); } };
-  /** 届いた JS から、回線の速さと、返事を待つ時間を見る。待つ時間は回線の細さに数えない（配信元に写しが無いと、太い回線でも長い） */
+  /** 届いた JS から、回線の速さと、返事を待つ時間を見る。待つ時間は回線の細さに数えない（配信元に写しが無いと、太い回線でも長い）。大きい JS は本体も途切れて届くことがあるので、小さい JS まで見て一番速い物で決める。本当に細い回線では、小さい JS も遅い */
   function gauge() {
-    const js = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => /\.js$/.test(e.name) && e.transferSize > 0), rate = Math.max(0, ...js.filter((e) => e.encodedBodySize > MODEL).map((e) => e.encodedBodySize / Math.max(1, e.responseEnd - e.responseStart)));
+    const js = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => /\.js$/.test(e.name) && e.transferSize > e.encodedBodySize), rate = Math.max(0, ...js.filter((e) => e.encodedBodySize > 8e3).map((e) => e.encodedBodySize / Math.max(1, e.responseEnd - e.responseStart)));
     if (!rate) return;
     slow = rate < THIN;
     // 返事を待つ間も回線が空かないだけ頼む。多すぎると、途中で押された業種が後回しになる
