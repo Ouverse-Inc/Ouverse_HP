@@ -40,3 +40,6 @@ export const INDUSTRIES: readonly Industry[] = [
 
 /** 01〜24 の番号 */
 export const numberOf = (index: number) => String(index + 1).padStart(2, '0');
+
+/** 手のひらの版で、最初に手前へ出す業種（建設・工事業） */
+export const FIRST = 2;

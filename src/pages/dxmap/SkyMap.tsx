@@ -229,7 +229,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
     // 業種を早く選ぶと、模型がそろう前に始まる。その後に届いた模型で、見切りの時計を掛け直さない
     const wait = () => { clearTimeout(timer); if (!started) timer = window.setTimeout(giveUp, GIVE_UP_MS); };
     wait();
-    loadEngine().then(({ createEngine }) => {
+    gate.solid.then(loadEngine).then(({ createEngine }) => {
       if (cancelled) return;
       made = createEngine({
         stage: stageRef.current!, list: railRef.current!, head: headRef.current!, column: columnRef.current!, ring: ringRef.current!, panel: panelRef.current!, side: sideRef.current!, calm: prefersStill,
@@ -244,6 +244,7 @@ export function SkyMap({ map, gate, onUnavailable }: { map: MapHandle; gate?: Ga
         read: gate.read, slow: gate.slow, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : inside ? 'inside' : 'still',
         onProgress: wait,
         onReady: () => { started = true; clearTimeout(timer); void gate.open(() => { if (!cancelled) setReady(true); }).then(() => { if (!cancelled) made!.arrive(); }); },
+        onFront: gate.front,
         onLost: giveUp,
         onWave: snd.wave,
         onHush: snd.hush,

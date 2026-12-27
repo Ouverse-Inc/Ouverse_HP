@@ -8,9 +8,11 @@
 // canonical と今の URL は末尾の / なしなので、.html のファイルにして /ai-future のまま 200 で返す。
 // 値は src/seo/pages.js（SEO.tsx と同じもの）。public/_redirects が各パスにこの HTML を返し、存在しないパスは 404 にする。
 // 使い方: node scripts/prerender-meta.mjs（vite build のあと）
+import { readFileSync, statSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { brotliCompressSync, constants } from 'node:zlib';
 import { build, transformWithEsbuild } from 'vite';
 import { PAGES, pageMeta } from '../src/seo/pages.js';
 
@@ -47,6 +49,8 @@ function partsOf(sources) {
   for (const s of sources) walk(s === 'src/main.tsx' ? 'index.html' : manifest[s] ? s : Object.keys(manifest).find((k) => k.endsWith('.js') && manifest[k].name === basename(s, extname(s))) ?? s);
   return { js: [...js], css: [...css] };
 }
+/** ビルドした物の量（KB）。読み込みの盤が、読んだ割合を数えるのに使う。weigh: そのまま / sent: 圧縮して送る量（配る側と同じくらいの強さ） */
+const weigh = (url) => Math.round(statSync(`${BUILD}${url.slice(1)}`).size / 1e3), sent = (url) => brotliCompressSync(readFileSync(`${BUILD}${url.slice(1)}`), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1e3;
 const small = async (code) => `<script>${(await transformWithEsbuild(code, 'inline.js', { minify: true, target: 'es2022' })).code.trim().replace(/<\/(script)/g, '<\\/$1')}</script>`;
 async function addShell(html, entry) {
   const outDir = fileURLToPath(new URL('../node_modules/.cache/shell/', import.meta.url));
@@ -54,13 +58,14 @@ async function addShell(html, entry) {
   const { sources, early, body } = await import(pathToFileURL(`${outDir}shell.js`).href), shared = partsOf(sources.shared);
   const side = ([page, solid]) => {
     const flat = partsOf([page]), all = partsOf([page, solid]), extra = (list, had) => list.filter((f) => !had.includes(f));
-    return { js: [...shared.js.slice(1), ...extra(flat.js, shared.js)], solid: extra(all.js, [...shared.js, ...flat.js]), css: [...shared.css, ...extra(all.css, shared.css)] };
+    const js = [...shared.js, ...extra(flat.js, shared.js)];
+    return { js: js.slice(1), size: Math.round(js.reduce((sum, f) => sum + sent(f), 0)), solid: extra(all.js, js).map((f) => [f, Math.round(sent(f)), weigh(f)]), css: [...shared.css, ...extra(all.css, shared.css)] };
   };
   // CSS は端末に合う方だけを early が書き込む。ほかのページの書体と、ページの JS は、最初の画面が出てから読む（shell.tsx の start）
   const fonts = /<link href="(https:\/\/fonts\.googleapis\.com[^"]*)" rel="stylesheet" \/>/, main = `<script type="module" crossorigin src="${shared.js[0]}"></script>`, sheet = /<link rel="stylesheet" crossorigin href="[^"]*">/;
   if (!fonts.test(html) || !html.includes(main) || !sheet.test(html) || !html.includes('<div id="root"></div>')) throw new Error('index.html の形が変わっています');
   const built = { entry: shared.js[0], orrery: side(sources.orrery), palm: side(sources.palm), fonts: html.match(fonts)[1].replace(/&amp;/g, '&') };
-  const top = early(built), first = body(built);
+  const top = early(built), first = body(built, weigh);
   const [wake, start] = await Promise.all([small(top.script), small(first.script)]);
   return html
     .replace(fonts, '')

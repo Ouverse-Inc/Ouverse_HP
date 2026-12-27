@@ -85,6 +85,9 @@ html[data-enter='link'] .dxm-stage:not([data-ready]), .dxm-stage:not([data-ready
 .dxm-labels { position: absolute; inset: 0; pointer-events: none; }
 /* 球より先に名前だけを浮かせない */
 html:not([data-enter='quiet']) .dxm-stage:not([data-ready]) > .dxm-labels { clip-path: inset(100%); }
+/* 動きを減らす設定では、球が出てから名前を出す */
+html.prefers-still .dxm-stage > .dxm-labels { transition: opacity .15s .15s linear !important; }
+html.prefers-still .dxm-stage:not([data-ready]) > .dxm-labels { opacity: 0; }
 .dxm-label { position: absolute; left: 0; top: 0; visibility: hidden; color: var(--white); font: var(--t-name); letter-spacing: .03em; font-feature-settings: "palt"; text-align: center; text-shadow: 0 1px 3px rgba(4, 11, 24, .95); white-space: nowrap; will-change: transform; }
 .dxm-label[data-hero] { font: var(--t-main); font-feature-settings: "palt"; }
 .dxm-label[data-side] { text-align: left; }

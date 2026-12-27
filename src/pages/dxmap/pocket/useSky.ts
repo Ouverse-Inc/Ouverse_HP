@@ -98,10 +98,11 @@ export function useSky({ gate, root, stage, canvas, form, calm, inside, seen, at
     const boot = async () => {
       // 業種に直に着いた人には、その業種の絵を先に出す。3D の部品と一緒に読むと、細い回線で絵が何秒も遅れる
       if (now.current.inside) { const image = new Image(); image.src = heroOf(at.current); await image.decode().catch(() => { /* 絵が無くても、3D で出す */ }); if (gone) return; }
+      await gate.solid;
       const { createSky } = await import('../../../three/dxmap/pocket/sky');
       if (gone) return;
       gate.coded();
-      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, marks: INDUSTRIES.map((_, i) => stage.current!.querySelector<HTMLElement>(`.pk-marks > [data-i='${i}']`)), read: gate.read, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : 'still', onMove: (p) => now.current.onMove(p), onLost: lost });
+      made = await createSky({ canvas: canvas.current!, count: N, start: at.current, tier: tierOf(), calm, modelUrl: modelOf, atlasUrl: balls, marks: INDUSTRIES.map((_, i) => stage.current!.querySelector<HTMLElement>(`.pk-marks > [data-i='${i}']`)), read: gate.read, cut: gate.cut, first: gate.enter === 'ring' ? 'wave' : 'still', onMove: (p) => now.current.onMove(p), onFront: gate.front, onLost: lost });
       if (gone) { made.dispose(); return; }
       sky.current = made;
       layout();
