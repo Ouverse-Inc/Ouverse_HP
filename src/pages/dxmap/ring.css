@@ -1,6 +1,6 @@
 /* ---- 読み込みの輪 ---- */
 /* 書体がそろうまで、字と部品を出さない（濃さと見え方の動きは場面の出し入れが使うので、切り抜きで隠す） */
-html[data-type] .dxm > :not(canvas, .pk-stage, .dxm-gate), html[data-type] .dxm-gate p { clip-path: inset(100%); }
+html[data-type='wait'] .dxm > :not(canvas, .pk-stage, .dxm-gate), html[data-type='wait'] .dxm-gate p, html[data-type] .dxm-scale { clip-path: inset(100%); }
 /* --k: 盤の長さ 1 が何 px か（ticksOf の拡大）。--x0・--y0: 測り始める所 */
 .dxm-gate > * { position: absolute; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .2s linear, visibility 0s .2s; }
 html:is([data-gate='on'], [data-gate='full']) .dxm-gate > * { visibility: visible; opacity: 1; transition: opacity .2s linear; }

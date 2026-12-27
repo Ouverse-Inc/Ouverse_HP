@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject, type R
 import balls from '../../../assets/dxmap/pocket/balls.webp';
 import type { Sky, Tier } from '../../../three/dxmap/pocket/sky';
 import { INDUSTRIES } from '../data';
-import { modelOf } from './art';
+import { heroOf, modelOf } from './art';
 import type { Gate } from '../gate';
 import type { Form } from './form';
 
@@ -93,8 +93,11 @@ export function useSky({ gate, root, stage, canvas, form, calm, inside, seen, at
   useEffect(() => {
     if (!wanted || !gate || gate.enter === 'flat') return;
     let gone = false, made: Sky | null = null;
-    const lost = () => { if (gone) return; sky.current = null; setLive(false); gate.fail(); };
+    /** 3D をやめて、絵に戻す。用意の途中なら、この先へ進ませない */
+    const lost = () => { if (gone) return; gone = true; made?.dispose(); made = null; sky.current = null; setLive(false); gate.fail(); };
     const boot = async () => {
+      // 業種に直に着いた人には、その業種の絵を先に出す。3D の部品と一緒に読むと、細い回線で絵が何秒も遅れる
+      if (now.current.inside) { const image = new Image(); image.src = heroOf(at.current); await image.decode().catch(() => { /* 絵が無くても、3D で出す */ }); if (gone) return; }
       const { createSky } = await import('../../../three/dxmap/pocket/sky');
       if (gone) return;
       gate.coded();

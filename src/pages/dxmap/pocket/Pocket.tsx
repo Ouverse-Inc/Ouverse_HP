@@ -2,20 +2,21 @@ import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import { flushSync } from 'react-dom';
 import { useMotion } from '../../../motion/MotionProvider';
 import { ConsultLink } from '../ConsultLink';
-import { lookOf } from '../content';
+import { formalName, lookOf } from '../content';
 import { INDUSTRIES } from '../data';
 import { Field } from '../find/Field';
+import { MineHead } from '../find/MineHead';
 import { useFind } from '../find/useFind';
 import type { Gate } from '../gate';
 import { trip } from '../go/trip';
-import { SHELL_ID, Well } from '../page';
+import { SHELL_ID, Well, seatOf } from '../page';
 import { useReadAhead } from '../paper/load';
 import { Ring } from '../Ring';
 import { prefetchIndustry, type MapHandle, type ScreenView } from '../useMapState';
 import { heroOf } from './art';
 import { Bar } from './Bar';
 import { useForm, type Form } from './form';
-import { Industry } from './Industry';
+import { Head, Industry } from './Industry';
 import { SOFT, fade, flip, focusOn, iris, rise, unfold } from './moves';
 import { Ball, Icon, Name } from './parts';
 import { Top, type DialHandle } from './Top';
@@ -26,8 +27,6 @@ import './pocket.css';
 export const FIRST = 2;
 /** 案内を出しておく時間 */
 const NOTICE_MS = 6000;
-/** 履歴や住所の業種を読み終えるまで、入口を見せずに待つ一番長い時間 */
-const WAIT_MS = 3000;
 /** 画面の例を開く・閉じる・同じ段の中で移る動き（ms） */
 const OPEN = { disc: 380, wait: 210, fade: 240 }, CLOSE = { disc: 340, fade: 140 }, SLIDE = 260;
 
@@ -45,7 +44,7 @@ const wellOf = (form: Form) => (form === 'wide' ? innerWidth - Math.min(640, Mat
 /** スマホ・タブレット・低い窓の版。入口・業種・画面の例が 1 つずつ重なり、「戻る」で 1 段ずつ上がる。
     3D は後から足す飾りで、使えない端末でも、絵のまま最後まで使える */
 export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込むときは無い */ gate?: Gate }) {
-  const { view, list, notice, styles, arriving, pickIndustry, pickJob, pickStyle, pickScreen, openScreen, showList, mark, goNext, back, hush } = map;
+  const { view, list, notice, styles, arriving, bound, pickIndustry, pickJob, pickStyle, pickScreen, openScreen, showList, mark, goNext, back, hush } = map;
   const { prefersStill: calm } = useMotion(), form = useForm(), wide = form === 'wide';
   const root = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), near = useRef<HTMLElement>(null), dial = useRef<DialHandle>(null), enter = useRef<HTMLButtonElement>(null), inBox = useRef<HTMLElement>(null), pane = useRef<HTMLElement>(null), scroll = useRef<HTMLDivElement>(null), side = useRef<HTMLElement>(null), field = useRef<HTMLInputElement>(null);
 
@@ -53,11 +52,10 @@ export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込む
 
   /* ---- 今いる段 ---- */
   const open = view.at === 'screen' ? view : null, content = list || view.at === 'sky' ? null : view.content;
-  const [page, setPage] = useState<Page>({ view: open, phase: '' }), [wait, setWait] = useState(arriving);
-  if (wait && (view.at !== 'sky' || list)) setWait(false);
+  const [page, setPage] = useState<Page>({ view: open, phase: '' }), [wait, setWait] = useState(arriving), seat = bound && seatOf(bound, wide), ahead = seat && bound.index >= 0 ? bound.index : -1;
+  if (wait && !bound) setWait(false);
   if (open && page.view !== open) setPage({ view: open, phase: page.view && page.phase !== 'close' || calm || wait ? '' : 'open' });
   if (!open && page.view && page.phase !== 'close') setPage({ view: calm ? null : page.view, phase: calm ? '' : 'close' });
-  useEffect(() => { if (!wait) return; const t = window.setTimeout(() => setWait(false), WAIT_MS); return () => clearTimeout(t); }, [wait]);
   /** 画面の例の下にある段 */
   const under = list ? `list.${list.at}` : content ? `industry.${content.index}` : 'sky';
   /** 画面の例が、下の段を隠し終えている。横の形では左の並びを残すので、隠さない */
@@ -67,7 +65,7 @@ export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込む
   if (content && content !== last) setLast(content);
 
   /* ---- 手前の業種と 3D ---- */
-  const at = useRef(content?.index ?? FIRST), [shown, setShown] = useState(at.current), turned = useRef({ shown, by: 1, position: shown });
+  const at = useRef(content?.index ?? (seat?.at === 'industry' && ahead >= 0 ? ahead : FIRST)), [shown, setShown] = useState(at.current), turned = useRef({ shown, by: 1, position: shown });
   const inside = !!content, seen = !wait && !settled && !(wide && page.view && !page.phase) && (wide || under === 'sky' || inside);
   const name = useCallback((i: number, by: number) => { if (turned.current.shown === i) return; turned.current.shown = i; turned.current.by = by; setShown(i); }, []);
   const { sky, live, layout, show } = useSky({ gate, root, stage, canvas, form, calm, inside, seen, at, onMove: (p) => { dial.current?.put(p); if (!inside) name(wrap(p), Math.sign(p - turned.current.position)); turned.current.position = p; } });
@@ -87,8 +85,8 @@ export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込む
   }, [sky, name]);
   // 業種名は、進む側から入る
   useLayoutEffect(() => { if (!calm && under === 'sky') root.current!.querySelector('.pk-who h2')!.animate([{ transform: `translateX(${turned.current.by * 14}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: SOFT }); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** 手前の球の絵。3D が出ている間は替えない */
-  const hero = content?.index ?? shown, [picture, setPicture] = useState(hero);
+  /** 手前の球の絵。3D が出ている間は替えない。業種の段では、その業種の絵が届くまで、空のガラス（-1）を出す */
+  const hero = content?.index ?? shown, [picture, setPicture] = useState(seat?.at === 'industry' ? -1 : hero), glass = (inside || seat?.at === 'industry') && picture !== hero ? -1 : picture;
   useEffect(() => {
     if (live || hero === picture) return;
     let off = false;
@@ -215,24 +213,29 @@ export function Pocket({ map, gate }: { map: MapHandle; /** HTML に書き込む
   const openJob = (job: number, screen: string | undefined, from: Element) => { pressed.current = from.getBoundingClientRect(); pickJob(job, screen); };
   /** 前後の業務 */
   const beside = shownView && !list ? ([-1, 1] as const).map((by) => { const { jobs } = shownView.content; for (let i = shownView.job + by; i >= 0 && i < jobs.length; i += by) if (jobs[i].screens.length) return i; return -1; }) : null;
-  const up = open ? (list ? { to: '一覧', label: '一覧に戻る' } : { to: '業務の一覧', label: `${open.content.name}の業務の一覧に戻る` }) : list ? { to: list.at === 'same' ? '戻る' : '全24業種', label: list.at === 'same' ? '前の場所に戻る' : '全24業種に戻る' } : content ? { of: '中小企業DXマップ', to: '全24業種', label: '全24業種に戻る' } : undefined;
+  const key = bound?.key ?? (open ? (list ? 'listed' : 'screen') : list?.at ?? (content ? 'industry' : undefined)), draft = !gate;
 
   return (
-    <main className="dxm dxm-pocket" data-form={form} data-view={list?.at ?? view.at} data-at={settled ? 'screen' : list ? 'list' : view.at === 'sky' ? 'sky' : 'industry'} data-open={open ? '' : undefined} data-live={live || undefined} data-wait={wait || undefined} ref={root}>
+    <main className="dxm dxm-pocket" data-form={form} data-view={bound ? bound.list ?? bound.at : list?.at ?? view.at} data-at={seat ? seat.at : settled ? 'screen' : list ? 'list' : view.at === 'sky' ? 'sky' : 'industry'} data-open={open ? '' : undefined} data-live={live || undefined} data-wait={seat?.at === 'industry' || undefined} ref={root}>
       <Before step={step} read={read} />
       <div className="pk-stage" aria-hidden="true" ref={stage}>
         <canvas key={String(calm)} ref={canvas} />
         <Ring which="palm" />
-        <i className="pk-far" /><i className="pk-near" ref={near} style={{ backgroundImage: `url(${heroOf(picture)})` }} /><i className="pk-bend" />
+        <i className="pk-far" /><i className="pk-near" ref={near} style={{ backgroundImage: `url(${heroOf(glass)})` }} /><i className="pk-bend" />
       </div>
       <i className="pk-spot" /><i className="pk-spot" data-in />
-      <Bar back={up} onBack={back} chosen={list?.at === 'mine' && !open ? 0 : chosen.length} onChosen={() => showList({ at: 'mine' })} onFind={open || finding ? undefined : find} />
-      <Top shown={shown} hidden={settled || under !== 'sky' && !(wide && list)} hover={wide && under === 'sky'} sky={sky} stage={stage} near={near} at={at} dial={dial} enter={enter} onTurn={turn} onEnter={pickIndustry} onFind={find} />
+      <Bar at={draft ? ['industry', 'screen', 'listed', 'mine', 'find', 'same'] : key ? [key] : []} name={open?.content.name} onBack={back} chosen={list?.at === 'mine' && !open ? 0 : chosen.length} onChosen={() => showList({ at: 'mine' })} onFind={open || finding || seat?.at === 'screen' || seat?.head === 'find' ? undefined : find} />
+      <Top shown={shown} hidden={settled || (seat ? !(wide && seat.at === 'list') : under !== 'sky' && !(wide && list))} hover={wide && under === 'sky'} sky={sky} stage={stage} near={near} at={at} dial={dial} enter={enter} onTurn={turn} onEnter={pickIndustry} onFind={find} />
+      {/* 直に着いた人に、中身を読む前に出す見出し。HTML に書き込むときは全部を入れ、shell.tsx が 1 つだけ残して、業種の名前を入れる */}
+      {(draft || seat?.head === 'industry' && ahead >= 0) && <section className="pk-in" data-for="industry"><Head index={Math.max(0, ahead)} name={formalName(Math.max(0, ahead))} /></section>}
+      {(draft || seat?.at === 'screen') && <section className="pk-pane" data-for="screen listed"><div className="pk-scroll"><header className="pk-job"><i className="pk-ball" style={{ visibility: 'hidden' }} /><div><small>{ahead >= 0 && <Name>{INDUSTRIES[ahead].name}</Name>}</small><h1>{'\u00a0'}</h1></div></header></div></section>}
+      {(draft || seat?.head === 'mine') && <section className="pk-side" data-for="mine"><MineHead /></section>}
       {last && look && <Industry key={last.index} content={last} look={look} no={styles[last.index] ?? 0} current={open && !list ? open.job : -1} hidden={settled || !inside} box={inBox} onStyle={pickStyle} onOpen={openJob} onIndustry={pickIndustry} />}
       {list && (
         <section className="pk-side" ref={side} tabIndex={-1} aria-label="画面の例の一覧" hidden={settled} onClickCapture={(e) => { const hit = (e.target as Element).closest('.dxm-hit'); if (hit) pressed.current = hit.getBoundingClientRect(); }}>
           {list.at === 'find' && <Field text={text} input={field} onEnter={() => { /* もう探す場面にいる */ }} onSearch={search} onDraft={(t) => { if (t && kit?.finder.search(t)?.hits.length) search(t); }} onDown={() => side.current!.querySelector<HTMLElement>('[data-hit]')?.focus()} />}
-          {kit && <kit.Lists list={list} answer={answer} open={wide && open && info ? info.address : null} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={() => { /* 球は回さない */ }} onUp={() => field.current?.focus()} say={say} onShow={wide ? openShow : undefined} />}
+          {!kit && list.at === 'mine' && <MineHead />}
+          {kit && <kit.Lists still={arriving && list.at === 'mine'} list={list} answer={answer} open={wide && open && info ? info.address : null} onOpen={openScreen} onSearch={search} onIndustry={pickIndustry} onPoint={() => { /* 球は回さない */ }} onUp={() => field.current?.focus()} say={say} onShow={wide ? openShow : undefined} />}
         </section>
       )}
       {shownView && info && paneLook && (

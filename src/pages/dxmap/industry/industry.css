@@ -2,8 +2,6 @@
    font: var(--t-…) と書くと palt が消えるので、後に必ず font-feature-settings を書く */
 .dxm-stage { --rise: cubic-bezier(.2, .7, .2, 1); --silver: #b9d0fb; /** 関わらない業務と問い */ --quiet: #a9bbd7; }
 .dxm-ico { flex: none; width: calc(var(--u) * 16); height: calc(var(--u) * 16); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-/* 低い窓では戻るボタンが 44px のまま残るので、題をその下まで下げる */
-[data-view='industry'] .dxm-name { top: max(var(--u) * 86, var(--u) * 28 + 50px); }
 /* 入ったときは 1 つずつ下から出す。画面を閉じて戻ったときは、盤が閉じる頃にまとめて出す */
 :is(.dxm-left, .dxm-foot, .dxm-also) { --wait: 340ms; --time: 300ms; --gone: 160ms; }
 :is(.dxm-ask, .dxm-types, .dxm-ways, .dxm-foot > span, .dxm-also > *) { animation: dxm-rise .5s calc(var(--k) * var(--on)) var(--rise) backwards; }

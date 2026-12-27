@@ -1,11 +1,11 @@
 /* 左の列の一覧（Lists.tsx）。探した結果・困りごとの札・うちもこれ・同じ仕組みで、行は同じ形 */
 .dxm-lists { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; animation: dxm-lists .24s var(--ease); }
+/* 直に着いた人には、題を先に出してある（MineHead.tsx）。もう一度は動かさない */
+.dxm-lists[data-still] { animation: none; }
 @keyframes dxm-lists { from { opacity: 0; transform: translateY(8px); } }
 .prefers-still .dxm-lists { animation: none; }
-.dxm-seek + .dxm-lists { margin-top: calc(var(--u) * 16); }
 .dxm-lists svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .dxm-lists i { color: var(--gold); font: 500 var(--t13)/1 var(--en); font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.dxm-lists h1 { flex: none; margin-left: -.04em; font: var(--t-stage); letter-spacing: .02em; font-feature-settings: "palt"; white-space: nowrap; }
 .dxm-lists__lead { flex: none; margin: calc(var(--u) * 7) 0 calc(var(--u) * 11); color: var(--sub); font: 400 var(--t14)/1.55 var(--jp); word-break: keep-all; }
 
 /* 見出しの 1 行 */

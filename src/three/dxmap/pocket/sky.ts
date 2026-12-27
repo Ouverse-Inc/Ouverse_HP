@@ -379,13 +379,14 @@ export async function createSky({ canvas, count: N, start, tier, calm, modelUrl,
     },
 
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: renderer.getPixelRatio() }),
-    /** 絵を撮るとき（design-proposals/_tools/dxmap-pocket.mjs）: 手前の球だけ・手前の球の無い盤 */
-    still(what: 'hero' | 'rest') {
+    /** 絵を撮るとき（design-proposals/_tools/dxmap-pocket.mjs）: 手前の球だけ・模型の入っていない手前の球・手前の球の無い盤 */
+    still(what: 'hero' | 'empty' | 'rest') {
       glow.set(1, now);
       pose(0);
       const main = slots.find((s) => s.i === wrapN(target))?.ball;
-      if (what === 'hero') {
+      if (what !== 'rest') {
         scene.background = null;
+        if (what === 'empty') main?.setModel({ root: new THREE.Group() });
         for (const o of scene.children) if (!(o instanceof THREE.Light) && o !== main?.root) o.visible = false;
       } else if (main) main.root.visible = main.twin.visible = false;
       draw();

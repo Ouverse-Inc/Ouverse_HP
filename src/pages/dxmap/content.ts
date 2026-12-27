@@ -4,6 +4,7 @@ import { BUILT, type BuiltId } from './built';
 import type { CaseScreen, CommonCases, IndustryCases, JobText, Overview, Source } from './cases/types';
 import { INDUSTRIES } from './data';
 import { ANY, COMMON_KEYS } from './find/keys';
+import { FORMAL } from './formal';
 import type { Stock } from './paper/stock';
 import type { Act, MockKind } from './result/types';
 import type { ScreenPanel } from './ScreenPanel';
@@ -52,6 +53,8 @@ const read = async <T extends IndustryCases | CommonCases>(id: string) => (await
 
 const overviews = import.meta.glob<Overview>('./overview/*.json', { import: 'default' });
 
+/** 正式な業種名 */
+export const formalName = (index: number) => FORMAL[INDUSTRIES[index].id] ?? INDUSTRIES[index].name;
 /** 番地の頭になる名前 */
 export const idOf = (index: number) => INDUSTRIES[index]?.id ?? ANY;
 /** 中身のある業種。無い業種は、相談の案内を出す */
@@ -85,7 +88,7 @@ const loadJobs = once(async (index: number): Promise<Omit<IndustryContent, 'Pane
   return {
     index,
     overview,
-    name: own ? own.name ?? INDUSTRIES[index].name : 'どの業種でも',
+    name: own ? formalName(index) : 'どの業種でも',
     jobs: [...(own ? [...own.flow.map((f) => job('step', f)), job('cost', own.core)] : []), job('core', { name: '会計', sub: '' }), ...COMMON.map((name) => job('common', { name, sub: '' }))],
   };
 });

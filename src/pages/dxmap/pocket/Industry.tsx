@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent as KeyboardEventOf, type RefObject } from 'react';
+import { useEffect, useRef, type KeyboardEvent as KeyboardEventOf, type ReactNode, type RefObject } from 'react';
 import { Phrases } from '../../../components/legal/JpText';
 import { ConsultLink } from '../ConsultLink';
 import { ROLE, jobAt, type IndustryContent, type Job, type Look } from '../content';
@@ -44,16 +44,14 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
   const go = (to: number) => ({ onPointerDown: () => { prefetchIndustry(to)?.catch(() => { /* 押したときにもう一度読む */ }); }, onClick: () => onIndustry(to) });
   return (
     <section className="pk-in" ref={box} hidden={hidden} aria-label={name}>
-      <header className="pk-head">
-        <p className="pk-crumb">中小企業DXマップ</p>
-        <h1 tabIndex={-1}><b>{numberOf(index)}</b><span><Name>{name}</Name></span></h1>
+      <Head index={index} name={name}>
         {ask && (
           <button type="button" className="pk-ask" onClick={(e) => onOpen(jobAt(jobs, ask.job), ask.screen, e.currentTarget)}>
             <span><Phrases parts={ask.text} /></span>
             <b><span>{flow(ask.go ?? `${screenOf(ask.screen).info!.title}を見る`)}</span><Icon is="next" /></b>
           </button>
         )}
-      </header>
+      </Head>
       <div className="pk-gap" aria-hidden="true" />
       <i className="pk-tee" aria-hidden="true" />
       <div className="pk-jobs">
@@ -108,6 +106,15 @@ export function Industry({ content, look, no, current, hidden, box, onStyle, onO
     </section>
   );
 }
+
+/** 番号と業種の名前。直に着いた人には、中身を読む前に、これだけを同じ場所に出す */
+export const Head = ({ index, name, children }: { index: number; name: string; children?: ReactNode }) => (
+  <header className="pk-head">
+    <p className="pk-crumb">中小企業DXマップ</p>
+    <h1 tabIndex={-1}><b>{numberOf(index)}</b><span><Name>{name}</Name></span></h1>
+    {children}
+  </header>
+);
 
 /** 業態の札。横に並べ、指で送る */
 function Types({ names, no, onStyle }: { names: readonly string[]; no: number; onStyle(no: number): void }) {

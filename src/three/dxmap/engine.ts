@@ -1106,7 +1106,8 @@ export function createEngine(o: EngineOptions): Engine | null {
   /** 模型を読んで球に入れる。描き始めた後は、コマごとに少しずつ */
   async function fit(n: Node, url: string, still: () => boolean, first = false) {
     const model = await loader.load(url, first), put = () => { if (disposed || !still()) return; n.holder.set(model); pace.wake(); };
-    if (begun) ferry.add(model.root, () => { if (!filled.has(n)) n.fresh.free(now).set(0, now).ease(1, now, FIRST.late); filled.add(n); put(); }); else { filled.add(n); put(); }
+    if (disposed) return;
+    if (begun) ferry.add(model.root, () => { if (!first && !calm && !filled.has(n)) { n.fresh.free(now).set(0, now).ease(1, now + 1, FIRST.late); lastTouch = now; } filled.add(n); put(); }); else { filled.add(n); put(); }
   }
   /** 細い回線では、全部の球に小さい模型が入ってから、細かい模型を読む */
   let spare = o.slow;
@@ -1249,7 +1250,7 @@ export function createEngine(o: EngineOptions): Engine | null {
     },
     prepare(i, urls) {
       if (!begun) return;
-      for (const url of [planets[i].def.fine, ...urls]) if (url) loader.load(url).then(({ root }) => ferry.add(root)).catch(() => { /* 入るときにもう一度読む */ });
+      for (const url of [planets[i].def.fine, ...urls]) if (url) loader.load(url).then(({ root }) => { if (!disposed) ferry.add(root); }).catch(() => { /* 入るときにもう一度読む */ });
     },
     relabel() {
       const all = [...jobs, ...captions];

@@ -126,7 +126,7 @@ export function makeBall(scene: THREE.Scene, shapes: ReturnType<typeof createSha
   root.visible = twin.visible = false;
   return {
     root, twin,
-    setModel({ root: model }: Model) {
+    setModel({ root: model }: Pick<Model, 'root'>) {
       holder.clear();
       const copy = model.clone();
       copy.traverse((o) => {

@@ -51,8 +51,8 @@ export async function atlas(urls: string[], cell: number, tilt: number) {
   return png(canvas);
 }
 
-/** 入口の 1 枚。R は手前の球の半径（px）。what: hero 手前の球だけ（透ける）/ rest 手前の球の無い盤 */
-export async function still(what: 'hero' | 'rest', picks: number[], modelUrls: string[], atlasUrl: string, width: number, height: number, spot: { x: number; foot: number; R: number }) {
+/** 入口の 1 枚。R は手前の球の半径（px）。what: hero 手前の球だけ（透ける）/ empty 模型の入っていない手前の球 / rest 手前の球の無い盤 */
+export async function still(what: 'hero' | 'empty' | 'rest', picks: number[], modelUrls: string[], atlasUrl: string, width: number, height: number, spot: { x: number; foot: number; R: number }) {
   const shots: string[] = [];
   for (const i of picks) {
     const canvas = document.createElement('canvas'), sky = await createSky({ canvas, count: 24, start: i, tier: 'high', calm: true, modelUrl: (n) => modelUrls[n], atlasUrl, read, first: 'still', cut: new Promise(() => {}), onMove() {}, onLost() {} });

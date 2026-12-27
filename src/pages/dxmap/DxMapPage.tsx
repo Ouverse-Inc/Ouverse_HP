@@ -4,7 +4,7 @@ import SEO from '../../components/SEO';
 import { hasWebGL } from '../../components/stage/webgl';
 import { claimGate } from './gate';
 import { ORRERY } from './page';
-import { useMapState } from './useMapState';
+import { arrival, useMapState } from './useMapState';
 import './theme.css';
 import './base.css';
 
@@ -39,7 +39,7 @@ function MapView() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
   // 描く前に決める（読み込みの輪を出すかどうかで、最初の 1 枚が変わる）
-  const gate = useMemo(() => claimGate(!sky), [sky]);
-  useEffect(() => () => { gate.leave(); gate.rest?.(); }, [gate]);
+  const gate = useMemo(() => claimGate(!sky, arrival()), [sky]);
+  useEffect(() => () => { const { rest } = gate; gate.rest = undefined; gate.leave(); rest?.(); }, [gate]);
   return <Suspense>{sky ? <SkyMap map={map} gate={gate} onUnavailable={() => setLost(true)} /> : <Pocket map={map} gate={gate} />}</Suspense>;
 }
