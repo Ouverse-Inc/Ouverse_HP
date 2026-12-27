@@ -54,7 +54,7 @@ if (process.argv.includes('--make')) {
     if (!res.ok) throw new Error(`${name}: ${res.status}`);
     writeFileSync(join(cache, name), Buffer.from(await res.arrayBuffer()));
   }));
-  const coreText = ASCII + [...core].join(''), restText = rest.join(''), heads = [...new Set(HEADS)].filter((c) => !(ASCII + TITLE).includes(c)).join(''), boldRest = [...new Set(ASCII + [...all].join(''))].filter((c) => !(TITLE + heads).includes(c)).join('');
+  const coreText = ASCII + [...core].join(''), restText = rest.join(''), heads = [...new Set(HEADS)].filter((c) => !TITLE.includes(c)).join(''), boldRest = [...new Set(ASCII + [...all].join(''))].filter((c) => !(TITLE + heads).includes(c)).join('');
   const plan = [
     { name: 'ov-sans-jp-400-core', weight: 'Regular', css: 400, text: coreText },
     { name: 'ov-sans-jp-400-rest', weight: 'Regular', css: 400, text: restText },

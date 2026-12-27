@@ -142,7 +142,7 @@ function Dial({ shown, handle, sky, at, onTurn, onEnter }: Pick<TopProps, 'shown
         e.preventDefault();
       }}>
       <span ref={name}>{GROUPS[Math.floor(shown / PER_GROUP)]}</span>
-      <i className="pk-dial__tag" ref={tag}><Tag off={!INDUSTRIES[shown].dev} /></i>
+      <i className="pk-dial__tag" ref={tag} aria-hidden="true"><Tag off={!INDUSTRIES[shown].dev} /></i>
       <div>{INDUSTRIES.map((d, i) => <i key={d.id} data-first={i % PER_GROUP === 0 || undefined} />)}</div>
       <u ref={needle} style={{ transform: `translateX(calc((min(100vw - 40px, 460px)) * ${(wrap(shown) + 0.5) / N}))` }} />
     </div>
