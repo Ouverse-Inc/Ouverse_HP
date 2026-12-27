@@ -54,8 +54,8 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
   const WAIT = 400, HOLD = 1800, CUT = 6000, FULL = 260, TYPE = 2500;
   /** 大きさ: 読んでみるまで分からない物の見当・JS の合計 */
   const SIZE = 100e3, CODE = js * 1e3;
-  /** 一度に読む数 [ふつう, 細い回線]。JS を読むのにこれより長くかかったら（ms）、待つのをやめる時までに細かい模型はそろわない */
-  const LANES = [6, 2], SLOW = 900;
+  /** 一度に頼む数 [細い回線, ふつう, 返事の遅い配信元]。JS の届く速さが THIN（1 ms に何バイトか）より遅ければ細い回線で、待つのをやめる時までに細かい模型はそろわない。MODEL: 模型 1 つのおよその大きさ */
+  const LANES = [2, 6, 24], THIN = 250, MODEL = 50e3;
   const root = document.documentElement, store = 'dxm-seen', after = (ms: number) => new Promise<void>((done) => { setTimeout(done, Math.max(0, ms)); });
   let seen = false;
   try { seen = !!sessionStorage.getItem(store); } catch { /* 覚えられない端末では、毎回はじめて来たことにする */ }
@@ -71,7 +71,7 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
 
   /* ---- 読んだ量 ---- */
   const parts = new Map<string, { got: number; size: number }>(), files = new Map<string, Promise<ArrayBuffer>>();
-  let dial: Dial | undefined, code = 0, most = 0, shown = 0, whole = false, left = false, slow = false, busy = 0, line: { url: string; run(): void }[] = [];
+  let dial: Dial | undefined, code = 0, most = 0, shown = 0, whole = false, left = false, slow = false, lanes = LANES[1], busy = 0, line: { url: string; run(): void }[] = [];
   const paint = (lit: number) => { dial?.lit(lit); root.style.setProperty('--lit', String(lit)); for (const el of document.querySelectorAll('.dxm-gate')) el.setAttribute('aria-valuenow', String(Math.round((lit / 24) * 100))); };
   /** 最後の 1 目は、3D の用意ができるまで残す */
   function count() {
@@ -96,7 +96,15 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
   /** 先に読む物を、順番の列に並べる。JS を読み終えた時か、3D が最初の物を頼んだ時の、早い方に 1 回だけ */
   let list = () => {};
   const relax = () => { if (left && !busy && !line.length) { const rest = gate.rest; gate.rest = undefined; rest?.(); } };
-  function next() { while (busy < LANES[slow ? 1 : 0] && line.length) { busy++; line.shift()!.run(); } }
+  /** 届いた JS から、回線の速さと、返事を待つ時間を見る。待つ時間は回線の細さに数えない（配信元に写しが無いと、太い回線でも長い） */
+  function gauge() {
+    const js = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => /\.js$/.test(e.name) && e.transferSize > 0), rate = Math.max(0, ...js.filter((e) => e.encodedBodySize > MODEL).map((e) => e.encodedBodySize / Math.max(1, e.responseEnd - e.responseStart)));
+    if (!rate) return;
+    slow = rate < THIN;
+    // 返事を待つ間も回線が空かないだけ頼む。多すぎると、途中で押された業種が後回しになる
+    lanes = slow ? LANES[0] : Math.min(LANES[2], LANES[1] + Math.floor((rate * js.reduce((sum, e) => sum + e.responseStart - e.requestStart, 0)) / js.length / MODEL));
+  }
+  function next() { while (busy < lanes && line.length) { busy++; line.shift()!.run(); } }
   /** 列に並べる。読み終えた物は、受け取られるまで持っておく */
   function ask(url: string) {
     part(url);
@@ -130,13 +138,13 @@ export function openGate(palm: boolean, from: number, bound: Bound | null, raise
       return gate.solid = Promise.all('GestureEvent' in window ? [] : files.map(([url, size, full]) => load(url, size / (full || 1)).catch(() => { /* import() が、もう一度読む */ })));
     },
     plan(files, when, light = files) {
-      // 細い回線だと分かった時から、読む量を、代わりに読む物で数える
       const pick = (now: readonly Sized[]) => { for (const [url] of files) parts.delete(url); for (const [url, size] of now) part(url).size = size * 1e3; count(); };
       pick(files);
-      const late = setTimeout(() => { slow = true; pick(light); }, SLOW);
       list = () => {
         list = () => {};
-        clearTimeout(late);
+        gauge();
+        // 細い回線なら、読む量を、代わりに読む物で数え直す
+        if (slow) pick(light);
         for (const [url] of slow ? light : files) ask(url);
         next();
       };
